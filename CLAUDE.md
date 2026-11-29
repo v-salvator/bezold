@@ -8,10 +8,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev     # start Next.js dev server (port 3000)
 npm run build   # production build
 npm run lint    # ESLint via next/core-web-vitals
+npm run test:unit   # pure-logic unit tests in tests/unit (plain node --test)
 npm run test:rules  # Firestore + Storage rules tests (emulators, needs Java 21)
 ```
 
-The only tests are the security-rules tests in `tests/rules/` (Node's built-in `node --test`); app code has no test runner. Node version is pinned in `.nvmrc` (24) — run `nvm use` first.
+Tests use Node's built-in `node --test`: unit tests in `tests/unit/` for pure helpers (files they import must use relative imports, not the `@/` alias, at runtime) and security-rules tests in `tests/rules/`. Components have no test runner. Node version is pinned in `.nvmrc` (24) — run `nvm use` first.
 
 ## Environment
 

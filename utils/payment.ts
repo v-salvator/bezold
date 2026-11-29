@@ -1,9 +1,12 @@
+// * no runtime `@/` imports here — tests/unit runs this file with plain
+// * `node --test`, which cannot resolve the alias. Type-only imports are fine.
 import {
   LISTING_FEE_START,
   LISTING_FEE_STATUS,
   PAYMENT_TYPE_LABELS,
-} from "@/constant/payment";
-import { STORE_STATUS, type Store } from "@/types";
+} from "../constant/payment.ts";
+import { STORE_STATUS } from "../types/StoreStatus.ts";
+import type { Store } from "@/types";
 
 // * what a listing's 刊登費 looks like to sellers and admins
 export const LISTING_FEE_STATE = {
