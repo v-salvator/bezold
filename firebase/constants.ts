@@ -17,4 +17,9 @@ export const COLLECTIONS = {
     process.env.NEXT_PUBLIC_ENV_VERSION === "dev"
       ? "mockSoldFeedback"
       : "prodSoldFeedback",
+  // * 刊登費 checkouts, one doc per listing payment — Admin SDK only
+  PAYMENT:
+    process.env.NEXT_PUBLIC_ENV_VERSION === "dev"
+      ? "mockPayment"
+      : "prodPayment",
 };

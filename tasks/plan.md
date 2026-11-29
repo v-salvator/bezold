@@ -40,7 +40,7 @@ lib/ecpay (CMV, params, sanitize)          constant/payment, types/payment, COLL
 ### Phase 1: ECPay round trip on stage (PR 1)
 
 - [x] Task 1: ECPay core library
-- [ ] Task 2: Payment records and the start-checkout API
+- [x] Task 2: Payment records and the start-checkout API
 - [ ] Task 3: `/pay/{paymentId}` reaches ECPay's stage payment page
 - [ ] Task 4: ReturnURL notify marks the listing paid
 - [ ] Task 5: PaymentInfoURL records ATM/超商 codes

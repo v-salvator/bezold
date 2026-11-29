@@ -4,6 +4,7 @@ import { StoreTag } from "@/types/StoreTags";
 import { StoreStatus } from "@/types/StoreStatus";
 import type { DigitalAssetType, ListingType } from "@/types/DigitalAsset";
 import type { SoldVia } from "@/types/SoldFeedback";
+import type { ListingFee, ListingFeeReminder } from "@/types/Payment";
 
 export type EquipmentStatus = "all" | "none" | "partial";
 
@@ -41,6 +42,9 @@ export interface Store {
   approvedTime?: Date; // * first approval; absent on stores approved before it existed
   soldTime?: Date; // * set when the seller confirms sold from the follow-up email
   soldVia?: SoldVia;
+  // * ── 刊登費 (admin/server-written; stripped from public payloads) ──
+  listingFee?: ListingFee;
+  listingFeeReminder?: ListingFeeReminder;
 }
 
 // * types in firestore doc
@@ -75,4 +79,6 @@ export interface StoreDoc {
   approvedTime?: Timestamp;
   soldTime?: Timestamp;
   soldVia?: SoldVia;
+  listingFee?: ListingFee<Timestamp>;
+  listingFeeReminder?: ListingFeeReminder<Timestamp>;
 }

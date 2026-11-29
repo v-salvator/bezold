@@ -15,13 +15,32 @@ import { pickRelatedStores } from "@/utils/relatedStores";
 
 const COLLECTION = COLLECTIONS.STORE;
 
-// * follow-up Timestamps → Date, only when present. A raw Timestamp can't be
+// * follow-up and 刊登費 Timestamps → Date, only when present. A raw Timestamp can't be
 // * passed from a server component to a client component.
 const followUpDates = (storeData: FirebaseFirestore.DocumentData) => ({
   ...(storeData.approvedTime && {
     approvedTime: storeData.approvedTime.toDate(),
   }),
   ...(storeData.soldTime && { soldTime: storeData.soldTime.toDate() }),
+  ...(storeData.listingFee && {
+    listingFee: {
+      ...storeData.listingFee,
+      ...(storeData.listingFee.paidAt && {
+        paidAt: storeData.listingFee.paidAt.toDate(),
+      }),
+    },
+  }),
+  ...(storeData.listingFeeReminder && {
+    listingFeeReminder: {
+      ...storeData.listingFeeReminder,
+      ...(storeData.listingFeeReminder.autoSentAt && {
+        autoSentAt: storeData.listingFeeReminder.autoSentAt.toDate(),
+      }),
+      ...(storeData.listingFeeReminder.lastSentAt && {
+        lastSentAt: storeData.listingFeeReminder.lastSentAt.toDate(),
+      }),
+    },
+  }),
 });
 
 // * shared shape mapping — Firestore Timestamps → Date, doc id folded in.

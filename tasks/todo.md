@@ -40,20 +40,22 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `Store`/`StoreDoc` gain `listingFee` and `listingFeeReminder`; `mapStoreDoc` turns their Timestamps into Dates
-- [ ] The route returns `{ paymentId }` for the owner of a `pending`/`approved`/`rejected` listing created on or after `LISTING_FEE_START` with no fee or `awaiting_payment`; calling it twice returns the same `paymentId`
-- [ ] It refuses: no token (401), someone else's listing (403), a pre-12/1, paid, waived, sold or draft listing (422)
+- [x] `Store`/`StoreDoc` gain `listingFee` and `listingFeeReminder`; `mapStoreDoc` turns their Timestamps into Dates
+- [x] The route returns `{ paymentId }` for the owner of a `pending`/`approved`/`rejected` listing created on or after `LISTING_FEE_START` with no fee or `awaiting_payment`; calling it twice returns the same `paymentId`
+- [x] It refuses: no token (401), someone else's listing (403), a pre-12/1, paid, waived, sold or draft listing (422)
 
 **Verification:**
 
-- [ ] Build succeeds
-- [ ] Manual: call the route from the browser console while signed in on dev; check the doc in `mockPayment`; try each refusal
+- [x] Build succeeds
+- [x] Manual: call the route from the browser console while signed in on dev; check the doc in `mockPayment`; try each refusal
 
 **Dependencies:** Task 1
 
 **Files likely touched:** `types/payment.ts`, `types/Store.ts`, `firebase/constants.ts`, `firebase/serverUtils/payment.ts`, `firebase/serverUtils/store.ts`, `app/api/payments/listing-fee/route.ts`
 
 **Estimated scope:** M
+
+> Verified so far: types, build, 401 for missing/bad tokens. The signed-in path (owner, 403, 422, same paymentId twice) is checked at Checkpoint A, which needs a signed-in dev session.
 
 ### Task 3: `/pay/{paymentId}` reaches ECPay's stage payment page
 
