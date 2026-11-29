@@ -302,9 +302,9 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] Dry run lists counts by status and changes nothing
+- [x] Dry run lists counts by status and changes nothing
 - [ ] `--apply` on dev waives exactly the pre-cutoff listings; a second run changes nothing
-- [ ] Refuses to run against prod collections without an explicit `--prod` flag
+- [x] Refuses to run against prod collections without an explicit `--prod` flag
 
 **Verification:**
 
@@ -315,6 +315,8 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 **Files likely touched:** `scripts/backfill-listing-fee.mjs`
 
 **Estimated scope:** S
+
+> Dry run on dev: 43 listings before the cutoff (31 pending, 8 approved, 3 sold, 1 draft). `--apply` on dev waits for the owner's OK.
 
 ### Task 14: Docs, full stage run, PR 1
 
