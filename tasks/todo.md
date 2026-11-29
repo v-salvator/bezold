@@ -63,14 +63,14 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] Opening the page lands on ECPay stage showing NT$500 and `Bezold 刊登費－{店名}`; reloading lands there again with a new trade number
-- [ ] Paid payment → 「已付款」 message; unknown id → 404; user agent with `Line/` → 「請用瀏覽器開啟」 with a copy-link button
-- [ ] Page is `noindex`, never framed
+- [x] Opening the page lands on ECPay stage showing NT$500 and `Bezold 刊登費－{店名}`; reloading lands there again with a new trade number
+- [x] Paid payment → 「已付款」 message; unknown id → 404; user agent with `Line/` → 「請用瀏覽器開啟」 with a copy-link button
+- [x] Page is `noindex`, never framed
 
 **Verification:**
 
-- [ ] Build succeeds
-- [ ] Manual: open on desktop and in a phone-size viewport; reload twice; check `merchantTradeNos` grows
+- [x] Build succeeds
+- [x] Manual: open on desktop and in a phone-size viewport; reload twice; check `merchantTradeNos` grows
 
 **Dependencies:** Task 2
 
