@@ -19,14 +19,14 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `checkMacValue.ts` matches every case in the ECPay skill's `test-vectors/checkmacvalue.json`, checked with a throwaway script in the scratchpad (vectors never enter the repo)
-- [ ] `newMerchantTradeNo()` always returns 20 alphanumerics starting `BZ`, in Taiwan time; `sanitizeItemText()` handles HTML, `| ; & < > backtick`, WAF words, 50-char cut on a character boundary, empty fallback
-- [ ] `constant/payment.ts` has `LISTING_FEE_AMOUNT = 500`, `LISTING_FEE_START` (2026-12-01T00:00:00+08:00), the status constants and the payment-method list; config throws a clear error when an ECPay env var is missing
+- [x] `checkMacValue.ts` matches every case in the ECPay skill's `test-vectors/checkmacvalue.json`, checked with a throwaway script in the scratchpad (vectors never enter the repo)
+- [x] `newMerchantTradeNo()` always returns 20 alphanumerics starting `BZ`, in Taiwan time; `sanitizeItemText()` handles HTML, `| ; & < > backtick`, WAF words, 50-char cut on a character boundary, empty fallback
+- [x] `constant/payment.ts` has `LISTING_FEE_AMOUNT = 500`, `LISTING_FEE_START` (2026-12-01T00:00:00+08:00), the status constants and the payment-method list; config throws a clear error when an ECPay env var is missing
 
 **Verification:**
 
-- [ ] Throwaway vector script passes; build succeeds
-- [ ] Manual: sample outputs of the two helpers look right
+- [x] Throwaway vector script passes; build succeeds
+- [x] Manual: sample outputs of the two helpers look right
 
 **Dependencies:** None
 

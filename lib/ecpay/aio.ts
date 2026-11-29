@@ -1,0 +1,102 @@
+// * ECPay AIO (全方位金流) helpers: trade numbers, item text, signed checkout
+// * params and notification parsing. Server-only. Relative imports only, so a
+// * plain `node` script can exercise it.
+import { randomInt } from "node:crypto";
+import {
+  generateCheckMacValue,
+  verifyCheckMacValue,
+  type EcpayParams,
+} from "./checkMacValue.ts";
+import type { EcpayConfig } from "./config.ts";
+
+const TAIWAN_OFFSET_MS = 8 * 60 * 60 * 1000;
+const TRADE_NO_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+// * "yyyy/MM/dd HH:mm:ss" in Taiwan time, whatever the server's time zone
+export const taiwanDateTime = (date: Date) => {
+  const taiwan = new Date(date.getTime() + TAIWAN_OFFSET_MS);
+  return (
+    `${taiwan.getUTCFullYear()}/${pad(taiwan.getUTCMonth() + 1)}/${pad(taiwan.getUTCDate())} ` +
+    `${pad(taiwan.getUTCHours())}:${pad(taiwan.getUTCMinutes())}:${pad(taiwan.getUTCSeconds())}`
+  );
+};
+
+// * BZ + yyMMddHHmmss (Taiwan) + 6 random = 20 characters, ECPay's limit.
+// * Opaque on purpose: nothing ever parses an id out of it.
+export const newMerchantTradeNo = (now = new Date()) => {
+  const stamp = taiwanDateTime(now).replace(/\D/g, "").slice(2);
+  const suffix = Array.from(
+    { length: 6 },
+    () => TRADE_NO_ALPHABET[randomInt(TRADE_NO_ALPHABET.length)],
+  ).join("");
+  return `BZ${stamp}${suffix}`;
+};
+
+// * words ECPay's WAF rejects in ItemName / TradeDesc (error 10400011);
+// * list from the ECPay integration notes (developers.ecpay.com.tw/2858.md)
+const WAF_KEYWORDS =
+  /\b(echo|cmd|python|perl|ping|ftp|telnet|nmap|nc|chmod|kill|rm|ls|id|cd|gcc|passwd|uname|finger|mail|xterm|traceroute|tracert|tftp|wget|curl|bash|net|wsh|tclsh)(\.exe)?\b/gi;
+// * tags, control characters and symbols ECPay refuses or that break the form
+const UNSAFE_CHARACTERS = /[\u0000-\u001F\u007F|;&<>`'"\\$%#{}[\]^=+]/g;
+
+// * a store name made safe for ItemName: no HTML, symbols or WAF words, at
+// * most `maxLength` characters, never splitting a character
+export const sanitizeItemText = (value: string, maxLength = 50) => {
+  const cleaned = value
+    .replace(/<[^>]*>/g, " ")
+    .replace(UNSAFE_CHARACTERS, " ")
+    .replace(WAF_KEYWORDS, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return Array.from(cleaned).slice(0, maxLength).join("").trim();
+};
+
+export interface CheckoutInput {
+  merchantTradeNo: string;
+  amount: number;
+  itemName: string;
+  tradeDesc: string;
+  paymentId: string;
+  storeId: string;
+  now?: Date;
+}
+
+// * the signed form fields for AioCheckOut/V5 (ChoosePayment=ALL)
+export const buildCheckoutParams = (
+  input: CheckoutInput,
+  config: EcpayConfig,
+): EcpayParams => {
+  const params: EcpayParams = {
+    MerchantID: config.merchantId,
+    MerchantTradeNo: input.merchantTradeNo,
+    MerchantTradeDate: taiwanDateTime(input.now ?? new Date()),
+    PaymentType: "aio",
+    TotalAmount: String(input.amount),
+    TradeDesc: input.tradeDesc,
+    ItemName: input.itemName,
+    ReturnURL: `${config.publicBaseUrl}/api/payments/ecpay/notify`,
+    PaymentInfoURL: `${config.publicBaseUrl}/api/payments/ecpay/payment-info`,
+    ClientBackURL: `${config.publicBaseUrl}/my-listings`,
+    ChoosePayment: "ALL",
+    CustomField1: input.paymentId,
+    CustomField2: input.storeId,
+    EncryptType: "1",
+  };
+  return {
+    ...params,
+    CheckMacValue: generateCheckMacValue(params, config.hashKey, config.hashIv),
+  };
+};
+
+// * ECPay posts application/x-www-form-urlencoded; null = bad signature
+export const parseSignedForm = (
+  body: string,
+  config: EcpayConfig,
+): EcpayParams | null => {
+  const params: EcpayParams = Object.fromEntries(new URLSearchParams(body));
+  return verifyCheckMacValue(params, config.hashKey, config.hashIv)
+    ? params
+    : null;
+};
