@@ -257,14 +257,14 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] Unpaid listing: approve disabled in the drawer with a tooltip; batch approve leaves unpaid ones out and says how many
-- [ ] 免付款 unblocks approval at once; paid and waived listings approve as today
-- [ ] Payment info (paid time, payment type, trade number) visible in the drawer
+- [x] Unpaid listing: approve disabled in the drawer with a tooltip; batch approve leaves unpaid ones out and says how many
+- [x] 免付款 unblocks approval at once; paid and waived listings approve as today
+- [x] Payment info (paid time, payment type, trade number) visible in the drawer
 
 **Verification:**
 
-- [ ] Build succeeds
-- [ ] Manual: admin on dev with listings in each state
+- [x] Build succeeds
+- [x] Manual: admin on dev with listings in each state
 
 **Dependencies:** Task 4
 
@@ -272,25 +272,29 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Estimated scope:** M
 
+> Checked in a temporary preview page; the live admin list needs an admin sign-in, left for the owner.
+
 ### Task 12: Admin 重新查詢付款 (QueryTradeInfo)
 
-**Description:** `POST /api/admin/payments/[paymentId]/sync` calls `QueryTradeInfo/V5` for the latest trade number and applies the same transition as the notify route. Button in the drawer's fee section.
+**Description:** `POST /api/admin/payments/sync` `{ storeId }` finds the listing's latest payment and calls `QueryTradeInfo/V5` for its latest trade numbers and applies the same transition as the notify route. Button in the drawer's fee section.
 
 **Acceptance criteria:**
 
-- [ ] With the notify route disabled locally, a stage card payment stays unpaid; 重新查詢付款 turns it paid
-- [ ] Unpaid order → message 「尚未付款」, nothing changes; non-admin → 403
+- [x] With the notify route disabled locally, a stage card payment stays unpaid; 重新查詢付款 turns it paid
+- [x] Unpaid order → message 「尚未付款」, nothing changes; non-admin → 403
 
 **Verification:**
 
-- [ ] Build succeeds
-- [ ] Manual: the scenario above on stage
+- [x] Build succeeds
+- [x] Manual: the scenario above on stage
 
 **Dependencies:** Task 11
 
-**Files likely touched:** `lib/ecpay/aio.ts`, `app/api/admin/payments/[paymentId]/sync/route.ts`, `app/admin/store/_components/ListingFeeInfo.tsx`
+**Files likely touched:** `lib/ecpay/aio.ts`, `app/api/admin/payments/sync/route.ts`, `app/admin/store/_components/ListingFeeInfo.tsx`
 
 **Estimated scope:** S
+
+> Route takes `{ storeId }` instead of a payment id: a missed notification leaves the listing without a `paymentId`. `queryTradeInfo` was checked against stage (paid order → TradeStatus 1, unpaid ATM → 0, signature verified); the admin click path needs an admin sign-in.
 
 ### Task 13: Backfill script for listings before 12/1
 

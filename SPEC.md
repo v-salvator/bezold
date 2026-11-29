@@ -127,7 +127,7 @@ ECPay page ──「返回商店」── ClientBackURL ──▶ /my-listings (
    - Then send the payment-success email (Brevo, seller's account email; in dev only to the test recipient). A failed email never changes the reply.
    - Finish within ECPay's 10-second limit.
 5. **PaymentInfoURL** — `POST /api/payments/ecpay/payment-info`: same verification; `RtnCode` `"2"` (ATM) or `"10100073"` (超商) → payment and store go to `awaiting_payment` with `paymentInfo`. Reply `1|OK`.
-6. **Missed notification** — `POST /api/admin/payments/[paymentId]/sync`, `verifyAdminToken`: calls `QueryTradeInfo/V5` for the latest `MerchantTradeNo` and applies the same transition (`TradeStatus "1"` = paid). ECPay asks to query card and TWQR payments 10+ minutes after paying, and ATM/超商 only through the notification.
+6. **Missed notification** — `POST /api/admin/payments/sync` `{ storeId }`, `verifyAdminToken`: finds the listing's latest payment (a missed notification leaves the listing without a `paymentId`) and calls `QueryTradeInfo/V5` for its latest `MerchantTradeNo`s and applies the same transition (`TradeStatus "1"` = paid). ECPay asks to query card and TWQR payments 10+ minutes after paying, and ATM/超商 only through the notification.
 7. **Admin gate** — `app/admin/store/list/page.tsx` and `StoreDetailDrawer.tsx`: a 付款 column/badge; 「✓ 通過」 disabled for unpaid listings with a tooltip; a 「免付款」 action writes `listingFee = { status: "waived", waivedBy }`.
 8. **Listings before 12/1** — `scripts/backfill-listing-fee.mjs` (Admin SDK, `--dry-run` by default) sets `listingFee = { status: "waived" }` on every listing whose `createTime` is before `2026-12-01T00:00:00+08:00`, whatever its status. It skips listings that already have `listingFee`, so it can be re-run. The owner runs it after the deploy, dev first. The cutoff lives in `constant/payment.ts` (`LISTING_FEE_START`), and the start-checkout route refuses listings created before it, so a listing the script missed can never be charged.
 
@@ -172,7 +172,7 @@ scripts/preview-payment-emails.mjs          renders both emails to HTML files fo
 app/api/payments/listing-fee/route.ts
 app/api/payments/ecpay/notify/route.ts
 app/api/payments/ecpay/payment-info/route.ts
-app/api/admin/payments/[paymentId]/sync/route.ts
+app/api/admin/payments/sync/route.ts
 app/(new)/pay/[paymentId]/page.tsx          + AutoSubmitForm.tsx (client)
 app/(new)/my-listings/_components/          ListingFeeBadge, PayListingFeeButton, PayQrDialog
 app/(new)/sell/_components/SellForm.tsx     success screen CTA + fee note before submit

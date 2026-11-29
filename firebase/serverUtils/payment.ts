@@ -44,6 +44,17 @@ export const findPaymentByMerchantTradeNo = async (merchantTradeNo: string) => {
   return snapshot.empty ? null : mapPayment(snapshot.docs[0]);
 };
 
+// * the listing's latest payment, most recent first (admin sync, reminders)
+export const findLatestPaymentForStore = async (storeId: string) => {
+  const snapshot = await payments().where("storeId", "==", storeId).get();
+  const latest = snapshot.docs.sort(
+    (left, right) =>
+      (right.get("createTime")?.toMillis?.() ?? 0) -
+      (left.get("createTime")?.toMillis?.() ?? 0),
+  )[0];
+  return latest ? mapPayment(latest) : null;
+};
+
 // * the listing's open checkout, or a new one. The doc id (Firestore's
 // * 20-character random id) is what /pay/{paymentId} and QR codes carry.
 export const getOrCreateListingFeePayment = async (store: Store, uid: string) =>

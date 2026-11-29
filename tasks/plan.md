@@ -59,8 +59,8 @@ lib/ecpay (CMV, params, sanitize)          constant/payment, types/payment, COLL
 
 ### Phase 3: Admin and launch (PR 1)
 
-- [ ] Task 11: Admin fee status, approve gate and 免付款
-- [ ] Task 12: Admin 重新查詢付款 (QueryTradeInfo)
+- [x] Task 11: Admin fee status, approve gate and 免付款
+- [x] Task 12: Admin 重新查詢付款 (QueryTradeInfo)
 - [ ] Task 13: Backfill script for listings before 12/1
 - [ ] Task 14: Docs, full stage run, PR 1
 

@@ -100,3 +100,35 @@ export const parseSignedForm = (
     ? params
     : null;
 };
+
+// * QueryTradeInfo/V5 for one trade number. Returns the verified response
+// * (TradeStatus "1" = paid, "0" = not paid yet), or null if the reply's
+// * signature doesn't match. ECPay asks for card / TWQR queries 10+ minutes
+// * after payment, and rate-limits fast callers with HTTP 403.
+export const queryTradeInfo = async (
+  merchantTradeNo: string,
+  config: EcpayConfig,
+): Promise<EcpayParams | null> => {
+  const request: EcpayParams = {
+    MerchantID: config.merchantId,
+    MerchantTradeNo: merchantTradeNo,
+    TimeStamp: String(Math.floor(Date.now() / 1000)),
+  };
+  const response = await fetch(config.queryUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      ...request,
+      CheckMacValue: generateCheckMacValue(
+        request,
+        config.hashKey,
+        config.hashIv,
+      ),
+    }),
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    throw new Error(`QueryTradeInfo HTTP ${response.status}`);
+  }
+  return parseSignedForm(await response.text(), config);
+};

@@ -17,6 +17,7 @@ import { STORE_STATUS } from "@/types";
 import type { Store, StoreDoc, StoreStatus } from "@/types";
 import { COLLECTIONS } from "@/firebase/constants";
 import { listingFeeDates } from "@/utils/payment";
+import { LISTING_FEE_STATUS } from "@/constant/payment";
 
 const COLLECTION = COLLECTIONS.STORE;
 
@@ -121,6 +122,17 @@ export const updateStoreStatusAsAdmin = async (
     ...(stampApproval && { approvedTime: serverTimestamp() }),
   });
   return stampApproval;
+};
+
+// * admin 免付款 on Store List: lets an unpaid listing be approved
+export const waiveListingFeeAsAdmin = async (
+  storeId: string,
+  adminUid: string,
+) => {
+  await updateDoc(doc(db, COLLECTION, storeId), {
+    listingFee: { status: LISTING_FEE_STATUS.WAIVED, waivedBy: adminUid },
+    updateTime: serverTimestamp(),
+  });
 };
 
 export const getStoresByUserId = async (userId: string) => {
