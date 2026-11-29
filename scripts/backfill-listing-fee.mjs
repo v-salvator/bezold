@@ -12,16 +12,21 @@
 //
 // Reads the same FIREBASE_SERVER_* variables as firebase/configs.ts. Run it
 // after the deploy, so no listing created before the cutoff is missed.
+// On mockStore the cutoff follows NEXT_PUBLIC_LISTING_FEE_START_OVERRIDE,
+// like the app; --prod always uses 2026-12-01.
 
 import { cert, initializeApp } from "firebase-admin/app";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
+import { resolveListingFeeStart } from "../constant/payment.ts";
 
-// * keep in sync with LISTING_FEE_START in constant/payment.ts
-const LISTING_FEE_START = new Date("2026-12-01T00:00:00+08:00");
 const BATCH_SIZE = 400;
 
 const apply = process.argv.includes("--apply");
 const prod = process.argv.includes("--prod");
+const LISTING_FEE_START = resolveListingFeeStart(
+  prod ? "prod" : process.env.NEXT_PUBLIC_ENV_VERSION,
+  process.env.NEXT_PUBLIC_LISTING_FEE_START_OVERRIDE,
+);
 const collectionName = prod ? "prodStore" : "mockStore";
 
 const credentialFromEnv = () => {

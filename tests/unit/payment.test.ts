@@ -23,6 +23,7 @@ import {
   listingFeeState,
   paymentTypeLabel,
 } from "../../utils/payment.ts";
+import { resolveListingFeeStart } from "../../constant/payment.ts";
 
 // * ECPay's public stage keys (published in their docs), never prod ones
 const CONFIG: EcpayConfig = {
@@ -161,6 +162,45 @@ describe("buildCheckoutParams", () => {
       parseSignedForm(body.replace("TotalAmount=500", "TotalAmount=5"), CONFIG),
       null,
     );
+  });
+});
+
+describe("resolveListingFeeStart", () => {
+  const launch = new Date("2026-12-01T00:00:00+08:00").getTime();
+
+  it("is 2026-12-01 00:00 Taiwan time by default", () => {
+    assert.equal(
+      resolveListingFeeStart(undefined, undefined).getTime(),
+      launch,
+    );
+    assert.equal(resolveListingFeeStart("dev", "").getTime(), launch);
+  });
+
+  it("takes a YYYY-MM-DD override in dev, as Taiwan midnight", () => {
+    assert.equal(
+      resolveListingFeeStart("dev", "2026-11-01").toISOString(),
+      "2026-10-31T16:00:00.000Z",
+    );
+  });
+
+  it("ignores the override outside dev", () => {
+    for (const envVersion of ["prod", "", undefined]) {
+      assert.equal(
+        resolveListingFeeStart(envVersion, "2026-11-01").getTime(),
+        launch,
+      );
+    }
+  });
+
+  it("ignores an override that is not a real date", () => {
+    for (const override of [
+      "2026-02-31",
+      "11/01",
+      "2026-11-01T00:00",
+      "soon",
+    ]) {
+      assert.equal(resolveListingFeeStart("dev", override).getTime(), launch);
+    }
   });
 });
 

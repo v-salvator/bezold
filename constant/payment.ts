@@ -1,8 +1,42 @@
 // * 刊登費 — one payment per listing, for listings created from the start date
 export const LISTING_FEE_AMOUNT = 500;
 
-// * 2026-12-01 00:00 Taiwan time; listings created earlier never pay
-export const LISTING_FEE_START = new Date("2026-12-01T00:00:00+08:00");
+const LISTING_FEE_LAUNCH_DAY = "2026-12-01";
+
+// * a YYYY-MM-DD day at 00:00 Taiwan time; Invalid Date for a day that
+// * doesn't exist (e.g. 2026-02-31)
+const taiwanMidnight = (day: string) => {
+  const date = new Date(`${day}T00:00:00+08:00`);
+  const taiwanDay = Number.isNaN(date.getTime())
+    ? ""
+    : new Date(date.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+  return taiwanDay === day ? date : new Date(NaN);
+};
+
+// * dev only: NEXT_PUBLIC_LISTING_FEE_START_OVERRIDE=YYYY-MM-DD moves the
+// * start so the fee UI can be tested before launch. Anything but
+// * NEXT_PUBLIC_ENV_VERSION=dev ignores it.
+export const resolveListingFeeStart = (
+  envVersion: string | undefined,
+  override: string | undefined,
+) => {
+  if (
+    envVersion === "dev" &&
+    override &&
+    /^\d{4}-\d{2}-\d{2}$/.test(override)
+  ) {
+    const start = taiwanMidnight(override);
+    if (!Number.isNaN(start.getTime())) return start;
+  }
+  return taiwanMidnight(LISTING_FEE_LAUNCH_DAY);
+};
+
+// * 2026-12-01 00:00 Taiwan time; listings created earlier never pay.
+// * Both variables are spelled out so Next inlines them in client bundles.
+export const LISTING_FEE_START = resolveListingFeeStart(
+  process.env.NEXT_PUBLIC_ENV_VERSION,
+  process.env.NEXT_PUBLIC_LISTING_FEE_START_OVERRIDE,
+);
 
 export const LISTING_FEE_ITEM_NAME = "Bezold 刊登費";
 
