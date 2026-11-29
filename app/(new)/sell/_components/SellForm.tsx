@@ -11,6 +11,7 @@ import {
   createStoreDoc,
 } from "@/firebase/clientUtils";
 import StoreImageUpload from "./StoreImageUpload";
+import ListingFeeCallout from "./ListingFeeCallout";
 import Button from "@/components/refactored/Button";
 import Card from "@/components/refactored/Card";
 import StoreFieldsSection from "@/components/storeForm/StoreFieldsSection";
@@ -219,6 +220,7 @@ export default function SellForm({
               至少上傳 1 張核對截圖，才能完成刊登。
             </p>
           )}
+          <ListingFeeCallout storeId={createdStoreId} />
           <div className={styles.actions}>
             <Button
               variant="mus"
@@ -240,6 +242,9 @@ export default function SellForm({
           storeId={createdStoreId}
           onDone={() => router.push("/my-listings")}
         />
+        <div className="mt-5">
+          <ListingFeeCallout storeId={createdStoreId} />
+        </div>
       </Card>
     );
   }
@@ -314,6 +319,8 @@ export default function SellForm({
             </div>
           </div>
         )}
+
+        <ListingFeeCallout />
 
         {error && <p className={styles.errorMsg}>{error}</p>}
 

@@ -52,7 +52,7 @@ lib/ecpay (CMV, params, sanitize)          constant/payment, types/payment, COLL
 
 - [x] Task 7: Fee status and pay button on /my-listings
 - [x] Task 8: Desktop QR dialog and the QR image route
-- [ ] Task 9: /sell fee note and success-screen CTA
+- [x] Task 9: /sell fee note and success-screen CTA
 - [ ] Task 10: Fee wording on /terms and /faq
 
 ### Checkpoint B: a seller can pay from every entry point on mobile and desktop; user review

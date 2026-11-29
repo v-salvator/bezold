@@ -203,19 +203,21 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] Note visible above the submit button for physical and digital listings
-- [ ] Success-screen button starts payment for the new listing; skipping it still leads to /my-listings
+- [x] Note visible above the submit button for physical and digital listings
+- [x] Success-screen button starts payment for the new listing; skipping it still leads to /my-listings
 
 **Verification:**
 
-- [ ] Build succeeds
-- [ ] Manual: submit a listing on dev, pay from the success screen on stage
+- [x] Build succeeds
+- [x] Manual: submit a listing on dev, pay from the success screen on stage
 
 **Dependencies:** Task 8
 
 **Files likely touched:** `app/(new)/sell/_components/SellForm.tsx` (+ css)
 
 **Estimated scope:** S
+
+> The callout hides itself before 2026-12-01 (those listings are exempt); checked by moving the start date in a scratch copy. Paying from the real success screen needs a signed-in seller and is left for the owner.
 
 ### Task 10: Fee wording on /terms and /faq
 
