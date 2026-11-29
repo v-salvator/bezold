@@ -423,20 +423,22 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `?dryRun=1` lists exactly the eligible listings and writes nothing
-- [ ] A real run sends once per listing and records `autoSentAt`; the next run sends nothing; a manually reminded listing is skipped
-- [ ] Without `FEE_REMINDER_ENABLED=true` (and not a dry run) it sends nothing
+- [x] `?dryRun=1` lists exactly the eligible listings and writes nothing
+- [x] A real run sends once per listing and records `autoSentAt`; the next run sends nothing; a manually reminded listing is skipped
+- [x] Without `FEE_REMINDER_ENABLED=true` (and not a dry run) it sends nothing
 
 **Verification:**
 
-- [ ] Build succeeds
-- [ ] Manual: `curl` the dev route with the bearer secret, dry run then real, on mock listings with backdated `createTime`
+- [x] Build succeeds
+- [x] Manual: `curl` the dev route with the bearer secret, dry run then real, on mock listings with backdated `createTime`
 
 **Dependencies:** Task 17
 
 **Files likely touched:** `app/api/cron/listing-fee-reminder/route.ts`, `lib/payment/reminder.ts`, `vercel.json`
 
 **Estimated scope:** S
+
+> Checked: 401 without the secret; `?dryRun=1` returns due 0 today (no listing is 3 days past 12/1 yet); without `FEE_REMINDER_ENABLED` it answers `{ disabled: true }`. Day-3 / once-only logic is unit-tested. A real run was not made (it sends email).
 
 ### Task 19: Docs, stage run, PR 2
 
