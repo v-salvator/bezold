@@ -358,12 +358,12 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] Rendered HTML of the follow-up and sold-confirmation emails is byte-identical before and after (diff of rendered output)
-- [ ] `lib/email/brevo.ts` still works from a plain `node` script
+- [x] Rendered HTML of the follow-up and sold-confirmation emails is byte-identical before and after (diff of rendered output)
+- [x] `lib/email/brevo.ts` still works from a plain `node` script
 
 **Verification:**
 
-- [ ] Build succeeds; HTML diff is empty
+- [x] Build succeeds; HTML diff is empty
 
 **Dependencies:** None
 

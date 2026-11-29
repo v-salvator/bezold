@@ -1,6 +1,6 @@
 // * Brevo transactional email (https://developers.brevo.com/reference/sendtransacemail).
 // * Server-only. No `@/` imports, so a plain `node` script can send a test mail.
-import type { EmailContent } from "../followUp/emailTemplates.ts";
+import type { EmailContent } from "./layout.ts";
 
 const BREVO_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
 
