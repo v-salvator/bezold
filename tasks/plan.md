@@ -1,60 +1,94 @@
-# Implementation Plan: `listing-copy` (issue #125 items 2 + 3)
+# Implementation Plan: 刊登費 NT$500 through ECPay AIO + payment emails
 
-Spec: [`SPEC.md`](../SPEC.md) → Module `listing-copy` · Tasks: [`tasks/todo.md`](todo.md)
-
-**Deadline: live in production by 2026-11-30.** One PR, one local commit per task, and the user reviews before push.
+Spec: [`SPEC.md`](../SPEC.md) · Tasks: [`tasks/todo.md`](todo.md)
 
 ## Overview
 
-Remove every "listing is free / 12/1 / 早鳥" claim from the site and replace it with neutral copy that is true before and after 12/1. While doing that, ship the new home description (with a live listing count) and home H1 with 頂讓, and retarget `/sell`'s title, description and H1 at 頂出店面 / 刊登頂讓店面. The copy for every string is fixed in the spec's tables. This plan is about order, mechanics and verification.
+Sellers pay a one-time NT$500 per listing (listings created from 2026-12-01, Taiwan time). Payment goes through ECPay AIO; ECPay's server notification marks the listing paid; admins only approve paid or waived listings. Two emails go with it: 付款成功信, and 未付款提醒信 (automatically once on day 3, plus by hand from admin).
 
-## Architecture decisions
+## Architecture Decisions
 
-- **Home metadata becomes `generateMetadata`.** It runs under the page's existing `revalidate = 60`, so the count refreshes at most once a minute per region. Title and canonical stay identical.
-- **Listing count = two Firestore `count()` aggregations**, not a document read. `count(status in [approved, sold])` minus `count(listingType == digital, status in [approved, sold])`. Each costs 1 read per 1,000 docs. Physical stores can't be counted directly because legacy docs have no `listingType` (see `physicalOnly` in `firebase/serverUtils/store.ts`). The digital count uses the same `listingType` + `status` filters as `getDigitalAssets`, which already has a composite index, so no new index is expected. If either count throws, log it and return `null`. The page then uses the description without the number clause and never shows `0 間`.
-- **og description is set explicitly** on `/` and `/sell` (`pageMetadata` already does this for `/sell`). The site emits no `twitter:*` tags today, and Twitter/X falls back to `og:*`. The spec's "twitter:description" requirement is met through og, and no twitter block is added.
-- **Launch banner keeps the rotator.** Removing the early-bird slide leaves one message. The rotator's interval would then "rotate" index 0 → 0, set `leavingIndex = 0` and animate the only message out. Guard it: with fewer than 2 messages, start no interval and render no dots. This is the riskiest change, so it goes early.
-- **`TrustBar` isn't mounted** (`{/* <TrustBar /> */}` in `page.tsx`). Its early-bird stat still changes so the sweep grep comes back clean, but there's nothing to screenshot.
-- **FAQ text and JSX stay in one place.** `Faq.tsx` and `faqData.tsx` keep the plain `text` field (it feeds FAQPage JSON-LD on `/`, `/faq` and `/sell`) and the rendered JSX in sync.
+- **Riskiest path first.** The ECPay round trip (CheckMacValue, auto-submit form, notification through a tunnel) is built and proven on stage before any UI. If it fails, everything else waits.
+- **One payment doc per listing attempt, many `MerchantTradeNo`s.** `/pay/{paymentId}` mints a new trade number on every visit, so links in the dialog, QR and reminder emails never go stale.
+- **Server-only writes.** `listingFee` and `listingFeeReminder` on the store, and the whole `payments` collection, are written only by the Admin SDK (or an admin for 免付款). No seller-side rule change; rules tests prove sellers cannot write them.
+- **Hide payment fields from public pages.** `omitSellerContact()` also drops `listingFee` and `listingFeeReminder` (an ATM account number must never reach a public payload).
+- **Reminder query without a new index.** The cron reads stores with `createTime >= LISTING_FEE_START` (single-field range) and filters status, fee and reminder state in code. Volume is small (only listings since 12/1). This replaces the composite index the spec allowed for; SPEC.md is updated to match.
+- **Email layout shared.** The follow-up email's building blocks move to `lib/email/layout.ts` with no visual change, then both payment emails use them. Like the existing templates, these files avoid `@/` imports so a plain `node` script can render and send them.
+- **Two PRs.**
+  - **PR 1 (Phases 1–3):** payments, seller UI, admin gate, backfill.
+  - **PR 2 (Phase 4):** the two emails and the reminder cron.
 
-## Task list
+  PR 1 alone is enough to start charging. Per the project's workflow, each task ends with a review and a local commit; nothing is pushed until the user says so.
 
-### Phase 1: SEO surfaces from the issue (highest value, deadline-critical)
+## Dependency Graph
 
-- [x] Task 1: Home description with a live count, plus root `SITE_DESCRIPTION` and llms.txt
-- [x] Task 2: Home hero H1 with 頂讓, plus hero free-copy removal
-- [x] Task 3: `/sell` metadata, H1, subheading, guide lines and submit label
+```
+lib/ecpay (CMV, params, sanitize)          constant/payment, types/payment, COLLECTIONS.PAYMENT
+          └──────────────┬─────────────────────────┘
+                 serverUtils/payment (create/reuse, transitions)
+          ┌──────────────┼───────────────────┬───────────────────────┐
+ /api/payments/       /pay/[id] page     notify + payment-info    admin sync (QueryTradeInfo)
+ listing-fee              │                    │                        │
+          └───────┬───────┘                    │                        │
+   seller UI (/my-listings, QR dialog, /sell)  │        admin gate + 免付款 + backfill
+                                               │
+                         email layout ── 付款成功信 (notify/sync) ── 提醒信 (admin route, cron)
+```
 
-### Checkpoint A: after Tasks 1–3
+## Task List
 
-- [x] Build and lint pass. Rendered `/` and `/sell` head tags and H1s match the spec
-- [ ] The user reviews → local commits stay. If time runs short, these alone could ship before 11/30
+### Phase 1: ECPay round trip on stage (PR 1)
 
-### Phase 2: Site-wide sweep
+- [ ] Task 1: ECPay core library
+- [ ] Task 2: Payment records and the start-checkout API
+- [ ] Task 3: `/pay/{paymentId}` reaches ECPay's stage payment page
+- [ ] Task 4: ReturnURL notify marks the listing paid
+- [ ] Task 5: PaymentInfoURL records ATM/超商 codes
+- [ ] Task 6: Rules tests and hiding payment fields from public pages
 
-- [x] Task 4: Launch banner: remove the early-bird slide and make the rotator safe with one message
-- [x] Task 5: Home sections (SellerCta, HowItWorks, WhyUs, home Faq, TrustBar)
-- [x] Task 6: Shared FAQ, /about, nav button, footer, guide seller steps
-- [x] Task 7: Remaining CTAs (store-example, my-listings, digital assets, blog Cta)
+### Checkpoint A: card and ATM payments work end to end on stage; rules tests pass; user review
 
-### Checkpoint B: complete
+### Phase 2: Seller experience (PR 1)
 
-- [x] The sweep grep returns 0 hits (see todo.md)
-- [x] Build and lint pass, and the dev server shows no console errors on `/`, `/sell`, `/faq`, `/about`, `/store-guide`, `/my-listings`, `/digital-assets`
-- [ ] Before/after screenshots (main on :3001 vs branch on :3000) in the PR
-- [ ] The user reviews → push → PR → merge and deploy by 11/30 → user requests re-indexing in GSC for `/` and `/sell`
+- [ ] Task 7: Fee status and pay button on /my-listings
+- [ ] Task 8: Desktop QR dialog and the QR image route
+- [ ] Task 9: /sell fee note and success-screen CTA
+- [ ] Task 10: Fee wording on /terms and /faq
 
-## Risks and mitigations
+### Checkpoint B: a seller can pay from every entry point on mobile and desktop; user review
 
-| Risk                                                                | Impact                                               | Mitigation                                                                                                                                                                                            |
-| ------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Miss the 11/30 deadline                                             | High: wrong copy appears in search results from 12/1 | Phase 1 is shippable on its own. Phase 2 is all string edits, about an hour                                                                                                                           |
-| The digital `count()` needs an index that doesn't exist             | Med: the count throws                                | Fallback copy without a number. Try it on dev (mock collections share the index set). If an index is needed, add it to `firestore.indexes.json` for both `mock*` and `prod*`, and the user deploys it |
-| The single-message banner animates out or shows a lone dot          | Med: visible on every page                           | Task 4 guard plus a manual check at desktop and 375 px, with reduced motion on and off                                                                                                                |
-| Copy changes shift layout (SellerCta stats, hero lines)             | Low                                                  | Before/after screenshots at desktop and 375 px                                                                                                                                                        |
-| #121 (acceleration copy) lands first and edits `AccelerationBanner` | Low: merge conflict                                  | Rebase before PR. Only one phrase is removed here                                                                                                                                                     |
-| The dev server hits prod data                                       | Low                                                  | Check `NEXT_PUBLIC_ENV_VERSION=dev` in `.env.development` before `npm run dev`                                                                                                                        |
+### Phase 3: Admin and launch (PR 1)
 
-## Open questions
+- [ ] Task 11: Admin fee status, approve gate and 免付款
+- [ ] Task 12: Admin 重新查詢付款 (QueryTradeInfo)
+- [ ] Task 13: Backfill script for listings before 12/1
+- [ ] Task 14: Docs, full stage run, PR 1
 
-None. All copy is fixed in `SPEC.md`.
+### Checkpoint C: PR 1 reviewed and merged; owner sets prod env vars, deploys, runs the backfill, makes one real payment
+
+### Phase 4: Emails (PR 2)
+
+- [ ] Task 15: Move the shared email layout out of the follow-up templates
+- [ ] Task 16: 付款成功信
+- [ ] Task 17: 未付款提醒信 and the admin 寄送付款提醒 button
+- [ ] Task 18: Daily reminder cron
+- [ ] Task 19: Docs, stage run, PR 2
+
+### Checkpoint D: both emails checked in Gmail; cron dry run correct; PR 2 merged; owner turns on `FEE_REMINDER_ENABLED`
+
+## Risks and Mitigations
+
+| Risk                                                                               | Impact | Mitigation                                                                                                                                                                  |
+| ---------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ECPay says not to put ReturnURL behind a CDN; Vercel serves through its edge       | High   | Prove it in the prod smoke test (Checkpoint C). Admin 重新查詢付款 covers missed notifications either way                                                                   |
+| CheckMacValue encoding mismatch (Node `encodeURIComponent` vs .NET-style encoding) | High   | Task 1 checks against ECPay's official test vectors before anything calls ECPay                                                                                             |
+| Listings created between 12/1 and the PR 1 deploy cannot pay yet                   | Med    | Launch Note in the spec: admins hold or waive them; ship PR 1 before PR 2                                                                                                   |
+| Notify route exceeds ECPay's 10 s limit (cold start + transaction + email)         | Med    | Reply only after the write; email in PR 2 is sent after the transaction with a short Brevo timeout, and its failure never changes the reply                                 |
+| Seller pays twice (two tabs, or after a reminder)                                  | Med    | Start-checkout refuses paid listings; `/pay` shows 「已付款」 for a paid payment; a second paid notification for a paid listing is recorded and flagged for a manual refund |
+| ECPay WAF rejects an order because of a store name                                 | Low    | `sanitizeItemText()` + the odd-name stage test                                                                                                                              |
+| 30-day collection cap NT$200,000 (individual seller) = 400 listings                | Low    | Watch 30日收款額度 in the backend; upgrade the seller type if close                                                                                                         |
+| TWQR not activated                                                                 | Low    | `ChoosePayment=ALL` still offers card/ATM/超商; TWQR appears once the owner applies                                                                                         |
+
+## Open Questions
+
+None blocking. The owner's own steps (Checkpoint C): set prod ECPay env vars on Vercel, deploy, run the backfill on dev then prod, make one real NT$500 payment and refund it, and apply for TWQR whenever ready.
