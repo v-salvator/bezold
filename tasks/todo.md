@@ -225,19 +225,21 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] /terms has a fee clause; /faq has a fee question and answer (FAQ structured data updated if the page emits it)
-- [ ] Copy matches the spec decisions exactly
+- [x] /terms has a fee clause; /faq has a fee question and answer (FAQ structured data updated if the page emits it)
+- [x] Copy matches the spec decisions exactly
 
 **Verification:**
 
-- [ ] Build succeeds
-- [ ] Manual: both pages read correctly at 375 px and desktop
+- [x] Build succeeds
+- [x] Manual: both pages read correctly at 375 px and desktop
 
 **Dependencies:** None
 
 **Files likely touched:** files under `app/(new)/terms/` and `app/(new)/faq/`
 
 **Estimated scope:** S
+
+> Also fixed copy that called digital-asset listing free (FAQ, terms §06, the screenshot guide in `constant/digitalAsset.ts`) and the home FAQ's 「要付費嗎」 answer. Terms effective date moved to 2026-12-01. Refund wording is deliberately open: 「請聯絡本平台客服，由本平台個案處理」.
 
 ### Checkpoint B
 
