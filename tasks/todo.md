@@ -446,13 +446,13 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] CLAUDE.md lists `FEE_REMINDER_ENABLED` / `FEE_REMINDER_MAX_PER_RUN` and the new cron
-- [ ] Every email item in SPEC.md's Testing Strategy passes
+- [x] CLAUDE.md lists `FEE_REMINDER_ENABLED` / `FEE_REMINDER_MAX_PER_RUN` and the new cron
+- [x] Every email item in SPEC.md's Testing Strategy passes, except the real Gmail checks and the admin send (owner)
 - [ ] PR opened only after the user says to push
 
 **Verification:**
 
-- [ ] `npm run build`, lint, `npm run test:rules` pass
+- [x] `npm run build`, lint, `npm run test:rules` pass (plus `npm run test:unit`: 166/166)
 
 **Dependencies:** Tasks 15–18
 
