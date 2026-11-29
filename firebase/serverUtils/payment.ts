@@ -15,6 +15,8 @@ import type {
   StoreDoc,
 } from "@/types";
 
+import { mapStoreDoc } from "./store";
+
 const payments = () => db.collection(COLLECTIONS.PAYMENT);
 
 const OPEN_STATUSES = [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.AWAITING_PAYMENT];
@@ -259,3 +261,39 @@ export const claimPaidEmail = async (paymentId: string) =>
 // * the send failed or had nowhere to go: let a later attempt try again
 export const releasePaidEmailClaim = async (paymentId: string) =>
   payments().doc(paymentId).update({ paidEmailSentAt: FieldValue.delete() });
+
+const stores = () => db.collection(COLLECTIONS.STORE);
+
+// * after Brevo accepted a 未付款提醒信 (store.listingFeeReminder is
+// * admin/server-only, so the seller's rules never see it change)
+export const recordReminderSent = async (storeId: string, automatic: boolean) =>
+  stores()
+    .doc(storeId)
+    .update({
+      "listingFeeReminder.lastSentAt": FieldValue.serverTimestamp(),
+      "listingFeeReminder.sentCount": FieldValue.increment(1),
+      "listingFeeReminder.lastError": FieldValue.delete(),
+      ...(automatic && {
+        "listingFeeReminder.autoSentAt": FieldValue.serverTimestamp(),
+      }),
+    });
+
+export const recordReminderError = async (storeId: string, error: string) =>
+  stores()
+    .doc(storeId)
+    .set(
+      {
+        listingFeeReminder: {
+          lastError: error,
+          sentCount: FieldValue.increment(0),
+        },
+      },
+      { merge: true },
+    );
+
+// * stores the reminder cron looks at: created from 12/1 (single-field range,
+// * no composite index); status, fee and reminder state are filtered in code
+export const findStoresCreatedSince = async (start: Date) => {
+  const snapshot = await stores().where("createTime", ">=", start).get();
+  return snapshot.docs.map(mapStoreDoc);
+};

@@ -15,6 +15,8 @@ import {
 import type { EcpayConfig } from "../../lib/ecpay/config.ts";
 import {
   LISTING_FEE_STATE,
+  isDueForAutoReminder,
+  isListingFeeReminderEligible,
   isListingFeeSettled,
   listingFeeBlocker,
   listingFeeDates,
@@ -235,5 +237,50 @@ describe("listingFeeDates", () => {
     });
     assert.deepEqual(result, { listingFee: { status: "paid", paidAt } });
     assert.deepEqual(listingFeeDates({}), {});
+  });
+});
+
+describe("listing fee reminders", () => {
+  const listed = new Date("2026-12-02T02:00:00Z");
+  const store = (overrides: Record<string, unknown> = {}) => ({
+    createTime: listed,
+    status: "pending" as const,
+    ...overrides,
+  });
+  const after = (days: number) =>
+    new Date(listed.getTime() + days * 24 * 60 * 60 * 1000);
+
+  it("reminds pending and rejected listings that still owe the fee", () => {
+    assert.ok(isListingFeeReminderEligible(store()));
+    assert.ok(isListingFeeReminderEligible(store({ status: "rejected" })));
+    assert.ok(
+      isListingFeeReminderEligible(
+        store({ listingFee: { status: "awaiting_payment" } }),
+      ),
+    );
+  });
+
+  it("never reminds paid, waived, exempt, approved, sold or draft listings", () => {
+    for (const overrides of [
+      { listingFee: { status: "paid" } },
+      { listingFee: { status: "waived" } },
+      { createTime: BEFORE_START },
+      { status: "approved" },
+      { status: "sold" },
+      { status: "draft" },
+    ]) {
+      assert.ok(!isListingFeeReminderEligible(store(overrides)));
+    }
+  });
+
+  it("sends the automatic one only from day 3 and only once", () => {
+    assert.ok(!isDueForAutoReminder(store(), after(2.9)));
+    assert.ok(isDueForAutoReminder(store(), after(3)));
+    assert.ok(
+      !isDueForAutoReminder(
+        store({ listingFeeReminder: { sentCount: 1, lastSentAt: after(1) } }),
+        after(5),
+      ),
+    );
   });
 });

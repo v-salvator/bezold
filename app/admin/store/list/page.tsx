@@ -58,7 +58,10 @@ import {
   ListingFeeCell,
   ListingFeeSection,
 } from "../_components/ListingFeeInfo";
-import { isListingFeeSettled } from "@/utils/payment";
+import {
+  isListingFeeReminderEligible,
+  isListingFeeSettled,
+} from "@/utils/payment";
 import { LISTING_FEE_STATUS } from "@/constant/payment";
 
 type StatusFilter = StoreStatus | "all";
@@ -95,6 +98,7 @@ export default function List() {
   const [updating, setUpdating] = useState<string | null>(null);
   const [waiving, setWaiving] = useState<string | null>(null);
   const [syncing, setSyncing] = useState<string | null>(null);
+  const [reminding, setReminding] = useState<string | null>(null);
   const [bulkUpdating, setBulkUpdating] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -389,6 +393,64 @@ export default function List() {
     } finally {
       setSyncing(null);
     }
+  };
+
+  // * 寄送付款提醒: the 未付款提醒信, sent now (the cron sends one on day 3)
+  const handleSendReminder = (store: Store) => {
+    modal.confirm({
+      title: "寄送付款提醒？",
+      content: `會寄一封未付款提醒信給「${store.storeName}」的賣家。`,
+      okText: "寄送",
+      cancelText: "取消",
+      onOk: async () => {
+        if (!idToken) return;
+        setReminding(store.id);
+        try {
+          const response = await authedFetch(
+            idToken,
+            "/api/admin/payments/reminder",
+            {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ storeId: store.id }),
+            },
+          );
+          const result = (await response.json().catch(() => ({}))) as {
+            result?: string;
+            error?: string;
+          };
+          const previous = store.listingFeeReminder;
+          if (result.result === "sent") {
+            setStores((current) =>
+              current.map((candidate) =>
+                candidate.id === store.id
+                  ? {
+                      ...candidate,
+                      listingFeeReminder: {
+                        ...previous,
+                        sentCount: (previous?.sentCount ?? 0) + 1,
+                        lastSentAt: new Date(),
+                        lastError: undefined,
+                      },
+                    }
+                  : candidate,
+              ),
+            );
+            messageApi.success("已寄出付款提醒");
+          } else if (result.result === "no_email") {
+            messageApi.warning("這個帳號沒有 Email，無法寄送");
+          } else if (result.error === "not_eligible") {
+            messageApi.info("這筆刊登不需要提醒（已付款、免付款或狀態不符）");
+          } else {
+            messageApi.error("寄送失敗，請稍後再試");
+          }
+        } catch {
+          messageApi.error("寄送失敗，請稍後再試");
+        } finally {
+          setReminding(null);
+        }
+      },
+    });
   };
 
   const confirmConvertToDraft = (storeIds: string[]) => {
@@ -841,12 +903,22 @@ export default function List() {
               onWaive={handleWaiveListingFee}
               extraActions={
                 !isListingFeeSettled(activeStore) && (
-                  <AntButton
-                    loading={syncing === activeStoreId}
-                    onClick={() => handleSyncListingFee(activeStore)}
-                  >
-                    重新查詢付款
-                  </AntButton>
+                  <>
+                    <AntButton
+                      loading={syncing === activeStoreId}
+                      onClick={() => handleSyncListingFee(activeStore)}
+                    >
+                      重新查詢付款
+                    </AntButton>
+                    {isListingFeeReminderEligible(activeStore) && (
+                      <AntButton
+                        loading={reminding === activeStoreId}
+                        onClick={() => handleSendReminder(activeStore)}
+                      >
+                        寄送付款提醒
+                      </AntButton>
+                    )}
+                  </>
                 )
               }
             />

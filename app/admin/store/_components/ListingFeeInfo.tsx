@@ -86,6 +86,25 @@ export function ListingFeeSection({
           ...(fee?.paymentId
             ? [{ key: "paymentId", label: "付款編號", children: fee.paymentId }]
             : []),
+          ...(store.listingFeeReminder
+            ? [
+                {
+                  key: "reminder",
+                  label: "提醒信",
+                  children: `${store.listingFeeReminder.sentCount ?? 0} 封${
+                    store.listingFeeReminder.lastSentAt
+                      ? ` · 最後 ${dayjs(store.listingFeeReminder.lastSentAt).format("YYYY-MM-DD HH:mm")}`
+                      : ""
+                  }${
+                    store.listingFeeReminder.lastError === "no_email"
+                      ? " · 帳號沒有 Email，無法寄送"
+                      : store.listingFeeReminder.lastError
+                        ? " · 上次寄送失敗"
+                        : ""
+                  }`,
+                },
+              ]
+            : []),
         ]}
       />
 

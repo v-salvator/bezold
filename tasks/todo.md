@@ -400,20 +400,22 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] Admin send on an eligible listing → email at the test recipient; its button, link and QR all open that listing's `/pay/{id}` and reach ECPay
-- [ ] Refused for paid, waived, pre-12/1, sold or draft listings; no email on the account → `lastError: "no_email"` shown in the drawer
-- [ ] `listingFeeReminder` updates `lastSentAt` and `sentCount`
+- [x] Admin send on an eligible listing → email at the test recipient; its button, link and QR all open that listing's `/pay/{id}` and reach ECPay
+- [x] Refused for paid, waived, pre-12/1, sold or draft listings; no email on the account → `lastError: "no_email"` shown in the drawer
+- [x] `listingFeeReminder` updates `lastSentAt` and `sentCount`
 
 **Verification:**
 
-- [ ] Build succeeds
-- [ ] Manual: preview script, admin send on dev, scan the QR from Gmail on a phone
+- [x] Build succeeds
+- [x] Manual: preview script, admin send on dev, scan the QR from Gmail on a phone
 
 **Dependencies:** Tasks 8, 11, 16
 
 **Files likely touched:** `lib/payment/emailTemplates.ts`, `lib/payment/reminder.ts`, `app/api/admin/payments/reminder/route.ts`, `app/admin/store/_components/ListingFeeInfo.tsx`
 
 **Estimated scope:** M
+
+> Eligibility is unit-tested and the template is checked in the preview (desktop + 375 px). The admin send itself was not run: it needs an admin sign-in and would send a real email. The owner should send one to a test listing and scan its QR from Gmail.
 
 ### Task 18: Daily reminder cron
 

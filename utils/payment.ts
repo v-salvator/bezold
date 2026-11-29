@@ -105,3 +105,37 @@ export const listingFeeDates = (data: {
     }),
   } as Pick<Store, "listingFee" | "listingFeeReminder">;
 };
+
+const REMINDER_STATUSES: string[] = [
+  STORE_STATUS.PENDING,
+  STORE_STATUS.REJECTED,
+];
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const AUTO_REMINDER_AFTER_DAYS = 3;
+
+// * 未付款提醒信 may go to: a listing created from 12/1, pending or rejected,
+// * with the fee still owed
+export const isListingFeeReminderEligible = (
+  store: Pick<Store, "createTime" | "listingFee" | "status">,
+) => {
+  const state = listingFeeState(store);
+  return (
+    (state === LISTING_FEE_STATE.UNPAID ||
+      state === LISTING_FEE_STATE.AWAITING_PAYMENT) &&
+    REMINDER_STATUSES.includes(store.status ?? STORE_STATUS.PENDING)
+  );
+};
+
+// * the one automatic reminder: 3+ days after listing, never reminded before
+// * (a manual send counts)
+export const isDueForAutoReminder = (
+  store: Pick<
+    Store,
+    "createTime" | "listingFee" | "status" | "listingFeeReminder"
+  >,
+  now: Date,
+) =>
+  isListingFeeReminderEligible(store) &&
+  !store.listingFeeReminder &&
+  now.getTime() - store.createTime.getTime() >=
+    AUTO_REMINDER_AFTER_DAYS * DAY_MS;
