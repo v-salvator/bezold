@@ -1,0 +1,299 @@
+import { FieldValue } from "firebase-admin/firestore";
+import { db } from "@/firebase/server";
+import { COLLECTIONS } from "@/firebase/constants";
+import {
+  LISTING_FEE_AMOUNT,
+  LISTING_FEE_STATUS,
+  PAYMENT_PURPOSE,
+  PAYMENT_STATUS,
+} from "@/constant/payment";
+import type {
+  ListingFeePaymentInfo,
+  Payment,
+  PaymentDoc,
+  Store,
+  StoreDoc,
+} from "@/types";
+
+import { mapStoreDoc } from "./store";
+
+const payments = () => db.collection(COLLECTIONS.PAYMENT);
+
+const OPEN_STATUSES = [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.AWAITING_PAYMENT];
+
+const mapPayment = (
+  snapshot: FirebaseFirestore.DocumentSnapshot<FirebaseFirestore.DocumentData>,
+): Payment => {
+  const {
+    createTime: _createTime,
+    updateTime: _updateTime,
+    paidEmailSentAt: _paidEmailSentAt,
+    ...data
+  } = snapshot.data() as PaymentDoc;
+  return { id: snapshot.id, ...data };
+};
+
+export const getPaymentById = async (paymentId: string) => {
+  const snapshot = await payments().doc(paymentId).get();
+  return snapshot.exists ? mapPayment(snapshot) : null;
+};
+
+export const findPaymentByMerchantTradeNo = async (merchantTradeNo: string) => {
+  const snapshot = await payments()
+    .where("merchantTradeNos", "array-contains", merchantTradeNo)
+    .limit(1)
+    .get();
+  return snapshot.empty ? null : mapPayment(snapshot.docs[0]);
+};
+
+// * the listing's latest payment, most recent first (admin sync, reminders)
+export const findLatestPaymentForStore = async (storeId: string) => {
+  const snapshot = await payments().where("storeId", "==", storeId).get();
+  const latest = snapshot.docs.sort(
+    (left, right) =>
+      (right.get("createTime")?.toMillis?.() ?? 0) -
+      (left.get("createTime")?.toMillis?.() ?? 0),
+  )[0];
+  return latest ? mapPayment(latest) : null;
+};
+
+// * the listing's open checkout, or a new one. The doc id (Firestore's
+// * 20-character random id) is what /pay/{paymentId} and QR codes carry.
+export const getOrCreateListingFeePayment = async (store: Store, uid: string) =>
+  db.runTransaction(async (transaction) => {
+    const open = await transaction.get(
+      payments()
+        .where("storeId", "==", store.id)
+        .where("status", "in", OPEN_STATUSES)
+        .limit(1),
+    );
+    if (!open.empty) return open.docs[0].id;
+
+    const reference = payments().doc();
+    const payment: Omit<PaymentDoc, "createTime" | "updateTime"> = {
+      purpose: PAYMENT_PURPOSE.LISTING_FEE,
+      storeId: store.id,
+      uid,
+      amount: LISTING_FEE_AMOUNT,
+      status: PAYMENT_STATUS.PENDING,
+      merchantTradeNos: [],
+    };
+    transaction.create(reference, {
+      ...payment,
+      createTime: FieldValue.serverTimestamp(),
+      updateTime: FieldValue.serverTimestamp(),
+    });
+    return reference.id;
+  });
+
+// * remember a new checkout attempt before sending the seller to ECPay
+export const addMerchantTradeNo = async (
+  paymentId: string,
+  merchantTradeNo: string,
+) =>
+  payments()
+    .doc(paymentId)
+    .update({
+      merchantTradeNos: FieldValue.arrayUnion(merchantTradeNo),
+      updateTime: FieldValue.serverTimestamp(),
+    });
+
+// * ECPay RtnCode values (form posts send them as strings)
+const RTN_PAID = "1";
+const RTN_ATM_CODE_ISSUED = "2";
+const RTN_CVS_CODE_ISSUED = "10100073";
+
+export type EcpayResultOutcome =
+  | "paid" // * this result made the listing paid
+  | "already_paid"
+  | "duplicate_paid" // * a second order paid for a paid payment: refund by hand
+  | "awaiting_payment"
+  | "rejected" // * wrong merchant, amount or store: recorded, never applied
+  | "recorded" // * any other RtnCode, e.g. a failed card
+  | "unknown_trade"; // * no payment has this MerchantTradeNo
+
+const paymentInfoFrom = (
+  params: Record<string, string>,
+): ListingFeePaymentInfo => ({
+  paymentType: params.PaymentType ?? "",
+  expireDate: params.ExpireDate ?? "",
+  ...(params.BankCode && { bankCode: params.BankCode }),
+  ...(params.vAccount && { account: params.vAccount }),
+  ...(params.PaymentNo && { paymentNo: params.PaymentNo }),
+});
+
+// * apply an already-verified ECPay result (ReturnURL, PaymentInfoURL or
+// * QueryTradeInfo) to its payment and listing. Idempotent: ECPay resends a
+// * notification up to 4 times, and admins may re-query a paid order.
+export const applyEcpayResult = async ({
+  params,
+  merchantId,
+  allowSimulatedPayment,
+}: {
+  params: Record<string, string>;
+  merchantId: string;
+  allowSimulatedPayment: boolean;
+}): Promise<EcpayResultOutcome> => {
+  const merchantTradeNo = params.MerchantTradeNo ?? "";
+  const found = merchantTradeNo
+    ? await findPaymentByMerchantTradeNo(merchantTradeNo)
+    : null;
+  if (!found) return "unknown_trade";
+
+  const paymentReference = payments().doc(found.id);
+  const storeReference = db.collection(COLLECTIONS.STORE).doc(found.storeId);
+
+  return db.runTransaction(async (transaction) => {
+    const [paymentSnapshot, storeSnapshot] = await Promise.all([
+      transaction.get(paymentReference),
+      transaction.get(storeReference),
+    ]);
+    const payment = paymentSnapshot.data() as PaymentDoc;
+    const store = storeSnapshot.data() as StoreDoc | undefined;
+    const rtnCode = params.RtnCode ?? "";
+
+    const record = {
+      rtnCode,
+      rtnMsg: params.RtnMsg ?? "",
+      ...(params.TradeNo && { tradeNo: params.TradeNo }),
+      ...(params.PaymentType && { paymentType: params.PaymentType }),
+      ...(params.PaymentDate && { paymentDate: params.PaymentDate }),
+      ...(params.SimulatePaid && {
+        simulatePaid: params.SimulatePaid === "1",
+      }),
+      updateTime: FieldValue.serverTimestamp(),
+    };
+
+    const mismatch =
+      params.MerchantID !== merchantId ||
+      // * QueryTradeInfo reports TradeAmt; notifications send TradeAmt too
+      Number(params.TradeAmt) !== payment.amount ||
+      (params.CustomField2 !== undefined &&
+        params.CustomField2 !== payment.storeId) ||
+      !store;
+    if (mismatch) {
+      transaction.update(paymentReference, {
+        ...record,
+        lastError: "mismatch",
+      });
+      return "rejected";
+    }
+
+    if (rtnCode === RTN_PAID) {
+      if (params.SimulatePaid === "1" && !allowSimulatedPayment) {
+        transaction.update(paymentReference, {
+          ...record,
+          lastError: "simulated_payment",
+        });
+        return "rejected";
+      }
+      if (payment.status === PAYMENT_STATUS.PAID) {
+        if (payment.paidMerchantTradeNo === merchantTradeNo) {
+          return "already_paid";
+        }
+        transaction.update(paymentReference, {
+          duplicatePaid: FieldValue.arrayUnion(merchantTradeNo),
+          updateTime: FieldValue.serverTimestamp(),
+        });
+        return "duplicate_paid";
+      }
+      transaction.update(paymentReference, {
+        ...record,
+        status: PAYMENT_STATUS.PAID,
+        paidMerchantTradeNo: merchantTradeNo,
+        lastError: FieldValue.delete(),
+      });
+      transaction.update(storeReference, {
+        listingFee: {
+          status: LISTING_FEE_STATUS.PAID,
+          paymentId: found.id,
+          paidAt: FieldValue.serverTimestamp(),
+          paymentType: params.PaymentType ?? "",
+        },
+      });
+      return "paid";
+    }
+
+    const codeIssued =
+      rtnCode === RTN_ATM_CODE_ISSUED || rtnCode === RTN_CVS_CODE_ISSUED;
+    const feeSettled =
+      store.listingFee?.status === LISTING_FEE_STATUS.PAID ||
+      store.listingFee?.status === LISTING_FEE_STATUS.WAIVED;
+    if (codeIssued && payment.status !== PAYMENT_STATUS.PAID && !feeSettled) {
+      const paymentInfo = paymentInfoFrom(params);
+      transaction.update(paymentReference, {
+        ...record,
+        status: PAYMENT_STATUS.AWAITING_PAYMENT,
+      });
+      transaction.update(storeReference, {
+        listingFee: {
+          status: LISTING_FEE_STATUS.AWAITING_PAYMENT,
+          paymentId: found.id,
+          paymentInfo,
+        },
+      });
+      return "awaiting_payment";
+    }
+
+    // * a later failed or code-issued attempt never overwrites a paid record
+    if (payment.status === PAYMENT_STATUS.PAID) return "already_paid";
+    transaction.update(paymentReference, record);
+    return "recorded";
+  });
+};
+
+// * claim the one 付款成功信 for a paid payment: true once, false after that
+// * (a resent notification or an admin re-check must not email twice)
+export const claimPaidEmail = async (paymentId: string) =>
+  db.runTransaction(async (transaction) => {
+    const reference = payments().doc(paymentId);
+    const snapshot = await transaction.get(reference);
+    const payment = snapshot.data() as PaymentDoc | undefined;
+    if (payment?.status !== PAYMENT_STATUS.PAID || payment.paidEmailSentAt) {
+      return false;
+    }
+    transaction.update(reference, {
+      paidEmailSentAt: FieldValue.serverTimestamp(),
+    });
+    return true;
+  });
+
+// * the send failed or had nowhere to go: let a later attempt try again
+export const releasePaidEmailClaim = async (paymentId: string) =>
+  payments().doc(paymentId).update({ paidEmailSentAt: FieldValue.delete() });
+
+const stores = () => db.collection(COLLECTIONS.STORE);
+
+// * after Brevo accepted a 未付款提醒信 (store.listingFeeReminder is
+// * admin/server-only, so the seller's rules never see it change)
+export const recordReminderSent = async (storeId: string, automatic: boolean) =>
+  stores()
+    .doc(storeId)
+    .update({
+      "listingFeeReminder.lastSentAt": FieldValue.serverTimestamp(),
+      "listingFeeReminder.sentCount": FieldValue.increment(1),
+      "listingFeeReminder.lastError": FieldValue.delete(),
+      ...(automatic && {
+        "listingFeeReminder.autoSentAt": FieldValue.serverTimestamp(),
+      }),
+    });
+
+export const recordReminderError = async (storeId: string, error: string) =>
+  stores()
+    .doc(storeId)
+    .set(
+      {
+        listingFeeReminder: {
+          lastError: error,
+          sentCount: FieldValue.increment(0),
+        },
+      },
+      { merge: true },
+    );
+
+// * stores the reminder cron looks at: created from 12/1 (single-field range,
+// * no composite index); status, fee and reminder state are filtered in code
+export const findStoresCreatedSince = async (start: Date) => {
+  const snapshot = await stores().where("createTime", ">=", start).get();
+  return snapshot.docs.map(mapStoreDoc);
+};

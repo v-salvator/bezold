@@ -247,5 +247,8 @@ export function omitSellerContact(store: Store): Store {
   if (store.assetUrl !== undefined) publicStore.assetUrl = "";
   if (store.verificationImages !== undefined)
     publicStore.verificationImages = [];
+  // * 刊登費 state is the seller's business (it can hold an ATM account)
+  delete publicStore.listingFee;
+  delete publicStore.listingFeeReminder;
   return publicStore;
 }

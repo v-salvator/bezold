@@ -1,0 +1,71 @@
+import type { Timestamp } from "firebase/firestore";
+import type {
+  LISTING_FEE_STATUS,
+  PAYMENT_PURPOSE,
+  PAYMENT_STATUS,
+} from "@/constant/payment";
+
+export type ListingFeeStatus =
+  (typeof LISTING_FEE_STATUS)[keyof typeof LISTING_FEE_STATUS];
+export type PaymentStatus =
+  (typeof PAYMENT_STATUS)[keyof typeof PAYMENT_STATUS];
+export type PaymentPurpose =
+  (typeof PAYMENT_PURPOSE)[keyof typeof PAYMENT_PURPOSE];
+
+// * ATM / 超商: what the seller still has to pay, from ECPay's PaymentInfoURL
+export interface ListingFeePaymentInfo {
+  paymentType: string; // * e.g. ATM_LAND, CVS_CVS
+  bankCode?: string;
+  account?: string; // * ATM virtual account
+  paymentNo?: string; // * 超商代碼 / 條碼
+  expireDate: string; // * yyyy/MM/dd HH:mm:ss, Taiwan time
+}
+
+// * on the store, written only by the Admin SDK or an admin. Absent = unpaid
+// * (or exempt, for listings created before LISTING_FEE_START).
+export interface ListingFee<TimeType = Date> {
+  status: ListingFeeStatus;
+  paymentId?: string;
+  paidAt?: TimeType;
+  paymentType?: string; // * ECPay PaymentType of the paid order
+  paymentInfo?: ListingFeePaymentInfo;
+  waivedBy?: string; // * admin uid
+}
+
+export interface ListingFeeReminder<TimeType = Date> {
+  autoSentAt?: TimeType; // * the day-3 cron sent it
+  lastSentAt?: TimeType;
+  sentCount: number;
+  lastError?: string; // * e.g. no_email
+}
+
+// * payments/{paymentId} — Admin SDK only. One doc per listing checkout; each
+// * visit to /pay/{paymentId} adds a MerchantTradeNo (ECPay refuses reuse).
+export interface PaymentDoc {
+  purpose: PaymentPurpose;
+  storeId: string;
+  uid: string;
+  amount: number;
+  status: PaymentStatus;
+  merchantTradeNos: string[];
+  paidMerchantTradeNo?: string;
+  tradeNo?: string; // * ECPay's own trade number
+  paymentType?: string;
+  paymentDate?: string; // * yyyy/MM/dd HH:mm:ss, Taiwan time
+  simulatePaid?: boolean;
+  rtnCode?: string;
+  rtnMsg?: string;
+  lastError?: string; // * mismatch | simulated_payment
+  // * a second paid order for an already-paid payment: refund it by hand
+  duplicatePaid?: string[];
+  paidEmailSentAt?: Timestamp;
+  createTime: Timestamp;
+  updateTime: Timestamp;
+}
+
+export interface Payment extends Omit<
+  PaymentDoc,
+  "createTime" | "updateTime" | "paidEmailSentAt"
+> {
+  id: string;
+}

@@ -97,9 +97,9 @@ for (const collectionName of ["mockInquiry", "prodInquiry"]) {
   });
 }
 
-// * listing follow-up state and 頂讓回饋 go through the Admin SDK only (cron,
-// * /api/listing-check, /api/sold-feedback, /api/admin/*) — no client role,
-// * admins included, may touch them
+// * listing follow-up state, 頂讓回饋 and 刊登費 payments go through the Admin
+// * SDK only (cron, /api/listing-check, /api/sold-feedback, /api/payments/*,
+// * /api/admin/*) — no client role, admins included, may touch them
 const adminSdkOnlyCollections: [string, Record<string, unknown>][] = [
   [
     "FollowUp",
@@ -129,6 +129,17 @@ const adminSdkOnlyCollections: [string, Record<string, unknown>][] = [
       finalPrice: 400000,
       satisfaction: 5,
       comment: "",
+    },
+  ],
+  [
+    "Payment",
+    {
+      purpose: "listing_fee",
+      storeId: "store1",
+      uid: UID.seller,
+      amount: 500,
+      status: "pending",
+      merchantTradeNos: [],
     },
   ],
 ];

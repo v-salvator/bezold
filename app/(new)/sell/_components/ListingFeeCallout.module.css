@@ -1,0 +1,24 @@
+.callout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 0.875rem;
+  border: 1.5px dashed var(--ink);
+  border-radius: 4px;
+  background: var(--paper-2);
+  font-family: var(--hand);
+  color: var(--ink);
+}
+
+.title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.text {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  color: var(--muted);
+}

@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { getStores } from "@/firebase/clientUtils";
-import { updateStoreStatusAsAdmin } from "@/firebase/clientUtils";
+import {
+  updateStoreStatusAsAdmin,
+  waiveListingFeeAsAdmin,
+} from "@/firebase/clientUtils";
 import {
   Space,
   Table,
@@ -51,6 +54,15 @@ import StoreDetailDrawer, {
 } from "../_components/StoreDetailDrawer";
 import { FollowUpCell, FollowUpSection } from "../_components/FollowUpInfo";
 import { SoldFeedbackSection } from "../_components/SoldFeedbackInfo";
+import {
+  ListingFeeCell,
+  ListingFeeSection,
+} from "../_components/ListingFeeInfo";
+import {
+  isListingFeeReminderEligible,
+  isListingFeeSettled,
+} from "@/utils/payment";
+import { LISTING_FEE_STATUS } from "@/constant/payment";
 
 type StatusFilter = StoreStatus | "all";
 
@@ -77,13 +89,16 @@ const BULK_STATUS_ACTIONS: { label: string; status: StoreStatus }[] = [
 ];
 
 export default function List() {
-  const { idToken } = useAdminAuth();
+  const { idToken, user } = useAdminAuth();
   const [modal, modalHolder] = Modal.useModal();
   const [messageApi, messageHolder] = message.useMessage();
   const [stores, setStores] = useState<Store[]>([]);
   const [loading, setLoading] = useState(true);
   // storeId whose status is being written (drawer or bulk).
   const [updating, setUpdating] = useState<string | null>(null);
+  const [waiving, setWaiving] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState<string | null>(null);
+  const [reminding, setReminding] = useState<string | null>(null);
   const [bulkUpdating, setBulkUpdating] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -225,7 +240,24 @@ export default function List() {
   const storeById = (storeId: string) =>
     stores.find((store) => store.id === storeId) ?? { id: storeId };
 
+  // * 刊登費 gate: an unpaid listing (created from 12/1) can't go live until
+  // * it is paid or waived
+  const blocksApproval = (storeId: string, status: StoreStatus) => {
+    const store = stores.find((candidate) => candidate.id === storeId);
+    return (
+      status === STORE_STATUS.APPROVED &&
+      Boolean(store) &&
+      !isListingFeeSettled(store!)
+    );
+  };
+
   const handleStatusChange = async (storeId: string, status: StoreStatus) => {
+    if (blocksApproval(storeId, status)) {
+      messageApi.warning(
+        "尚未付刊登費，不能通過。如需例外放行，請先設為免付款。",
+      );
+      return;
+    }
     setUpdating(storeId);
     try {
       await updateStoreStatusAsAdmin(storeById(storeId), status);
@@ -239,22 +271,37 @@ export default function List() {
   };
 
   const handleBulkStatusChange = async (status: StoreStatus) => {
+    // * unpaid listings stay out of a bulk approve, and stay selected
+    const unpaidIds = selectedIds.filter((storeId) =>
+      blocksApproval(storeId, status),
+    );
+    const targetIds = selectedIds.filter(
+      (storeId) => !unpaidIds.includes(storeId),
+    );
+    if (unpaidIds.length > 0) {
+      messageApi.warning(
+        `${unpaidIds.length} 筆尚未付刊登費，已略過（仍保持選取）`,
+      );
+    }
+    if (targetIds.length === 0) return;
+
     setBulkUpdating(true);
     const results = await Promise.allSettled(
-      selectedIds.map((storeId) =>
+      targetIds.map((storeId) =>
         updateStoreStatusAsAdmin(storeById(storeId), status),
       ),
     );
-    const succeededIds = selectedIds.filter(
+    const succeededIds = targetIds.filter(
       (_, index) => results[index].status === "fulfilled",
     );
-    const failedIds = selectedIds.filter(
+    const failedIds = targetIds.filter(
       (_, index) => results[index].status === "rejected",
     );
     applyStatus(succeededIds, status);
-    // Keep only the failures selected so the admin can retry them.
-    setSelectedIds(failedIds);
+    // Keep the failures (and skipped unpaid ones) selected to retry them.
+    setSelectedIds([...failedIds, ...unpaidIds]);
     setBulkUpdating(false);
+    if (succeededIds.length === 0 && failedIds.length === 0) return;
 
     if (failedIds.length === 0) {
       messageApi.success(
@@ -265,6 +312,145 @@ export default function List() {
         `${failedIds.length} 筆更新失敗（仍保持選取），${succeededIds.length} 筆成功`,
       );
     }
+  };
+
+  const handleWaiveListingFee = (store: Store) => {
+    modal.confirm({
+      title: "設為免付款？",
+      content: `「${store.storeName}」將不需付刊登費，可以直接通過審核。`,
+      okText: "免付款",
+      cancelText: "取消",
+      onOk: async () => {
+        if (!user) return;
+        setWaiving(store.id);
+        try {
+          await waiveListingFeeAsAdmin(store.id, user.uid);
+          setStores((previous) =>
+            previous.map((candidate) =>
+              candidate.id === store.id
+                ? {
+                    ...candidate,
+                    listingFee: {
+                      status: LISTING_FEE_STATUS.WAIVED,
+                      waivedBy: user.uid,
+                    },
+                  }
+                : candidate,
+            ),
+          );
+          messageApi.success("已設為免付款");
+        } catch {
+          messageApi.error("更新失敗，請稍後再試");
+        } finally {
+          setWaiving(null);
+        }
+      },
+    });
+  };
+
+  // * 重新查詢付款: ECPay QueryTradeInfo for a notification that never came
+  const handleSyncListingFee = async (store: Store) => {
+    if (!idToken) return;
+    setSyncing(store.id);
+    try {
+      const response = await authedFetch(idToken, "/api/admin/payments/sync", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ storeId: store.id }),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      const result = (await response.json()) as {
+        outcome: string;
+        paymentId?: string;
+        paymentType?: string;
+      };
+      if (result.outcome === "paid" || result.outcome === "already_paid") {
+        setStores((previous) =>
+          previous.map((candidate) =>
+            candidate.id === store.id
+              ? {
+                  ...candidate,
+                  listingFee: {
+                    status: LISTING_FEE_STATUS.PAID,
+                    paidAt: new Date(),
+                    ...(result.paymentId && { paymentId: result.paymentId }),
+                    ...(result.paymentType && {
+                      paymentType: result.paymentType,
+                    }),
+                  },
+                }
+              : candidate,
+          ),
+        );
+        messageApi.success("已確認付款，刊登費已付");
+      } else if (result.outcome === "no_payment") {
+        messageApi.info("賣家還沒有開始付款");
+      } else {
+        messageApi.info("綠界尚未收到這筆刊登費的付款");
+      }
+    } catch {
+      messageApi.error("查詢失敗，請稍後再試（綠界限制查詢頻率）");
+    } finally {
+      setSyncing(null);
+    }
+  };
+
+  // * 寄送付款提醒: the 未付款提醒信, sent now (the cron sends one on day 3)
+  const handleSendReminder = (store: Store) => {
+    modal.confirm({
+      title: "寄送付款提醒？",
+      content: `會寄一封未付款提醒信給「${store.storeName}」的賣家。`,
+      okText: "寄送",
+      cancelText: "取消",
+      onOk: async () => {
+        if (!idToken) return;
+        setReminding(store.id);
+        try {
+          const response = await authedFetch(
+            idToken,
+            "/api/admin/payments/reminder",
+            {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ storeId: store.id }),
+            },
+          );
+          const result = (await response.json().catch(() => ({}))) as {
+            result?: string;
+            error?: string;
+          };
+          const previous = store.listingFeeReminder;
+          if (result.result === "sent") {
+            setStores((current) =>
+              current.map((candidate) =>
+                candidate.id === store.id
+                  ? {
+                      ...candidate,
+                      listingFeeReminder: {
+                        ...previous,
+                        sentCount: (previous?.sentCount ?? 0) + 1,
+                        lastSentAt: new Date(),
+                        lastError: undefined,
+                      },
+                    }
+                  : candidate,
+              ),
+            );
+            messageApi.success("已寄出付款提醒");
+          } else if (result.result === "no_email") {
+            messageApi.warning("這個帳號沒有 Email，無法寄送");
+          } else if (result.error === "not_eligible") {
+            messageApi.info("這筆刊登不需要提醒（已付款、免付款或狀態不符）");
+          } else {
+            messageApi.error("寄送失敗，請稍後再試");
+          }
+        } catch {
+          messageApi.error("寄送失敗，請稍後再試");
+        } finally {
+          setReminding(null);
+        }
+      },
+    });
   };
 
   const confirmConvertToDraft = (storeIds: string[]) => {
@@ -418,6 +604,11 @@ export default function List() {
           </Tag>
         );
       },
+    },
+    {
+      title: "付款",
+      key: "listingFee",
+      render: (_, store) => <ListingFeeCell store={store} />,
     },
     {
       title: (
@@ -701,6 +892,35 @@ export default function List() {
               statusUpdating={updating === activeStoreId}
               onStatusChange={handleStatusChange}
               onConvertToDraft={(store) => confirmConvertToDraft([store.id])}
+            />
+          )
+        }
+        listingFeeSection={
+          activeStore && (
+            <ListingFeeSection
+              store={activeStore}
+              waiving={waiving === activeStoreId}
+              onWaive={handleWaiveListingFee}
+              extraActions={
+                !isListingFeeSettled(activeStore) && (
+                  <>
+                    <AntButton
+                      loading={syncing === activeStoreId}
+                      onClick={() => handleSyncListingFee(activeStore)}
+                    >
+                      重新查詢付款
+                    </AntButton>
+                    {isListingFeeReminderEligible(activeStore) && (
+                      <AntButton
+                        loading={reminding === activeStoreId}
+                        onClick={() => handleSendReminder(activeStore)}
+                      >
+                        寄送付款提醒
+                      </AntButton>
+                    )}
+                  </>
+                )
+              }
             />
           )
         }

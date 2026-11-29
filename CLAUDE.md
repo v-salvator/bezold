@@ -8,14 +8,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev     # start Next.js dev server (port 3000)
 npm run build   # production build
 npm run lint    # ESLint via next/core-web-vitals
+npm run test:unit   # pure-logic unit tests in tests/unit (plain node --test)
 npm run test:rules  # Firestore + Storage rules tests (emulators, needs Java 21)
 ```
 
-The only tests are the security-rules tests in `tests/rules/` (Node's built-in `node --test`); app code has no test runner. Node version is pinned in `.nvmrc` (24) — run `nvm use` first.
+Tests use Node's built-in `node --test`: unit tests in `tests/unit/` for pure helpers (files they import must use relative imports, not the `@/` alias, at runtime) and security-rules tests in `tests/rules/`. Components have no test runner. Node version is pinned in `.nvmrc` (24) — run `nvm use` first.
 
 ## Environment
 
 `.env` / `.env.development` (gitignored). `NEXT_PUBLIC_ENV_VERSION=dev` points at the mock collections; anything else uses prod. Client SDK reads `NEXT_PUBLIC_FIREBASE_*`; Admin SDK reads `FIREBASE_SERVER_*`. `NEXT_PUBLIC_APP_URL` builds absolute URLs (sitemap, robots, metadata, JSON-LD), and its hostname is the GA4 hostname filter for admin store analytics. `GA4_PROPERTY_ID` (server-only) enables `/api/admin/store-analytics`, which reads GA4 with the Admin SDK service account — see `docs/analytics-events.md` → Admin reporting.
+
+刊登費 through ECPay AIO (server-only, never `NEXT_PUBLIC_`): `ECPAY_MERCHANT_ID`, `ECPAY_HASH_KEY`, `ECPAY_HASH_IV`; `ECPAY_STAGE=false` switches from payment-stage to production; `ECPAY_CALLBACK_BASE_URL` (dev: the ngrok URL, `ngrok http 3000 --url=<domain>`) is where ECPay posts callbacks and what `/pay` links and QR codes use, falling back to `NEXT_PUBLIC_APP_URL`. Dev uses ECPay's public stage merchant `3002607`; prod keys live on Vercel only. ECPay's server notification (`/api/payments/ecpay/notify`) is the only thing that marks a listing paid — see `SPEC.md`. 未付款提醒信 cron (`/api/cron/listing-fee-reminder`, Vercel Cron, daily): `FEE_REMINDER_ENABLED=true` is its kill switch (`?dryRun=1` still works), `FEE_REMINDER_MAX_PER_RUN` caps sends (default 100); it reuses `CRON_SECRET` and, in dev, `FOLLOW_UP_TEST_RECIPIENT`. Payment emails render with `node scripts/preview-payment-emails.mjs`. The fee applies to listings created from 2026-12-01 (`LISTING_FEE_START`); to test the fee UI earlier, set `NEXT_PUBLIC_LISTING_FEE_START_OVERRIDE=YYYY-MM-DD` in `.env.development` — it is honored only when `NEXT_PUBLIC_ENV_VERSION=dev`, and the dev backfill follows it.
 
 Listing follow-up email (server-only): `BREVO_API_KEY` sends through Brevo; `CRON_SECRET` guards `/api/cron/listing-follow-up` (Vercel Cron, daily); `FOLLOW_UP_ENABLED=true` is the kill switch (anything else sends nothing; `?dryRun=1` still works); `FOLLOW_UP_MAX_PER_RUN` caps sends per run (default 100). In dev every follow-up email goes to `FOLLOW_UP_TEST_RECIPIENT` and the cron refuses to send without it — mock stores point at real people's accounts.
 

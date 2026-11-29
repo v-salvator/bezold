@@ -12,6 +12,7 @@ import { STORE_CATEGORIES } from "@/constant/storeType";
 import { isDigitalAsset, toCard } from "@/utils/store";
 import StatusBadge from "./StatusBadge";
 import SoldFeedbackDialog from "./SoldFeedbackDialog";
+import ListingFeeStatus from "./ListingFeeStatus";
 import styles from "./ListingCard.module.css";
 
 function formatDate(date: Date): string {
@@ -117,6 +118,8 @@ export default function ListingCard({ store }: { store: Store }) {
         {meta && <p className={styles.meta}>{meta}</p>}
 
         <p className={styles.price}>{card.price}</p>
+
+        <ListingFeeStatus store={store} status={status} />
 
         {needsScreenshots && (
           <NextLink

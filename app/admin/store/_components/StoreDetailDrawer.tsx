@@ -27,6 +27,7 @@ import { STORE_CATEGORIES } from "@/constant/storeType";
 import { EQUIPMENT_LABEL } from "@/constant/storeEquipment";
 import { STATUS_LABEL, TAG_COLOR } from "@/constant/adminStore";
 import VerificationImageGallery from "./VerificationImageGallery";
+import { isListingFeeSettled } from "@/utils/payment";
 
 // Appending this to a store URL force-opens the buyer club popup for
 // logged-out visitors (see app/(new)/store/[storeId]/page.tsx).
@@ -44,6 +45,8 @@ interface StoreDetailDrawerProps {
   deleting: boolean;
   /** The 狀態 section — each admin list supplies its own controls. */
   statusSection: React.ReactNode;
+  /** Store List's 刊登費 section; drafts have none. */
+  listingFeeSection?: React.ReactNode;
   /** Store List's 追蹤信 section (follow-up emails); drafts have none. */
   followUpSection?: React.ReactNode;
   /** Store List's 頂讓回饋 section, for sold stores only. */
@@ -58,6 +61,7 @@ export default function StoreDetailDrawer({
   store,
   deleting,
   statusSection,
+  listingFeeSection,
   followUpSection,
   feedbackSection,
   onClose,
@@ -101,6 +105,10 @@ export default function StoreDetailDrawer({
           <CoverImage imagePath={store.images?.[0]} />
 
           <DrawerSection title="狀態">{statusSection}</DrawerSection>
+
+          {listingFeeSection && (
+            <DrawerSection title="刊登費">{listingFeeSection}</DrawerSection>
+          )}
 
           <DrawerSection title="資料">
             <Descriptions
@@ -153,7 +161,14 @@ export function StoreStatusControls({
     <>
       <Segmented
         block
-        options={STATUS_OPTIONS}
+        // * an unpaid listing can't be approved until it is paid or waived
+        options={STATUS_OPTIONS.map((option) => ({
+          ...option,
+          disabled:
+            option.value === STORE_STATUS.APPROVED &&
+            store.status !== STORE_STATUS.APPROVED &&
+            !isListingFeeSettled(store),
+        }))}
         value={store.status ?? STORE_STATUS.PENDING}
         disabled={statusUpdating}
         onChange={(status) => onStatusChange(store.id, status)}
