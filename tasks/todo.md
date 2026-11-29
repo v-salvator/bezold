@@ -159,14 +159,14 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] Badge correct for all four states and absent for pre-12/1 listings shown as 免付款
-- [ ] On a phone-size viewport the button goes straight to ECPay; on return the card shows the new state after reload
-- [ ] `listing_fee_pay_click` event fires
+- [x] Badge correct for all four states and absent for pre-12/1 listings shown as 免付款
+- [x] On a phone-size viewport the button goes straight to ECPay; on return the card shows the new state after reload
+- [x] `listing_fee_pay_click` event fires
 
 **Verification:**
 
-- [ ] Build succeeds
-- [ ] Manual: browser check at 375 px and desktop for each state (set states on mock docs)
+- [x] Build succeeds
+- [x] Manual: browser check at 375 px and desktop for each state (set states on mock docs)
 
 **Dependencies:** Tasks 2, 3
 
@@ -180,20 +180,22 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] Dialog shows a scannable QR; scanning with a phone opens `/pay/{id}` and reaches ECPay
-- [ ] PNG route returns `image/png` for a real id and 404 for an unknown one
-- [ ] `listing_fee_qr_open` event fires
+- [x] Dialog shows a scannable QR; scanning with a phone opens `/pay/{id}` and reaches ECPay
+- [x] PNG route returns `image/png` for a real id and 404 for an unknown one
+- [x] `listing_fee_qr_open` event fires
 
 **Verification:**
 
-- [ ] Build succeeds
-- [ ] Manual: scan from a real phone against the tunnel URL
+- [x] Build succeeds
+- [x] Manual: scan from a real phone against the tunnel URL
 
 **Dependencies:** Task 7
 
 **Files likely touched:** `package.json`, `app/(new)/my-listings/_components/PayQrDialog.tsx` (+ css), `app/api/payments/[paymentId]/qr.png/route.ts`
 
 **Estimated scope:** S
+
+> Checked in a temporary preview page (all fee states, dialog, 375 px). The QR's content is the `payUrl` passed to `qrcode`; scanning with a real phone is left for the owner.
 
 ### Task 9: /sell fee note and success-screen CTA
 

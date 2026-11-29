@@ -77,3 +77,28 @@ export const paymentTypeLabel = (paymentType: string | undefined) => {
   );
   return match ? match[1] : paymentType;
 };
+
+type TimestampLike = { toDate: () => Date };
+const hasToDate = (value: unknown): value is TimestampLike =>
+  typeof (value as TimestampLike | undefined)?.toDate === "function";
+
+// * 刊登費 Timestamps → Date for either Firestore SDK, only when present (an
+// * undefined key would break a later updateDoc)
+export const listingFeeDates = (data: {
+  listingFee?: Record<string, unknown>;
+  listingFeeReminder?: Record<string, unknown>;
+}) => {
+  const convert = (fields: Record<string, unknown>) =>
+    Object.fromEntries(
+      Object.entries(fields).map(([key, value]) => [
+        key,
+        hasToDate(value) ? value.toDate() : value,
+      ]),
+    );
+  return {
+    ...(data.listingFee && { listingFee: convert(data.listingFee) }),
+    ...(data.listingFeeReminder && {
+      listingFeeReminder: convert(data.listingFeeReminder),
+    }),
+  } as Pick<Store, "listingFee" | "listingFeeReminder">;
+};

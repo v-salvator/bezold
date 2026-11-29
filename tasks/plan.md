@@ -50,8 +50,8 @@ lib/ecpay (CMV, params, sanitize)          constant/payment, types/payment, COLL
 
 ### Phase 2: Seller experience (PR 1)
 
-- [ ] Task 7: Fee status and pay button on /my-listings
-- [ ] Task 8: Desktop QR dialog and the QR image route
+- [x] Task 7: Fee status and pay button on /my-listings
+- [x] Task 8: Desktop QR dialog and the QR image route
 - [ ] Task 9: /sell fee note and success-screen CTA
 - [ ] Task 10: Fee wording on /terms and /faq
 

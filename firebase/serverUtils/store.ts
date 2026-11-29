@@ -12,6 +12,7 @@ import { getUserById, getUsersByIds, timestampToDate } from "./user";
 import { COLLECTIONS } from "@/firebase/constants";
 import { isDigitalAsset } from "@/utils/store";
 import { pickRelatedStores } from "@/utils/relatedStores";
+import { listingFeeDates } from "@/utils/payment";
 
 const COLLECTION = COLLECTIONS.STORE;
 
@@ -22,25 +23,7 @@ const followUpDates = (storeData: FirebaseFirestore.DocumentData) => ({
     approvedTime: storeData.approvedTime.toDate(),
   }),
   ...(storeData.soldTime && { soldTime: storeData.soldTime.toDate() }),
-  ...(storeData.listingFee && {
-    listingFee: {
-      ...storeData.listingFee,
-      ...(storeData.listingFee.paidAt && {
-        paidAt: storeData.listingFee.paidAt.toDate(),
-      }),
-    },
-  }),
-  ...(storeData.listingFeeReminder && {
-    listingFeeReminder: {
-      ...storeData.listingFeeReminder,
-      ...(storeData.listingFeeReminder.autoSentAt && {
-        autoSentAt: storeData.listingFeeReminder.autoSentAt.toDate(),
-      }),
-      ...(storeData.listingFeeReminder.lastSentAt && {
-        lastSentAt: storeData.listingFeeReminder.lastSentAt.toDate(),
-      }),
-    },
-  }),
+  ...listingFeeDates(storeData),
 });
 
 // * shared shape mapping — Firestore Timestamps → Date, doc id folded in.
