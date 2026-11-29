@@ -267,6 +267,46 @@ export const getSoldStores = async () => {
 // * 「N 間真實刊登」. Two count() aggregations instead of reading every doc:
 // * legacy docs have no listingType, so physical = all − digital. The digital
 // * count shares getDigitalAssets' listingType + status index.
+export interface SiteStats {
+  physicalListings: number; // * 店面刊登 (listed or sold)
+  digitalAssets: number;
+  cities: number; // * 覆蓋縣市
+  sold: number; // * 已頂讓
+}
+
+// * the 「關於 Bezold」 numbers in payment emails; null if Firestore fails,
+// * and the email leaves the card out rather than failing
+export const getSiteStats = async (): Promise<SiteStats | null> => {
+  try {
+    const snapshot = await db
+      .collection(COLLECTION)
+      .where("status", "in", [STORE_STATUS.APPROVED, STORE_STATUS.SOLD])
+      .select("status", "city", "listingType")
+      .get();
+    const cities = new Set<string>();
+    const stats: SiteStats = {
+      physicalListings: 0,
+      digitalAssets: 0,
+      cities: 0,
+      sold: 0,
+    };
+    for (const doc of snapshot.docs) {
+      if (doc.get("listingType") === LISTING_TYPE.DIGITAL) {
+        stats.digitalAssets += 1;
+      } else {
+        stats.physicalListings += 1;
+        const city = doc.get("city");
+        if (city) cities.add(city);
+      }
+      if (doc.get("status") === STORE_STATUS.SOLD) stats.sold += 1;
+    }
+    return { ...stats, cities: cities.size };
+  } catch (error) {
+    console.error("getSiteStats failed", error);
+    return null;
+  }
+};
+
 export const countListedPhysicalStores = async (): Promise<number | null> => {
   const listedStatuses = [STORE_STATUS.APPROVED, STORE_STATUS.SOLD];
   try {

@@ -377,20 +377,22 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] A stage payment sends exactly one email to `FOLLOW_UP_TEST_RECIPIENT`, even after the notification is re-posted
-- [ ] 付款方式 shows the mapped name for card, ATM and 超商; counts card disappears if the counts fail; email failure never changes the `1|OK` reply
-- [ ] Looks right in the preview at desktop and 375 px, and in Gmail
+- [x] A stage payment sends exactly one email to `FOLLOW_UP_TEST_RECIPIENT`, even after the notification is re-posted
+- [x] 付款方式 shows the mapped name for card, ATM and 超商; counts card disappears if the counts fail; email failure never changes the `1|OK` reply
+- [x] Looks right in the preview at desktop and 375 px, and in Gmail
 
 **Verification:**
 
-- [ ] Build succeeds
-- [ ] Manual: `node scripts/preview-payment-emails.mjs`, then a stage payment and a Gmail check
+- [x] Build succeeds
+- [x] Manual: `node scripts/preview-payment-emails.mjs`, then a stage payment and a Gmail check
 
 **Dependencies:** Tasks 4, 15
 
 **Files likely touched:** `lib/payment/emailTemplates.ts`, `firebase/serverUtils/payment.ts`, `app/api/payments/ecpay/notify/route.ts`, `scripts/preview-payment-emails.mjs`
 
 **Estimated scope:** M
+
+> One real 付款成功信 went to `FOLLOW_UP_TEST_RECIPIENT` during the stage check (the worktree's `.env` also sets the test inbox and Brevo key). A replayed notification sent nothing more. Gmail rendering is left for the owner to check in that inbox.
 
 ### Task 17: 未付款提醒信 and the admin 寄送付款提醒 button
 

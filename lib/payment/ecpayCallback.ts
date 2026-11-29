@@ -3,6 +3,7 @@ import { getEcpayConfig } from "@/lib/ecpay/config";
 import { parseSignedForm } from "@/lib/ecpay/aio";
 import { applyEcpayResult } from "@/firebase/serverUtils/payment";
 import { isDevEnvironment } from "@/lib/followUp/delivery";
+import { sendListingFeePaidEmail } from "@/lib/payment/paidEmail";
 
 // * ECPay wants exactly "1|OK" as plain text with HTTP 200, or it resends
 // * the notification up to 4 times (5–15 minutes apart)
@@ -25,6 +26,9 @@ export const handleEcpayCallback = async (request: NextRequest) => {
     // * ECPay's backend 模擬付款 is only a real payment on stage
     allowSimulatedPayment: isDevEnvironment(),
   });
+  if (outcome === "paid" && params.CustomField1) {
+    await sendListingFeePaidEmail(params.CustomField1);
+  }
   if (outcome === "unknown_trade" || outcome === "rejected") {
     console.error(
       `[ecpay] ${outcome}: ${params.MerchantTradeNo} RtnCode=${params.RtnCode}`,

@@ -69,7 +69,7 @@ lib/ecpay (CMV, params, sanitize)          constant/payment, types/payment, COLL
 ### Phase 4: Emails (PR 2)
 
 - [x] Task 15: Move the shared email layout out of the follow-up templates
-- [ ] Task 16: 付款成功信
+- [x] Task 16: 付款成功信
 - [ ] Task 17: 未付款提醒信 and the admin 寄送付款提醒 button
 - [ ] Task 18: Daily reminder cron
 - [ ] Task 19: Docs, stage run, PR 2

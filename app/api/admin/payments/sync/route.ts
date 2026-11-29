@@ -7,6 +7,7 @@ import {
   findLatestPaymentForStore,
 } from "@/firebase/serverUtils/payment";
 import { PAYMENT_STATUS } from "@/constant/payment";
+import { sendListingFeePaidEmail } from "@/lib/payment/paidEmail";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,7 @@ export async function POST(request: NextRequest) {
       merchantId: config.merchantId,
       allowSimulatedPayment: false,
     });
+    if (outcome === "paid") await sendListingFeePaidEmail(payment.id);
     return NextResponse.json({
       outcome,
       paymentId: payment.id,

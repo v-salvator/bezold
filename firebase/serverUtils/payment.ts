@@ -239,3 +239,23 @@ export const applyEcpayResult = async ({
     return "recorded";
   });
 };
+
+// * claim the one 付款成功信 for a paid payment: true once, false after that
+// * (a resent notification or an admin re-check must not email twice)
+export const claimPaidEmail = async (paymentId: string) =>
+  db.runTransaction(async (transaction) => {
+    const reference = payments().doc(paymentId);
+    const snapshot = await transaction.get(reference);
+    const payment = snapshot.data() as PaymentDoc | undefined;
+    if (payment?.status !== PAYMENT_STATUS.PAID || payment.paidEmailSentAt) {
+      return false;
+    }
+    transaction.update(reference, {
+      paidEmailSentAt: FieldValue.serverTimestamp(),
+    });
+    return true;
+  });
+
+// * the send failed or had nowhere to go: let a later attempt try again
+export const releasePaidEmailClaim = async (paymentId: string) =>
+  payments().doc(paymentId).update({ paidEmailSentAt: FieldValue.delete() });
