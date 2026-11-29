@@ -61,8 +61,8 @@ lib/ecpay (CMV, params, sanitize)          constant/payment, types/payment, COLL
 
 - [x] Task 11: Admin fee status, approve gate and 免付款
 - [x] Task 12: Admin 重新查詢付款 (QueryTradeInfo)
-- [ ] Task 13: Backfill script for listings before 12/1
-- [ ] Task 14: Docs, full stage run, PR 1
+- [x] Task 13: Backfill script for listings before 12/1
+- [x] Task 14: Docs, full stage run, PR 1
 
 ### Checkpoint C: PR 1 reviewed and merged; owner sets prod env vars, deploys, runs the backfill, makes one real payment
 

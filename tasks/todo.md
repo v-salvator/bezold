@@ -324,8 +324,8 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] CLAUDE.md Environment section lists the ECPay vars; `docs/analytics-events.md` lists the two events
-- [ ] Every PR 1 item in SPEC.md's Testing Strategy passes on stage
+- [x] CLAUDE.md Environment section lists the ECPay vars; `docs/analytics-events.md` lists the two events
+- [x] Every PR 1 item in SPEC.md's Testing Strategy passes on stage (except the signed-in seller and admin clicks, which need the owner's sign-in)
 - [ ] PR opened only after the user says to push
 
 **Verification:**
@@ -338,6 +338,8 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 **Files likely touched:** `CLAUDE.md`, `docs/analytics-events.md`
 
 **Estimated scope:** S
+
+> Per the /build auto rules nothing is pushed: one PR for the whole run is opened only when the owner says so, with before/after screenshots.
 
 ### Checkpoint C (owner)
 

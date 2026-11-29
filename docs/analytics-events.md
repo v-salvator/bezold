@@ -57,6 +57,8 @@ instead (register it as an event-scoped custom dimension in GA4 Admin).
 | `digital_launch_threads_click` | 「追蹤 Threads，搶先看最新消息」 on a 數位資產 pre-launch teaser (opens Threads in a new tab)          | `location` (same values as the teaser `cta_location`s below) | [`LaunchCtas.tsx`](<../app/(new)/_components/DigitalAssetsLaunch/LaunchCtas.tsx>)                  |
 | `sold_feedback_submit`         | A seller's 頂讓回饋 is **successfully saved** from the /my-listings dialog (POST 2xx or already saved) | `via` (`my-listings`), `has_comment`                         | [`SoldFeedbackDialog.tsx`](<../app/(new)/my-listings/_components/SoldFeedbackDialog.tsx>)          |
 | `sold_feedback_skip`           | The /my-listings 頂讓回饋 dialog is closed or skipped without submitting                               | `via` (`my-listings`)                                        | [`SoldFeedbackDialog.tsx`](<../app/(new)/my-listings/_components/SoldFeedbackDialog.tsx>)          |
+| `listing_fee_pay_click`        | 「付款上架 NT$500」 is clicked (/my-listings card or /sell success screen), before the checkout starts | `store_id`                                                   | [`PayListingFeeButton.tsx`](<../app/(new)/_components/PayListingFeeButton.tsx>)                    |
+| `listing_fee_qr_open`          | The desktop QR dialog for paying the 刊登費 opens                                                      | `store_id`                                                   | [`PayQrDialog.tsx`](<../app/(new)/_components/PayQrDialog.tsx>)                                    |
 
 > Conversion events (`store_listing_submit`, `sign_up`) fire **only on success**,
 > so failed or invalid attempts are not counted.
