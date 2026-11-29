@@ -55,6 +55,7 @@ export interface PaymentDoc {
   simulatePaid?: boolean;
   rtnCode?: string;
   rtnMsg?: string;
+  lastError?: string; // * mismatch | simulated_payment
   // * a second paid order for an already-paid payment: refund it by hand
   duplicatePaid?: string[];
   paidEmailSentAt?: Timestamp;

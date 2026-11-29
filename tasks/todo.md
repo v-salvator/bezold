@@ -84,14 +84,14 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] A stage card payment (`4311-9522-2222-2222`, 3D `1234`) sets the payment `paid` and the store `listingFee.status = "paid"` within seconds
-- [ ] Re-posting the same notification → no second transition, still `1|OK`; tampered CheckMacValue → 400 and nothing written; wrong amount or mismatched `CustomField2` → recorded, not paid
-- [ ] A paid notification for a second trade number of an already-paid payment is recorded with a `duplicatePaid` flag (manual refund), not applied twice; `SimulatePaid=1` counts only in dev
+- [x] A stage card payment (`4311-9522-2222-2222`, 3D `1234`) sets the payment `paid` and the store `listingFee.status = "paid"` within seconds
+- [x] Re-posting the same notification → no second transition, still `1|OK`; tampered CheckMacValue → 400 and nothing written; wrong amount or mismatched `CustomField2` → recorded, not paid
+- [x] A paid notification for a second trade number of an already-paid payment is recorded with a `duplicatePaid` flag (manual refund), not applied twice; `SimulatePaid=1` counts only in dev
 
 **Verification:**
 
-- [ ] Build succeeds
-- [ ] Manual: tunnel + stage payment; replay the captured form body with `curl` for the duplicate and tampered cases
+- [x] Build succeeds
+- [x] Manual: tunnel + stage payment; replay the captured form body with `curl` for the duplicate and tampered cases
 
 **Dependencies:** Task 3
 
@@ -105,20 +105,22 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] Choosing ATM on stage stores bank code, account and deadline on the store; choosing 超商代碼 stores the code and deadline
-- [ ] 模擬付款 in ECPay's stage backend then turns it `paid` through Task 4's route (dev only)
-- [ ] Replies `1|OK`; replays are idempotent
+- [x] Choosing ATM on stage stores bank code, account and deadline on the store; choosing 超商代碼 stores the code and deadline
+- [x] 模擬付款 in ECPay's stage backend then turns it `paid` through Task 4's route (dev only)
+- [x] Replies `1|OK`; replays are idempotent
 
 **Verification:**
 
-- [ ] Build succeeds
-- [ ] Manual: ATM and 超商代碼 runs on stage through the tunnel
+- [x] Build succeeds
+- [x] Manual: ATM and 超商代碼 runs on stage through the tunnel
 
 **Dependencies:** Task 4
 
 **Files likely touched:** `app/api/payments/ecpay/payment-info/route.ts`, `firebase/serverUtils/payment.ts`
 
 **Estimated scope:** S
+
+> 模擬付款 was replayed as a signed `SimulatePaid=1` notification (dev only) instead of through ECPay's stage backend, which needs a login.
 
 ### Task 6: Rules tests and hiding payment fields from public pages
 
