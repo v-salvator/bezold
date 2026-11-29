@@ -128,14 +128,14 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `assertFails`: seller create with `listingFee`; owner update adding or changing `listingFee` or `listingFeeReminder`; any client read/write on `mockPayment`
-- [ ] `assertSucceeds`: today's owner edit payloads still pass with `listingFee` present on the doc
-- [ ] `omitSellerContact()` removes `listingFee` and `listingFeeReminder`
+- [x] `assertFails`: seller create with `listingFee`; owner update adding or changing `listingFee` or `listingFeeReminder`; any client read/write on `mockPayment`
+- [x] `assertSucceeds`: today's owner edit payloads still pass with `listingFee` present on the doc
+- [x] `omitSellerContact()` removes `listingFee` and `listingFeeReminder`
 
 **Verification:**
 
-- [ ] `npm run test:rules` passes
-- [ ] Manual: a public store page's payload has no `listingFee`
+- [x] `npm run test:rules` passes
+- [x] Manual: a public store page's payload has no `listingFee`
 
 **Dependencies:** Task 2
 

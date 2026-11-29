@@ -168,6 +168,8 @@ for (const collectionName of STORE_COLLECTIONS) {
       ["someone else as the owner", { user: UID.otherSeller }],
       ["no owner", { user: null }],
       ["an extra field", { featured: true }],
+      // * 刊登費 is written only by the Admin SDK (ECPay callbacks) or admins
+      ["a paid listing fee", { listingFee: { status: "paid" } }],
       [
         "a backdated createTime",
         { createTime: Timestamp.fromDate(new Date("2020-01-01")) },
@@ -352,6 +354,9 @@ for (const collectionName of STORE_COLLECTIONS) {
       ["approvedTime", Timestamp.fromDate(new Date("2020-01-01"))],
       ["soldTime", Timestamp.fromDate(new Date("2020-01-01"))],
       ["soldVia", "follow-up-email"],
+      // * 刊登費 fields — written only by ECPay callbacks / admins
+      ["listingFee", { status: "paid", paymentId: "pay1" }],
+      ["listingFeeReminder", { sentCount: 0 }],
     ];
     for (const [field, value] of protectedFields) {
       it(`cannot change ${field}`, async () => {
@@ -365,6 +370,42 @@ for (const collectionName of STORE_COLLECTIONS) {
         );
       });
     }
+
+    // * a paid or awaiting listing stays editable; the edit never touches the fee
+    for (const listingFee of [
+      { status: "paid", paymentId: "pay1" },
+      { status: "awaiting_payment", paymentId: "pay1" },
+    ]) {
+      it(`can edit a listing whose fee is ${listingFee.status}`, async () => {
+        await seed(
+          env,
+          storePath,
+          storeDoc({ status: "approved", listingFee }),
+        );
+        const { seller } = actors(env);
+        await assertSucceeds(
+          updateDoc(doc(seller.firestore(), storePath), {
+            ...editFormPayload(),
+            status: "pending",
+          }),
+        );
+      });
+    }
+
+    it("cannot clear or downgrade the listing fee", async () => {
+      await seed(
+        env,
+        storePath,
+        storeDoc({ listingFee: { status: "awaiting_payment" } }),
+      );
+      const { seller } = actors(env);
+      await assertFails(
+        updateDoc(doc(seller.firestore(), storePath), {
+          listingFee: { status: "waived" },
+          updateTime: serverTimestamp(),
+        }),
+      );
+    });
 
     it("must stamp updateTime with the server time", async () => {
       await seed(env, storePath, storeDoc({ status: "pending" }));
@@ -407,6 +448,18 @@ for (const collectionName of STORE_COLLECTIONS) {
           status: "approved",
           tags: ["RECOMMENDED"],
           user: "bossUserDocId",
+          updateTime: serverTimestamp(),
+        }),
+      );
+    });
+
+    // * StoreDetailDrawer 免付款
+    it("an admin can waive the listing fee", async () => {
+      await seed(env, storePath, storeDoc({ status: "pending" }));
+      const { admin } = actors(env);
+      await assertSucceeds(
+        updateDoc(doc(admin.firestore(), storePath), {
+          listingFee: { status: "waived", waivedBy: UID.admin },
           updateTime: serverTimestamp(),
         }),
       );
