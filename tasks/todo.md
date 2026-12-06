@@ -16,18 +16,18 @@ Every task ends with: prettier on changed files, `npm run test:unit`, `npm run b
 
 **Acceptance criteria:**
 
-- [ ] `lib/analytics/measurementProtocol.ts` exports:
+- [x] `lib/analytics/measurementProtocol.ts` exports:
   - `buildPurchasePayload({ clientId, sessionId?, paymentId, amount, paymentType })`, matching the spec's payload, with `session_id` left out when it's missing;
   - `pickCheckoutClient(checkoutClients, paidMerchantTradeNo)`, which tries the paid trade number, then the latest entry, then `null`;
   - `isValidClientId`, `isValidSessionId` and `generateClientId()`;
   - `mpEndpoint(dev)`, which gives `/debug/mp/collect` or `/mp/collect`.
-- [ ] `constant/payment.ts` has `LISTING_FEE_ANALYTICS_ITEM = { item_id: "listing_fee", item_name: "刊登費", price: 500, quantity: 1 }`, built from `LISTING_FEE_AMOUNT`.
-- [ ] `tests/unit/measurementProtocol.test.ts` covers each export, including the rejected IDs (`GA1.1.123.456`, `abc`, `""`).
+- [x] `constant/payment.ts` has `LISTING_FEE_ANALYTICS_ITEM = { item_id: "listing_fee", item_name: "刊登費", price: 500, quantity: 1 }`, built from `LISTING_FEE_AMOUNT`.
+- [x] `tests/unit/measurementProtocol.test.ts` covers each export, including the rejected IDs (`GA1.1.123.456`, `abc`, `""`).
 
 **Verification:**
 
-- [ ] `npm run test:unit` passes, with the new tests included
-- [ ] Build succeeds
+- [x] `npm run test:unit` passes, with the new tests included
+- [x] Build succeeds
 
 **Dependencies:** None
 

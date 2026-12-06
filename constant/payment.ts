@@ -40,6 +40,14 @@ export const LISTING_FEE_START = resolveListingFeeStart(
 
 export const LISTING_FEE_ITEM_NAME = "Bezold 刊登費";
 
+// * the GA4 ecommerce item for begin_checkout (browser) and purchase (server)
+export const LISTING_FEE_ANALYTICS_ITEM = {
+  item_id: "listing_fee",
+  item_name: "刊登費",
+  price: LISTING_FEE_AMOUNT,
+  quantity: 1,
+};
+
 export const LISTING_FEE_STATUS = {
   AWAITING_PAYMENT: "awaiting_payment",
   PAID: "paid",

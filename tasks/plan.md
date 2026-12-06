@@ -29,7 +29,7 @@ Task 4  docs (analytics-events.md, CLAUDE.md)
 
 ### Phase 1: Foundation
 
-- [ ] Task 1: Measurement Protocol helpers and tests
+- [x] Task 1: Measurement Protocol helpers and tests
 
 ### Phase 2: Checkout and purchase
 
