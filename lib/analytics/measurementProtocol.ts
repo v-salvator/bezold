@@ -18,6 +18,14 @@ export const isValidClientId = (value: unknown): value is string =>
 export const isValidSessionId = (value: unknown): value is string =>
   typeof value === "string" && /^\d{1,20}$/.test(value);
 
+// * the _ga cookie "GA1.1.<random>.<seconds>" holds the client_id gtag
+// * actually sends. Firebase's getGoogleAnalyticsClientId can return a
+// * different one on a browser's very first page, so the cookie wins.
+export const clientIdFromGaCookie = (cookie: string | undefined) => {
+  const match = cookie?.match(/^GA\d\.\d\.(\d{1,20}\.\d{1,20})$/);
+  return match ? match[1] : undefined;
+};
+
 // * for a payment whose browser never reported its IDs: the revenue still
 // * counts in GA4, just without attribution
 export const generateClientId = (now = Date.now()) =>

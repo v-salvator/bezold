@@ -4,6 +4,7 @@ import type {
   PAYMENT_PURPOSE,
   PAYMENT_STATUS,
 } from "@/constant/payment";
+import type { CheckoutClient } from "@/lib/analytics/measurementProtocol";
 
 export type ListingFeeStatus =
   (typeof LISTING_FEE_STATUS)[keyof typeof LISTING_FEE_STATUS];
@@ -59,13 +60,17 @@ export interface PaymentDoc {
   // * a second paid order for an already-paid payment: refund it by hand
   duplicatePaid?: string[];
   paidEmailSentAt?: Timestamp;
+  // * GA client of the browser that opened /pay, per MerchantTradeNo, so the
+  // * server-side GA4 purchase is credited to the seller's visit
+  checkoutClients?: Record<string, CheckoutClient>;
+  purchaseEventSentAt?: Timestamp;
   createTime: Timestamp;
   updateTime: Timestamp;
 }
 
 export interface Payment extends Omit<
   PaymentDoc,
-  "createTime" | "updateTime" | "paidEmailSentAt"
+  "createTime" | "updateTime" | "paidEmailSentAt" | "purchaseEventSentAt"
 > {
   id: string;
 }

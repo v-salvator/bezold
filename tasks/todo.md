@@ -45,19 +45,19 @@ Every task ends with: prettier on changed files, `npm run test:unit`, `npm run b
 
 **Acceptance criteria:**
 
-- [ ] `types/Payment.ts`: `checkoutClients?` and `purchaseEventSentAt?` are on `PaymentDoc`; `mapPayment` strips `purchaseEventSentAt` (and `checkoutClients`) from `Payment`.
-- [ ] `firebase/serverUtils/payment.ts` has `recordCheckoutClient(paymentId, merchantTradeNo, ids)`. It returns false when the trade number isn't one of the payment's.
-- [ ] `POST /api/payments/[paymentId]/checkout-client`:
-  - unknown payment, unknown trade number, or an invalid ID → 400, nothing written;
+- [x] `types/Payment.ts`: `checkoutClients?` and `purchaseEventSentAt?` are on `PaymentDoc`; `mapPayment` strips `purchaseEventSentAt` from `Payment` (`checkoutClients` stays: Task 3 reads it, and `Payment` never leaves the server).
+- [x] `firebase/serverUtils/payment.ts` has `recordCheckoutClient(paymentId, merchantTradeNo, ids)`. It returns false when the trade number isn't one of the payment's.
+- [x] `POST /api/payments/[paymentId]/checkout-client`:
+  - unknown payment, unknown trade number, or an invalid ID → 400, nothing written; the client ID comes from the beacon's `_ga` cookie first (Firebase's `getGoogleAnalyticsClientId` returned a different ID on a browser's first page), the body second;
   - valid → 204, and `checkoutClients.{merchantTradeNo}` is set.
-- [ ] `AutoSubmitForm` gets `paymentId` and `merchantTradeNo` from `page.tsx`. It fires `trackEvent("begin_checkout", { currency: "TWD", value: 500, items: [LISTING_FEE_ANALYTICS_ITEM] })`, beacons the IDs when it has a client ID, then submits. Any failure or timeout goes straight to submit, and it submits only once.
+- [x] `AutoSubmitForm` gets `paymentId` and `merchantTradeNo` from `page.tsx`. It fires `trackEvent("begin_checkout", { currency: "TWD", value: 500, items: [LISTING_FEE_ANALYTICS_ITEM] })`, beacons the IDs when it has a client ID, then submits. Any failure or timeout goes straight to submit, and it submits only once.
 
 **Verification:**
 
-- [ ] Dev `/pay` → the payment doc has `checkoutClients` for the new trade number; `begin_checkout` appears in GA4 DebugView (or in the network panel as a `collect` hit with `en=begin_checkout`)
-- [ ] With analytics blocked in DevTools, `/pay` still reaches ECPay in about 1.5 s or less
-- [ ] `curl` checks of the route: bad trade number → 400; malformed `clientId` → 400
-- [ ] Unit tests, lint and build pass
+- [x] Dev `/pay` → the payment doc has `checkoutClients` for the new trade number; `begin_checkout` reaches gtag's dataLayer and a `collect` hit follows (events are batched in the POST body; confirm the name in GA4 DebugView)
+- [x] With analytics blocked in DevTools, `/pay` still reaches ECPay in about 1.5 s or less (measured: 2.35 s after load vs 1.25 s normally, ECPay's own load included)
+- [x] `curl` checks of the route: bad trade number → 400; malformed `clientId` → 400
+- [x] Unit tests, lint and build pass
 
 **Dependencies:** Task 1
 

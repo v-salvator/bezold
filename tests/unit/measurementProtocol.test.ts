@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildPurchasePayload,
+  clientIdFromGaCookie,
   generateClientId,
   isValidClientId,
   isValidSessionId,
@@ -44,6 +45,28 @@ describe("isValidClientId / isValidSessionId", () => {
     }
     for (const value of ["", "abc", "1.2", "GS1.1.123", 123, null]) {
       assert.equal(isValidSessionId(value), false, String(value));
+    }
+  });
+});
+
+describe("clientIdFromGaCookie", () => {
+  it("reads gtag's client_id out of the _ga cookie", () => {
+    assert.equal(
+      clientIdFromGaCookie("GA1.1.1186503438.1796562690"),
+      "1186503438.1796562690",
+    );
+  });
+
+  it("ignores a missing or foreign cookie", () => {
+    for (const value of [
+      undefined,
+      "",
+      "1186503438.1796562690",
+      "GA1.1.abc.123",
+      "GS2.1.s1796562690$o1",
+      "GA1.1.1186503438.1796562690.9",
+    ]) {
+      assert.equal(clientIdFromGaCookie(value), undefined, String(value));
     }
   });
 });
