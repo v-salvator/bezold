@@ -71,22 +71,22 @@ Every task ends with: prettier on changed files, `npm run test:unit`, `npm run b
 
 **Acceptance criteria:**
 
-- [ ] `firebase/serverUtils/payment.ts` has `claimPurchaseEvent` and `releasePurchaseEventClaim`, mirroring the paid-email pair.
-- [ ] `lib/payment/purchaseEvent.ts`:
+- [x] `firebase/serverUtils/payment.ts` has `claimPurchaseEvent` and `releasePurchaseEventClaim`, mirroring the paid-email pair.
+- [x] `lib/payment/purchaseEvent.ts`:
   - no `GA4_MP_API_SECRET` → returns without touching Firestore;
   - never throws;
   - in dev, logs GA4's validation answer.
-- [ ] `lib/payment/ecpayCallback.ts` and `app/api/admin/payments/sync/route.ts` call it on `paid`, after the paid email.
+- [x] `lib/payment/ecpayCallback.ts` and `app/api/admin/payments/sync/route.ts` call it on `paid`, after the paid email.
 
 **Verification:**
 
-- [ ] Stage card payment through ngrok:
+- [x] Stage card payment through ngrok:
   - the dev log shows `[ga4]` with empty `validationMessages`;
   - the payment doc has `purchaseEventSentAt`;
   - the `client_id` matches the one Task 2 stored.
-- [ ] Replaying the notification sends nothing more
-- [ ] With `GA4_MP_API_SECRET` unset, the payment still goes paid, the email still goes out, and nothing is sent
-- [ ] Unit tests, lint and build pass
+- [x] Replaying the notification sends nothing more
+- [x] With `GA4_MP_API_SECRET` unset, the payment still goes paid, the email still goes out, and nothing is sent
+- [x] Unit tests, lint and build pass
 
 **Dependencies:** Tasks 1, 2
 

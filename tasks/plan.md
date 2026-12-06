@@ -34,7 +34,7 @@ Task 4  docs (analytics-events.md, CLAUDE.md)
 ### Phase 2: Checkout and purchase
 
 - [x] Task 2: `/pay` sends `begin_checkout` and reports the GA IDs per checkout
-- [ ] Task 3: Server sends `purchase` once when a payment becomes paid
+- [x] Task 3: Server sends `purchase` once when a payment becomes paid
 
 ### Checkpoint: end to end on stage
 

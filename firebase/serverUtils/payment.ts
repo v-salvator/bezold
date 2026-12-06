@@ -290,6 +290,32 @@ export const claimPaidEmail = async (paymentId: string) =>
 export const releasePaidEmailClaim = async (paymentId: string) =>
   payments().doc(paymentId).update({ paidEmailSentAt: FieldValue.delete() });
 
+// * claim the one GA4 purchase hit for a paid payment: the paid payment
+// * once, null after that (resent notifications, admin re-checks)
+export const claimPurchaseEvent = async (paymentId: string) =>
+  db.runTransaction(async (transaction) => {
+    const reference = payments().doc(paymentId);
+    const snapshot = await transaction.get(reference);
+    const payment = snapshot.data() as PaymentDoc | undefined;
+    if (
+      payment?.status !== PAYMENT_STATUS.PAID ||
+      payment.purchaseEventSentAt
+    ) {
+      return null;
+    }
+    transaction.update(reference, {
+      purchaseEventSentAt: FieldValue.serverTimestamp(),
+    });
+    return mapPayment(snapshot);
+  });
+
+// * the hit failed or was refused: leave the payment unclaimed, so the
+// * missing hit shows (no purchaseEventSentAt) and a later send can claim it
+export const releasePurchaseEventClaim = async (paymentId: string) =>
+  payments()
+    .doc(paymentId)
+    .update({ purchaseEventSentAt: FieldValue.delete() });
+
 const stores = () => db.collection(COLLECTIONS.STORE);
 
 // * after Brevo accepted a 未付款提醒信 (store.listingFeeReminder is
