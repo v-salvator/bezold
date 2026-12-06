@@ -42,7 +42,7 @@ Task 4  docs (analytics-events.md, CLAUDE.md)
 
 ### Phase 3: Docs and PR
 
-- [ ] Task 4: Analytics docs and env var note
+- [x] Task 4: Analytics docs and env var note
 - [ ] Open the PR (no before/after screenshots: nothing visible changes)
 
 ### Checkpoint: complete

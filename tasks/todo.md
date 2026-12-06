@@ -107,11 +107,11 @@ Every task ends with: prettier on changed files, `npm run test:unit`, `npm run b
 
 **Acceptance criteria:**
 
-- [ ] `docs/analytics-events.md`:
+- [x] `docs/analytics-events.md`:
   - rows for `begin_checkout` (browser, `/pay`) and `purchase` (server, Measurement Protocol, with its params);
   - a short "Server-side events" note (dev → validation endpoint; `GA4_MP_API_SECRET`);
   - console setup: key event, GA4 ↔ Ads link, Ads import, auto-tagging.
-- [ ] `CLAUDE.md` Environment: one sentence on `GA4_MP_API_SECRET` (server-only; unset = nothing sent; dev only validates).
+- [x] `CLAUDE.md` Environment: one sentence on `GA4_MP_API_SECRET` (server-only; unset = nothing sent; dev only validates).
 
 **Verification:** prettier; the docs read correctly.
 
