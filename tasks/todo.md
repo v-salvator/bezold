@@ -119,12 +119,12 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] List and drawer: 「加速包・待上架」 / 「加速包・剩 N 天」 / 「加速包・已結束」 from `accelerationWindow`; 付款 shows NT$3,500 for bundles
-- [ ] Rejecting a listing with `acceleration` shows 「這筆刊登已付熱門加速包 NT$3,000。若賣家不再送審，請到綠界後台退款。」 and still rejects
+- [x] List and drawer: 「加速包・待上架」 / 「加速包・剩 N 天」 / 「加速包・已結束」 from `accelerationWindow`; 付款 shows NT$3,500 for bundles
+- [x] Rejecting a listing with `acceleration` shows 「這筆刊登已付熱門加速包 NT$3,000。若賣家不再送審，請到綠界後台退款。」 and still rejects
 
 **Verification:**
 
-- [ ] Manual on dev: a store with `acceleration` set by the T3 stage payment shows each badge state (set `approvedTime` on a copy to test running and ended)
+- [ ] Manual on dev: a store with `acceleration` set by the T3 stage payment shows each badge state (set `approvedTime` on a copy to test running and ended) — needs the owner's admin sign-in, at Checkpoint A
 
 **Dependencies:** T1, T2
 

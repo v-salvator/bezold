@@ -18,6 +18,7 @@ import type { EcpayConfig } from "../../lib/ecpay/config.ts";
 import {
   ACCELERATION_STATE,
   LISTING_FEE_STATE,
+  accelerationLabel,
   accelerationWindow,
   checkoutPlanAction,
   isDueForAutoReminder,
@@ -566,6 +567,23 @@ describe("paidResultAction", () => {
     assert.equal(
       paidResultAction({ ...base, fee: { status: "waived" } }),
       "duplicate_paid",
+    );
+  });
+});
+
+describe("accelerationLabel", () => {
+  it("names each state for admins and sellers", () => {
+    assert.equal(
+      accelerationLabel({ state: "waiting", daysLeft: 30 }),
+      "加速包・待上架",
+    );
+    assert.equal(
+      accelerationLabel({ state: "running", daysLeft: 12 }),
+      "加速包・剩 12 天",
+    );
+    assert.equal(
+      accelerationLabel({ state: "ended", daysLeft: 0 }),
+      "加速包・已結束",
     );
   });
 });

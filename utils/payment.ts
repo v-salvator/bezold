@@ -230,3 +230,15 @@ export const paidResultAction = ({
     fee.paymentId !== paymentId;
   return settledElsewhere ? "duplicate_paid" : "paid";
 };
+
+export const accelerationLabel = ({
+  state,
+  daysLeft,
+}: {
+  state: AccelerationState;
+  daysLeft: number;
+}) => {
+  if (state === ACCELERATION_STATE.WAITING) return "加速包・待上架";
+  if (state === ACCELERATION_STATE.ENDED) return "加速包・已結束";
+  return `加速包・剩 ${daysLeft} 天`;
+};
