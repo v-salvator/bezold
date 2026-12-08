@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { auth, trackEvent } from "@/firebase/client";
 import { LISTING_PLAN } from "@/constant/payment";
 import type { ListingPlan } from "@/types";
@@ -43,11 +44,14 @@ export default function PayListingFeeButton({
   label,
   plan = LISTING_PLAN.LISTING,
   disabled = false,
+  size = "default",
 }: {
   storeId: string;
-  label: string;
+  label: ReactNode;
   plan?: ListingPlan;
   disabled?: boolean;
+  /** `large`: the /sell pay step's main call to action */
+  size?: "default" | "large";
 }) {
   const [starting, setStarting] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -75,7 +79,7 @@ export default function PayListingFeeButton({
   };
 
   return (
-    <div className={styles.wrap}>
+    <div className={cn(styles.wrap, size === "large" && styles.large)}>
       <button
         type="button"
         className={styles.button}

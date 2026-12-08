@@ -28,6 +28,7 @@ import {
   listingFeeBlocker,
   listingFeeDates,
   listingFeeState,
+  rentWhileWaiting,
   paymentTypeLabel,
 } from "../../utils/payment.ts";
 import {
@@ -585,5 +586,36 @@ describe("accelerationLabel", () => {
       accelerationLabel({ state: "ended", daysLeft: 0 }),
       "加速包・已結束",
     );
+  });
+});
+
+describe("rentWhileWaiting", () => {
+  it("is null without a monthly rent", () => {
+    assert.equal(rentWhileWaiting(""), null);
+    assert.equal(rentWhileWaiting("0"), null);
+    assert.equal(rentWhileWaiting("abc"), null);
+  });
+
+  it("compares a day of rent with the 刊登費", () => {
+    assert.deepEqual(rentWhileWaiting("36000"), {
+      perDay: 1200,
+      comparison: "不到半天的租金",
+    });
+    assert.deepEqual(rentWhileWaiting("30000"), {
+      perDay: 1000,
+      comparison: "半天的租金",
+    });
+    assert.deepEqual(rentWhileWaiting("21000"), {
+      perDay: 700,
+      comparison: "不到一天的租金",
+    });
+    assert.deepEqual(rentWhileWaiting("15000"), {
+      perDay: 500,
+      comparison: "一天的租金",
+    });
+    assert.deepEqual(rentWhileWaiting("6000"), {
+      perDay: 200,
+      comparison: "約 3 天的租金",
+    });
   });
 });

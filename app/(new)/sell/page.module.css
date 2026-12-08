@@ -27,3 +27,9 @@
   margin: 0;
   text-align: center;
 }
+
+/* * the pay step (after submit) brings its own heading */
+.main:has([data-pay-step]) > .heading,
+.main:has([data-pay-step]) > .subheading {
+  display: none;
+}

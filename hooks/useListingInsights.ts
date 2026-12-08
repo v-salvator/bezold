@@ -7,10 +7,11 @@ import type { ListingInsights } from "@/types";
 
 // * the /sell pay step's numbers for the seller's own listing; null while
 // * loading or when the request fails (the screen then hides those blocks)
-export function useListingInsights(storeId: string) {
+export function useListingInsights(storeId: string | null) {
   const [insights, setInsights] = useState<ListingInsights | null>(null);
 
   useEffect(() => {
+    if (!storeId) return;
     let cancelled = false;
     const unsubscribe = onIdTokenChanged(auth, async (user) => {
       if (!user) return;

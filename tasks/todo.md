@@ -213,14 +213,14 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] Header with kicker, title and three promises
-- [ ] Buyers block: hidden at 0, count only at 1–2, count + 3 rows from 3
-- [ ] Preview card: the seller's data, photo once uploaded, 置頂 ribbon when the bundle is chosen
-- [ ] Stats band: 累計刊登店面 / 買家俱樂部會員 / 店主回報已頂讓, 「刊登費一次付清，成交不另抽成。」, 「統計至 {today}」; hidden when `site` is null
+- [x] Header with kicker, title and three promises
+- [x] Buyers block: hidden at 0, count only at 1–2, count + 3 rows from 3
+- [x] Preview card: the seller's data, photo once uploaded, 置頂 ribbon when the bundle is chosen
+- [x] Stats band: 累計刊登店面 / 買家俱樂部會員 / 店主回報已頂讓, 「刊登費一次付清，成交不另抽成。」, 「統計至 {today}」; hidden when `site` is null
 
 **Verification:**
 
-- [ ] Manual: desktop and 375 px against `sell-pay-step-prototype.html`
+- [x] Manual: desktop and 375 px against `sell-pay-step-prototype.html`
 
 **Dependencies:** T8
 
@@ -234,13 +234,13 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] 等待成本 line from `monthlyRent ÷ 30`, hidden without rent
-- [ ] `PlanChoice` (default `listing`), `StoreImageUpload` row, 「稍後再付款，先到我的刊登 →」, 「透過綠界 立即付款 NT$500 / NT$3,500 →」 + trust line
-- [ ] `SellForm` physical post-submit branch renders PayStep; pre-cutoff listings keep the old screen
+- [x] 等待成本 line from `monthlyRent ÷ 30`, hidden without rent
+- [x] `PlanChoice` (default `listing`), `StoreImageUpload` row, 「稍後再付款，先到我的刊登 →」, 「透過綠界 立即付款 NT$500 / NT$3,500 →」 + trust line
+- [x] `SellForm` physical post-submit branch renders PayStep; pre-cutoff listings keep the old screen
 
 **Verification:**
 
-- [ ] Stage: submit a physical listing, pay each plan (desktop QR, 375 px redirect)
+- [x] Stage: submit a physical listing, pay each plan (desktop QR, 375 px redirect)
 
 **Dependencies:** T4, T9, T10
 

@@ -2,6 +2,7 @@
 // * `node --test`, which cannot resolve the alias. Type-only imports are fine.
 import {
   ACCELERATION_BUNDLE_DAYS,
+  LISTING_FEE_AMOUNT,
   LISTING_FEE_START,
   LISTING_FEE_STATUS,
   LISTING_PLAN,
@@ -241,4 +242,22 @@ export const accelerationLabel = ({
   if (state === ACCELERATION_STATE.WAITING) return "加速包・待上架";
   if (state === ACCELERATION_STATE.ENDED) return "加速包・已結束";
   return `加速包・剩 ${daysLeft} 天`;
+};
+
+// * the /sell pay step's 等待成本 line: a day of the seller's rent against the
+// * 刊登費. `monthlyRent` is the form's typed string; null when there is none.
+export const rentWhileWaiting = (
+  monthlyRent: string,
+): { perDay: number; comparison: string } | null => {
+  const rent = Number(monthlyRent);
+  if (!Number.isFinite(rent) || rent <= 0) return null;
+  const perDay = Math.round(rent / 30);
+  const feeInDays = LISTING_FEE_AMOUNT / perDay;
+  let comparison: string;
+  if (feeInDays < 0.5) comparison = "不到半天的租金";
+  else if (feeInDays === 0.5) comparison = "半天的租金";
+  else if (feeInDays < 1) comparison = "不到一天的租金";
+  else if (feeInDays === 1) comparison = "一天的租金";
+  else comparison = `約 ${Math.ceil(feeInDays)} 天的租金`;
+  return { perDay, comparison };
 };

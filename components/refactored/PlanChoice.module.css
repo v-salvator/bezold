@@ -45,8 +45,9 @@
 
 .top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
 }
 
 .radio {
@@ -71,6 +72,8 @@
 .name {
   font-size: 18px;
   font-weight: 700;
+  /* * on a narrow card the badge drops to the next line, not the title */
+  white-space: nowrap;
 }
 
 .badge {

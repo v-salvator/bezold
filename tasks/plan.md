@@ -61,8 +61,8 @@ Full tasks with acceptance criteria are in [`tasks/todo.md`](todo.md).
 ### Phase 3: `sell-pay-step`
 
 - [x] T9: `PlanChoice` primitive
-- [ ] T10: PayStep physical — header, buyers, preview, stats band
-- [ ] T11: PayStep physical — plans, 等待成本, photos, checkout; wire into SellForm
+- [x] T10: PayStep physical — header, buyers, preview, stats band
+- [x] T11: PayStep physical — plans, 等待成本, photos, checkout; wire into SellForm
 - [ ] T12: PayStep digital
 
 ### Checkpoint B: /sell
