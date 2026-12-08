@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { auth, trackEvent } from "@/firebase/client";
+import { LISTING_PLAN } from "@/constant/payment";
+import type { ListingPlan } from "@/types";
 import PayQrDialog from "./PayQrDialog";
 import styles from "./PayListingFeeButton.module.css";
 
@@ -10,9 +12,10 @@ interface StartedPayment {
   payUrl: string; // * absolute, for scanning on another device
 }
 
-// * POST /api/payments/listing-fee → the listing's /pay link
+// * POST /api/payments/listing-fee → the listing's /pay link for `plan`
 export const startListingFeePayment = async (
   storeId: string,
+  plan: ListingPlan = LISTING_PLAN.LISTING,
 ): Promise<StartedPayment | null> => {
   const idToken = await auth.currentUser?.getIdToken();
   if (!idToken) return null;
@@ -22,7 +25,7 @@ export const startListingFeePayment = async (
       "content-type": "application/json",
       Authorization: `Bearer ${idToken}`,
     },
-    body: JSON.stringify({ storeId }),
+    body: JSON.stringify({ storeId, plan }),
   });
   return response.ok ? ((await response.json()) as StartedPayment) : null;
 };
@@ -34,13 +37,17 @@ const prefersQrDialog = () =>
 
 // * 付款上架: start (or resume) the listing's checkout, then show the QR
 // * dialog (desktop) or go straight to ECPay (phone). Used on /my-listings and
-// * the /sell success screen.
+// * the /sell pay step. `plan` picks 刊登 (NT$500) or 刊登＋熱門加速包.
 export default function PayListingFeeButton({
   storeId,
   label,
+  plan = LISTING_PLAN.LISTING,
+  disabled = false,
 }: {
   storeId: string;
   label: string;
+  plan?: ListingPlan;
+  disabled?: boolean;
 }) {
   const [starting, setStarting] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -49,8 +56,10 @@ export default function PayListingFeeButton({
   const handleClick = async () => {
     setStarting(true);
     setFailed(false);
-    trackEvent("listing_fee_pay_click", { store_id: storeId });
-    const started = await startListingFeePayment(storeId).catch(() => null);
+    trackEvent("listing_fee_pay_click", { store_id: storeId, plan });
+    const started = await startListingFeePayment(storeId, plan).catch(
+      () => null,
+    );
     if (!started) {
       setFailed(true);
       setStarting(false);
@@ -71,7 +80,7 @@ export default function PayListingFeeButton({
         type="button"
         className={styles.button}
         onClick={handleClick}
-        disabled={starting}
+        disabled={starting || disabled}
       >
         {starting ? "前往付款中…" : label}
       </button>
@@ -84,6 +93,7 @@ export default function PayListingFeeButton({
           storeId={storeId}
           paymentId={payment.paymentId}
           payUrl={payment.payUrl}
+          plan={plan}
           onClose={() => setPayment(null)}
         />
       )}

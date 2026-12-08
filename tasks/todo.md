@@ -80,12 +80,12 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `PayListingFeeButton` takes `plan` (default `listing`) and posts it; existing callers unchanged
-- [ ] `PayQrDialog` title: 付款上架 NT$500 / 刊登＋加速包 NT$3,500
+- [x] `PayListingFeeButton` takes `plan` (default `listing`) and posts it; existing callers unchanged
+- [x] `PayQrDialog` title: 付款上架 NT$500 / 刊登＋加速包 NT$3,500
 
 **Verification:**
 
-- [ ] Manual: today's /my-listings pay button still opens the NT$500 dialog on desktop and goes to /pay on 375 px
+- [ ] Manual: today's /my-listings pay button still opens the NT$500 dialog on desktop and goes to /pay on 375 px (at Checkpoint A)
 
 **Dependencies:** T3
 
@@ -368,7 +368,7 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `docs/analytics-events.md`: bundle items on `begin_checkout` / `purchase`
+- [ ] `docs/analytics-events.md`: bundle items on `begin_checkout` / `purchase`, and the new `plan` param on `listing_fee_pay_click`
 - [ ] `/terms` and `/faq` changed only if the user answered the plan's open question with yes
 - [ ] Before/after screenshots (/sell physical and digital, /my-listings states, admin badge) via the `before-and-after` skill, base branch on port 3001
 - [ ] PR against `main` with summary, test plan and screenshots; pushed only after the user says so

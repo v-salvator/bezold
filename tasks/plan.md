@@ -45,7 +45,7 @@ Full tasks with acceptance criteria are in [`tasks/todo.md`](todo.md).
 - [x] T1: Plan constants and pure helpers
 - [x] T2: Data model and payment transitions
 - [x] T3: Checkout API, /pay and GA4 items take a plan
-- [ ] T4: Pay button and QR dialog take a plan
+- [x] T4: Pay button and QR dialog take a plan
 - [ ] T5: Paid email for the bundle
 - [ ] T6: Admin 加速包 badge and reject warning
 
