@@ -1,6 +1,7 @@
 // * no runtime `@/` imports here — tests/unit runs this file with plain
 // * `node --test`, which cannot resolve the alias. Type-only imports are fine.
 import {
+  ACCELERATION_BUNDLE_DAYS,
   LISTING_FEE_START,
   LISTING_FEE_STATUS,
   PAYMENT_TYPE_LABELS,
@@ -139,3 +140,48 @@ export const isDueForAutoReminder = (
   !store.listingFeeReminder &&
   now.getTime() - store.createTime.getTime() >=
     AUTO_REMINDER_AFTER_DAYS * DAY_MS;
+
+// * 熱門加速包 bought with the listing: waiting until the listing goes live,
+// * then running for ACCELERATION_BUNDLE_DAYS from the later of approval and
+// * payment (a listing approved before it paid starts at payment)
+export const ACCELERATION_STATE = {
+  WAITING: "waiting",
+  RUNNING: "running",
+  ENDED: "ended",
+} as const;
+
+export type AccelerationState =
+  (typeof ACCELERATION_STATE)[keyof typeof ACCELERATION_STATE];
+
+export const accelerationWindow = (
+  { approvedTime, paidAt }: { approvedTime?: Date; paidAt: Date },
+  now = new Date(),
+): {
+  state: AccelerationState;
+  daysLeft: number;
+  startsAt: Date | null;
+  endsAt: Date | null;
+} => {
+  if (!approvedTime) {
+    return {
+      state: ACCELERATION_STATE.WAITING,
+      daysLeft: ACCELERATION_BUNDLE_DAYS,
+      startsAt: null,
+      endsAt: null,
+    };
+  }
+  const startsAt = new Date(Math.max(approvedTime.getTime(), paidAt.getTime()));
+  const endsAt = new Date(
+    startsAt.getTime() + ACCELERATION_BUNDLE_DAYS * DAY_MS,
+  );
+  const remaining = endsAt.getTime() - now.getTime();
+  if (remaining <= 0) {
+    return { state: ACCELERATION_STATE.ENDED, daysLeft: 0, startsAt, endsAt };
+  }
+  return {
+    state: ACCELERATION_STATE.RUNNING,
+    daysLeft: Math.min(ACCELERATION_BUNDLE_DAYS, Math.ceil(remaining / DAY_MS)),
+    startsAt,
+    endsAt,
+  };
+};

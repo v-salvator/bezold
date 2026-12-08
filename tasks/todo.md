@@ -17,13 +17,13 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `constant/payment.ts`: `LISTING_PLAN`, `ACCELERATION_BUNDLE_PRICE` (3000), `ACCELERATION_BUNDLE_DISCOUNT` (200), `ACCELERATION_BUNDLE_DAYS` (30), `planAmount(plan)`, `planAnalyticsItems(plan)`; the 3,200 list price read from `ACCELERATION_PLANS` `hot`
-- [ ] `lib/ecpay/aio.ts`: `listingItemName(storeName, plan)` — bundle gives `Bezold 刊登費－{name} 500 元 x1#熱門加速包 3000 元 x1`, the store name is sanitised and capped, `#` survives, the second item is never cut
-- [ ] `utils/payment.ts`: `accelerationWindow({ approvedTime, paidAt }, now)` → `{ state: "waiting" | "running" | "ended", daysLeft }`
+- [x] `constant/payment.ts`: `LISTING_PLAN`, `ACCELERATION_BUNDLE_PRICE` (3000), `ACCELERATION_BUNDLE_DISCOUNT` (200), `ACCELERATION_BUNDLE_DAYS` (30), `planAmount(plan)`, `planAnalyticsItems(plan)`; the 3,200 list price read from `ACCELERATION_PLANS` `hot`
+- [x] `lib/ecpay/aio.ts`: `listingItemName(storeName, plan)` — bundle gives `Bezold 刊登費－{name} 500 元 x1#熱門加速包 3000 元 x1`, the store name is sanitised and capped, `#` survives, the second item is never cut
+- [x] `utils/payment.ts`: `accelerationWindow({ approvedTime, paidAt }, now)` → `{ state: "waiting" | "running" | "ended", daysLeft }`
 
 **Verification:**
 
-- [ ] `npm run test:unit`: new cases in `tests/unit/payment.test.ts` (amounts, items, item name with `咖啡|echo<b>店`, a 60-character name, window edges at day 0 / 30 / 31)
+- [x] `npm run test:unit`: new cases in `tests/unit/payment.test.ts` (amounts, items, item name with `咖啡|echo<b>店`, a 60-character name, window edges at day 0 / 30 / 31)
 
 **Dependencies:** None
 

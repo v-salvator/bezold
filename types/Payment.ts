@@ -1,6 +1,7 @@
 import type { Timestamp } from "firebase/firestore";
 import type {
   LISTING_FEE_STATUS,
+  LISTING_PLAN,
   PAYMENT_PURPOSE,
   PAYMENT_STATUS,
 } from "@/constant/payment";
@@ -10,6 +11,7 @@ export type ListingFeeStatus =
   (typeof LISTING_FEE_STATUS)[keyof typeof LISTING_FEE_STATUS];
 export type PaymentStatus =
   (typeof PAYMENT_STATUS)[keyof typeof PAYMENT_STATUS];
+export type ListingPlan = (typeof LISTING_PLAN)[keyof typeof LISTING_PLAN];
 export type PaymentPurpose =
   (typeof PAYMENT_PURPOSE)[keyof typeof PAYMENT_PURPOSE];
 

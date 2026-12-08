@@ -8,6 +8,14 @@ import {
   type EcpayParams,
 } from "./checkMacValue.ts";
 import type { EcpayConfig } from "./config.ts";
+import {
+  ACCELERATION_BUNDLE_ITEM_NAME,
+  ACCELERATION_BUNDLE_PRICE,
+  LISTING_FEE_AMOUNT,
+  LISTING_FEE_ITEM_NAME,
+  LISTING_PLAN,
+} from "../../constant/payment.ts";
+import type { ListingPlan } from "../../types/Payment.ts";
 
 const TAIWAN_OFFSET_MS = 8 * 60 * 60 * 1000;
 const TRADE_NO_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -52,6 +60,30 @@ export const sanitizeItemText = (value: string, maxLength = 50) => {
     .trim();
   return Array.from(cleaned).slice(0, maxLength).join("").trim();
 };
+
+// * ItemName for a listing checkout. The listing plan keeps the single
+// * 「Bezold 刊登費－{store}」 item; the bundle lists both items, which ECPay
+// * splits on `#`. Only the store name is cleaned and capped, so the `#` and
+// * the 熱門加速包 item always survive.
+export const listingItemName = (
+  storeName: string,
+  plan: ListingPlan | undefined,
+) => {
+  const cleanName = sanitizeItemText(storeName);
+  const listing = cleanName
+    ? `${LISTING_FEE_ITEM_NAME}－${cleanName}`
+    : LISTING_FEE_ITEM_NAME;
+  if (plan !== LISTING_PLAN.BUNDLE) return listing;
+  return (
+    `${listing} ${LISTING_FEE_AMOUNT} 元 x1` +
+    `#${ACCELERATION_BUNDLE_ITEM_NAME} ${ACCELERATION_BUNDLE_PRICE} 元 x1`
+  );
+};
+
+export const listingTradeDesc = (plan: ListingPlan | undefined) =>
+  plan === LISTING_PLAN.BUNDLE
+    ? `${LISTING_FEE_ITEM_NAME}＋${ACCELERATION_BUNDLE_ITEM_NAME}`
+    : LISTING_FEE_ITEM_NAME;
 
 export interface CheckoutInput {
   merchantTradeNo: string;

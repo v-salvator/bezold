@@ -1,3 +1,5 @@
+import { ACCELERATION_PLANS } from "./acceleration.ts";
+
 // * 刊登費 — one payment per listing, for listings created from the start date
 export const LISTING_FEE_AMOUNT = 500;
 
@@ -47,6 +49,48 @@ export const LISTING_FEE_ANALYTICS_ITEM = {
   price: LISTING_FEE_AMOUNT,
   quantity: 1,
 };
+
+// * what a checkout pays for: the listing alone, or the listing plus
+// * 熱門加速包 at a discount. Absent on payments made before plans existed.
+export const LISTING_PLAN = {
+  LISTING: "listing",
+  BUNDLE: "bundle",
+} as const;
+
+type Plan = (typeof LISTING_PLAN)[keyof typeof LISTING_PLAN];
+
+export const isListingPlan = (value: unknown): value is Plan =>
+  value === LISTING_PLAN.LISTING || value === LISTING_PLAN.BUNDLE;
+
+const hotPlan = ACCELERATION_PLANS.find((plan) => plan.id === "hot");
+if (!hotPlan) throw new Error("ACCELERATION_PLANS has no hot plan");
+
+// * 熱門加速包 at its list price (3,200), and 現折 200 when bought with the listing
+export const ACCELERATION_BUNDLE_ITEM_NAME = hotPlan.name;
+export const ACCELERATION_LIST_PRICE = Number(hotPlan.price.replace(/,/g, ""));
+export const ACCELERATION_BUNDLE_DISCOUNT = 200;
+export const ACCELERATION_BUNDLE_PRICE =
+  ACCELERATION_LIST_PRICE - ACCELERATION_BUNDLE_DISCOUNT;
+// * counted from the later of approval and payment
+export const ACCELERATION_BUNDLE_DAYS = 30;
+
+export const planAmount = (plan: Plan | undefined) =>
+  plan === LISTING_PLAN.BUNDLE
+    ? LISTING_FEE_AMOUNT + ACCELERATION_BUNDLE_PRICE
+    : LISTING_FEE_AMOUNT;
+
+const ACCELERATION_ANALYTICS_ITEM = {
+  item_id: "acceleration_hot",
+  item_name: ACCELERATION_BUNDLE_ITEM_NAME,
+  price: ACCELERATION_BUNDLE_PRICE,
+  quantity: 1,
+};
+
+// * GA4 items for a plan; their prices add up to planAmount(plan)
+export const planAnalyticsItems = (plan: Plan | undefined) =>
+  plan === LISTING_PLAN.BUNDLE
+    ? [LISTING_FEE_ANALYTICS_ITEM, ACCELERATION_ANALYTICS_ITEM]
+    : [LISTING_FEE_ANALYTICS_ITEM];
 
 export const LISTING_FEE_STATUS = {
   AWAITING_PAYMENT: "awaiting_payment",
