@@ -1,7 +1,8 @@
 // * GA4 Measurement Protocol: the server-side purchase hit for a paid 刊登費.
 // * No runtime `@/` imports — tests/unit runs this file with plain `node --test`.
 import { randomInt } from "node:crypto";
-import { LISTING_FEE_ANALYTICS_ITEM } from "../../constant/payment.ts";
+import { planAnalyticsItems } from "../../constant/payment.ts";
+import type { ListingPlan } from "../../types/Payment.ts";
 
 const MP_HOST = "https://www.google-analytics.com";
 
@@ -59,12 +60,14 @@ export const buildPurchasePayload = ({
   paymentId,
   amount,
   paymentType,
+  plan,
 }: {
   clientId: string;
   sessionId?: string;
   paymentId: string;
   amount: number;
   paymentType: string;
+  plan?: ListingPlan; // * absent = listing (payments before plans existed)
 }) => ({
   client_id: clientId,
   events: [
@@ -78,7 +81,8 @@ export const buildPurchasePayload = ({
         ...(sessionId && { session_id: sessionId }),
         // * GA4 needs a positive engagement time to count the hit in a session
         engagement_time_msec: 1,
-        items: [{ ...LISTING_FEE_ANALYTICS_ITEM, price: amount }],
+        // * the items' prices add up to the amount the plan charged
+        items: planAnalyticsItems(plan),
       },
     },
   ],

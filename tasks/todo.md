@@ -59,14 +59,14 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `POST /api/payments/listing-fee` `{ storeId, plan? }`: default `listing`, unknown plan → 400 `invalid_field`
-- [ ] `/pay/[paymentId]`: superseded → 「這筆付款已改用其他方案，請回到我的刊登重新付款」; bundle → `TotalAmount` 3500, `ItemName` from `listingItemName`, `TradeDesc` 「Bezold 刊登費＋熱門加速包」, summary line names the plan
-- [ ] `AutoSubmitForm` `begin_checkout` and `buildPurchasePayload` use `planAnalyticsItems(payment.plan)`; `value` = payment amount
+- [x] `POST /api/payments/listing-fee` `{ storeId, plan? }`: default `listing`, unknown plan → 400 `invalid_field`
+- [x] `/pay/[paymentId]`: superseded → 「這筆付款已改用其他方案，請回到我的刊登重新付款」; bundle → `TotalAmount` 3500, `ItemName` from `listingItemName`, `TradeDesc` 「Bezold 刊登費＋熱門加速包」, summary line names the plan
+- [x] `AutoSubmitForm` `begin_checkout` and `buildPurchasePayload` use `planAnalyticsItems(payment.plan)`; `value` = payment amount
 
 **Verification:**
 
-- [ ] `npm run test:unit` (`measurementProtocol.test.ts` gets a bundle case)
-- [ ] Manual: a dev listing, `curl` the route with `plan: "bundle"`, open `/pay/{id}` → ECPay stage page shows two items, NT$3,500
+- [x] `npm run test:unit` (`measurementProtocol.test.ts` gets a bundle case)
+- [ ] Manual: a dev listing, `curl` the route with `plan: "bundle"`, open `/pay/{id}` → ECPay stage page shows two items, NT$3,500 (moved to Checkpoint A)
 
 **Dependencies:** T2
 

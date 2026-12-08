@@ -13,10 +13,15 @@ import { getRawStoreById } from "@/firebase/serverUtils/store";
 import { getEcpayConfig } from "@/lib/ecpay/config";
 import {
   buildCheckoutParams,
+  listingItemName,
+  listingTradeDesc,
   newMerchantTradeNo,
-  sanitizeItemText,
 } from "@/lib/ecpay/aio";
-import { LISTING_FEE_ITEM_NAME, PAYMENT_STATUS } from "@/constant/payment";
+import {
+  ACCELERATION_BUNDLE_ITEM_NAME,
+  LISTING_PLAN,
+  PAYMENT_STATUS,
+} from "@/constant/payment";
 import { listingFeeBlocker } from "@/utils/payment";
 import AutoSubmitForm from "./AutoSubmitForm";
 import OpenInBrowser from "./OpenInBrowser";
@@ -58,6 +63,16 @@ export default async function PayPage({
         <MyListingsLink />
       </Message>
     );
+  } else if (payment.status === PAYMENT_STATUS.SUPERSEDED) {
+    content = (
+      <Message mark="info" title="這筆付款已改用其他方案">
+        <p className={styles.lead}>
+          你已經為「{store.storeName}
+          」選了另一個上架方案，這個付款連結不再使用。請回到我的刊登重新付款。
+        </p>
+        <MyListingsLink />
+      </Message>
+    );
   } else if (blocker) {
     content = (
       <Message mark="info" title="這筆刊登目前不需要付款">
@@ -81,15 +96,12 @@ export default async function PayPage({
   } else {
     const merchantTradeNo = newMerchantTradeNo();
     await addMerchantTradeNo(payment.id, merchantTradeNo);
-    const storeName = sanitizeItemText(store.storeName);
     const fields = buildCheckoutParams(
       {
         merchantTradeNo,
         amount: payment.amount,
-        itemName: storeName
-          ? `${LISTING_FEE_ITEM_NAME}－${storeName}`
-          : LISTING_FEE_ITEM_NAME,
-        tradeDesc: LISTING_FEE_ITEM_NAME,
+        itemName: listingItemName(store.storeName, payment.plan),
+        tradeDesc: listingTradeDesc(payment.plan),
         paymentId: payment.id,
         storeId: store.id,
       },
@@ -100,13 +112,17 @@ export default async function PayPage({
         <div className={styles.summary}>
           刊登店家：{store.storeName}
           <br />
-          刊登費：NT${payment.amount.toLocaleString()}（一次付費）
+          {payment.plan === LISTING_PLAN.BUNDLE
+            ? `刊登費＋${ACCELERATION_BUNDLE_ITEM_NAME}`
+            : "刊登費"}
+          ：NT${payment.amount.toLocaleString()}（一次付費）
         </div>
         <AutoSubmitForm
           action={config.checkoutUrl}
           fields={fields}
           paymentId={payment.id}
           merchantTradeNo={merchantTradeNo}
+          plan={payment.plan}
         />
         <p className={styles.fine}>
           付款由綠界科技 ECPay 處理，可用信用卡、ATM、超商代碼等方式付款。

@@ -36,6 +36,7 @@ export const sendListingFeePurchaseEvent = async (paymentId: string) => {
       paymentId,
       amount: payment.amount,
       paymentType: payment.paymentType ?? "",
+      plan: payment.plan,
     });
 
     const dev = isDevEnvironment();
