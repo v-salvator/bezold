@@ -37,19 +37,19 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] Types: `PaymentDoc.plan?`, `PAYMENT_STATUS.SUPERSEDED`, `ListingFee.plan?`, `Store/StoreDoc.acceleration?`
-- [ ] `getOrCreateListingFeePayment(store, uid, plan)`: same-plan open payment reused; other-plan open payments set to `superseded` and a new one created with `planAmount(plan)`, in one transaction
-- [ ] `applyEcpayResult` paid branch: settled by another payment → `duplicatePaid` + outcome `duplicate_paid`, store untouched; otherwise `listingFee.plan` and, for a bundle, `acceleration` written in the same transaction; `superseded` payments still apply; `duplicate_paid` sends no email and no GA4 purchase
-- [ ] Rules test: an owner cannot create or update a store with `acceleration` (`firestore.rules` unchanged unless the test fails)
+- [x] Types: `PaymentDoc.plan?`, `PAYMENT_STATUS.SUPERSEDED`, `ListingFee.plan?`, `Store/StoreDoc.acceleration?`
+- [x] `getOrCreateListingFeePayment(store, uid, plan)`: same-plan open payment reused; other-plan open payments set to `superseded` and a new one created with `planAmount(plan)`, in one transaction
+- [x] `applyEcpayResult` paid branch: settled by another payment → `duplicatePaid` + outcome `duplicate_paid`, store untouched; otherwise `listingFee.plan` and, for a bundle, `acceleration` written in the same transaction; `superseded` payments still apply; `duplicate_paid` sends no email and no GA4 purchase
+- [x] Rules test: an owner cannot create or update a store with `acceleration` (`firestore.rules` unchanged unless the test fails)
 
 **Verification:**
 
-- [ ] `npm run test:rules`
-- [ ] Build passes (callers of `getOrCreateListingFeePayment` default to `listing`)
+- [x] `npm run test:rules`
+- [x] Build passes (callers of `getOrCreateListingFeePayment` default to `listing`)
 
 **Dependencies:** T1
 
-**Files:** `types/Payment.ts`, `types/Store.ts`, `constant/payment.ts`, `firebase/serverUtils/payment.ts`, `tests/rules/stores.test.ts`
+**Files:** `types/Payment.ts`, `types/Store.ts`, `constant/payment.ts`, `firebase/serverUtils/payment.ts`, `tests/rules/stores.test.ts`, `app/api/admin/payments/sync/route.ts` (added: sync also checks superseded payments), `utils/payment.ts`, `tests/unit/payment.test.ts`
 
 **Scope:** M
 

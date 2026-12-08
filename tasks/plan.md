@@ -43,7 +43,7 @@ Full tasks with acceptance criteria are in [`tasks/todo.md`](todo.md).
 ### Phase 1: `bundle-checkout`
 
 - [x] T1: Plan constants and pure helpers
-- [ ] T2: Data model and payment transitions
+- [x] T2: Data model and payment transitions
 - [ ] T3: Checkout API, /pay and GA4 items take a plan
 - [ ] T4: Pay button and QR dialog take a plan
 - [ ] T5: Paid email for the bundle

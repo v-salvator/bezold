@@ -103,6 +103,8 @@ export const PAYMENT_STATUS = {
   AWAITING_PAYMENT: "awaiting_payment",
   PAID: "paid",
   FAILED: "failed",
+  // * the seller switched plans before paying; still honoured if paid later
+  SUPERSEDED: "superseded",
 } as const;
 
 export const PAYMENT_PURPOSE = {

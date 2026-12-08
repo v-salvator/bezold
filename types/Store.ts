@@ -4,7 +4,11 @@ import { StoreTag } from "@/types/StoreTags";
 import { StoreStatus } from "@/types/StoreStatus";
 import type { DigitalAssetType, ListingType } from "@/types/DigitalAsset";
 import type { SoldVia } from "@/types/SoldFeedback";
-import type { ListingFee, ListingFeeReminder } from "@/types/Payment";
+import type {
+  ListingFee,
+  ListingFeeReminder,
+  StoreAcceleration,
+} from "@/types/Payment";
 
 export type EquipmentStatus = "all" | "none" | "partial";
 
@@ -45,6 +49,7 @@ export interface Store {
   // * ── 刊登費 (admin/server-written; stripped from public payloads) ──
   listingFee?: ListingFee;
   listingFeeReminder?: ListingFeeReminder;
+  acceleration?: StoreAcceleration; // * admin-only — 熱門加速包 bought with the listing
 }
 
 // * types in firestore doc
@@ -81,4 +86,5 @@ export interface StoreDoc {
   soldVia?: SoldVia;
   listingFee?: ListingFee<Timestamp>;
   listingFeeReminder?: ListingFeeReminder<Timestamp>;
+  acceleration?: StoreAcceleration<Timestamp>;
 }

@@ -31,8 +31,18 @@ export interface ListingFee<TimeType = Date> {
   paymentId?: string;
   paidAt?: TimeType;
   paymentType?: string; // * ECPay PaymentType of the paid order
+  plan?: ListingPlan; // * absent = listing (paid before plans existed)
   paymentInfo?: ListingFeePaymentInfo;
   waivedBy?: string; // * admin uid
+}
+
+// * on the store when 熱門加速包 was bought with the listing, written only by
+// * the Admin SDK. The 30 days are derived (accelerationWindow), not stored.
+export interface StoreAcceleration<TimeType = Date> {
+  plan: "hot";
+  source: "bundle";
+  paymentId: string;
+  paidAt: TimeType;
 }
 
 export interface ListingFeeReminder<TimeType = Date> {
@@ -46,6 +56,7 @@ export interface ListingFeeReminder<TimeType = Date> {
 // * visit to /pay/{paymentId} adds a MerchantTradeNo (ECPay refuses reuse).
 export interface PaymentDoc {
   purpose: PaymentPurpose;
+  plan?: ListingPlan; // * absent = listing; picks the amount once, never changed
   storeId: string;
   uid: string;
   amount: number;

@@ -2,18 +2,21 @@ import { FieldPath, FieldValue } from "firebase-admin/firestore";
 import { db } from "@/firebase/server";
 import { COLLECTIONS } from "@/firebase/constants";
 import {
-  LISTING_FEE_AMOUNT,
   LISTING_FEE_STATUS,
+  LISTING_PLAN,
   PAYMENT_PURPOSE,
   PAYMENT_STATUS,
+  planAmount,
 } from "@/constant/payment";
 import type {
   ListingFeePaymentInfo,
+  ListingPlan,
   Payment,
   PaymentDoc,
   Store,
   StoreDoc,
 } from "@/types";
+import { checkoutPlanAction, paidResultAction } from "@/utils/payment";
 import type { CheckoutClient } from "@/lib/analytics/measurementProtocol";
 
 import { mapStoreDoc } from "./store";
@@ -48,35 +51,57 @@ export const findPaymentByMerchantTradeNo = async (merchantTradeNo: string) => {
   return snapshot.empty ? null : mapPayment(snapshot.docs[0]);
 };
 
-// * the listing's latest payment, most recent first (admin sync, reminders)
-export const findLatestPaymentForStore = async (storeId: string) => {
+// * the listing's payments, most recent first (admin sync, reminders)
+export const findPaymentsForStore = async (storeId: string) => {
   const snapshot = await payments().where("storeId", "==", storeId).get();
-  const latest = snapshot.docs.sort(
-    (left, right) =>
-      (right.get("createTime")?.toMillis?.() ?? 0) -
-      (left.get("createTime")?.toMillis?.() ?? 0),
-  )[0];
-  return latest ? mapPayment(latest) : null;
+  return snapshot.docs
+    .sort(
+      (left, right) =>
+        (right.get("createTime")?.toMillis?.() ?? 0) -
+        (left.get("createTime")?.toMillis?.() ?? 0),
+    )
+    .map(mapPayment);
 };
 
-// * the listing's open checkout, or a new one. The doc id (Firestore's
+export const findLatestPaymentForStore = async (storeId: string) =>
+  (await findPaymentsForStore(storeId))[0] ?? null;
+
+// * the listing's open checkout for `plan`, or a new one. Open checkouts for
+// * the other plan are superseded, never re-priced. The doc id (Firestore's
 // * 20-character random id) is what /pay/{paymentId} and QR codes carry.
-export const getOrCreateListingFeePayment = async (store: Store, uid: string) =>
+export const getOrCreateListingFeePayment = async (
+  store: Store,
+  uid: string,
+  plan: ListingPlan = LISTING_PLAN.LISTING,
+) =>
   db.runTransaction(async (transaction) => {
     const open = await transaction.get(
       payments()
         .where("storeId", "==", store.id)
-        .where("status", "in", OPEN_STATUSES)
-        .limit(1),
+        .where("status", "in", OPEN_STATUSES),
     );
-    if (!open.empty) return open.docs[0].id;
+    const { reuseId, supersedeIds } = checkoutPlanAction(
+      open.docs.map((doc) => ({
+        id: doc.id,
+        plan: (doc.data() as PaymentDoc).plan,
+      })),
+      plan,
+    );
+    if (reuseId) return reuseId;
 
+    for (const id of supersedeIds) {
+      transaction.update(payments().doc(id), {
+        status: PAYMENT_STATUS.SUPERSEDED,
+        updateTime: FieldValue.serverTimestamp(),
+      });
+    }
     const reference = payments().doc();
     const payment: Omit<PaymentDoc, "createTime" | "updateTime"> = {
       purpose: PAYMENT_PURPOSE.LISTING_FEE,
+      plan,
       storeId: store.id,
       uid,
-      amount: LISTING_FEE_AMOUNT,
+      amount: planAmount(plan),
       status: PAYMENT_STATUS.PENDING,
       merchantTradeNos: [],
     };
@@ -134,7 +159,7 @@ const RTN_CVS_CODE_ISSUED = "10100073";
 export type EcpayResultOutcome =
   | "paid" // * this result made the listing paid
   | "already_paid"
-  | "duplicate_paid" // * a second order paid for a paid payment: refund by hand
+  | "duplicate_paid" // * paid twice, or for a listing already settled: refund by hand
   | "awaiting_payment"
   | "rejected" // * wrong merchant, amount or store: recorded, never applied
   | "recorded" // * any other RtnCode, e.g. a failed card
@@ -215,16 +240,30 @@ export const applyEcpayResult = async ({
         });
         return "rejected";
       }
-      if (payment.status === PAYMENT_STATUS.PAID) {
-        if (payment.paidMerchantTradeNo === merchantTradeNo) {
-          return "already_paid";
-        }
+      const action = paidResultAction({
+        paymentId: found.id,
+        paymentStatus: payment.status,
+        paidMerchantTradeNo: payment.paidMerchantTradeNo,
+        merchantTradeNo,
+        fee: store.listingFee,
+      });
+      if (action === "already_paid") return "already_paid";
+      if (action === "duplicate_paid") {
+        // * money taken twice (a second order, or another payment already
+        // * settled the listing): record it for a manual refund, change
+        // * nothing on the listing
         transaction.update(paymentReference, {
+          ...(payment.status !== PAYMENT_STATUS.PAID && {
+            ...record,
+            status: PAYMENT_STATUS.PAID,
+            paidMerchantTradeNo: merchantTradeNo,
+          }),
           duplicatePaid: FieldValue.arrayUnion(merchantTradeNo),
           updateTime: FieldValue.serverTimestamp(),
         });
         return "duplicate_paid";
       }
+      const plan = payment.plan ?? LISTING_PLAN.LISTING;
       transaction.update(paymentReference, {
         ...record,
         status: PAYMENT_STATUS.PAID,
@@ -237,7 +276,16 @@ export const applyEcpayResult = async ({
           paymentId: found.id,
           paidAt: FieldValue.serverTimestamp(),
           paymentType: params.PaymentType ?? "",
+          plan,
         },
+        ...(plan === LISTING_PLAN.BUNDLE && {
+          acceleration: {
+            plan: "hot",
+            source: "bundle",
+            paymentId: found.id,
+            paidAt: FieldValue.serverTimestamp(),
+          },
+        }),
       });
       return "paid";
     }
@@ -247,7 +295,15 @@ export const applyEcpayResult = async ({
     const feeSettled =
       store.listingFee?.status === LISTING_FEE_STATUS.PAID ||
       store.listingFee?.status === LISTING_FEE_STATUS.WAIVED;
-    if (codeIssued && payment.status !== PAYMENT_STATUS.PAID && !feeSettled) {
+    // * a superseded checkout's code is still payable, but the listing
+    // * follows the seller's current checkout
+    const superseded = payment.status === PAYMENT_STATUS.SUPERSEDED;
+    if (
+      codeIssued &&
+      payment.status !== PAYMENT_STATUS.PAID &&
+      !superseded &&
+      !feeSettled
+    ) {
       const paymentInfo = paymentInfoFrom(params);
       transaction.update(paymentReference, {
         ...record,

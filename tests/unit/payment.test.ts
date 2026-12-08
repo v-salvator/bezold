@@ -19,7 +19,9 @@ import {
   ACCELERATION_STATE,
   LISTING_FEE_STATE,
   accelerationWindow,
+  checkoutPlanAction,
   isDueForAutoReminder,
+  paidResultAction,
   isListingFeeReminderEligible,
   isListingFeeSettled,
   listingFeeBlocker,
@@ -292,6 +294,26 @@ describe("listingFeeDates", () => {
     assert.deepEqual(result, { listingFee: { status: "paid", paidAt } });
     assert.deepEqual(listingFeeDates({}), {});
   });
+
+  it("converts the bundle's acceleration record too", () => {
+    const paidAt = new Date("2026-12-02T00:00:00Z");
+    const result = listingFeeDates({
+      acceleration: {
+        plan: "hot",
+        source: "bundle",
+        paymentId: "p1",
+        paidAt: { toDate: () => paidAt },
+      },
+    });
+    assert.deepEqual(result, {
+      acceleration: {
+        plan: "hot",
+        source: "bundle",
+        paymentId: "p1",
+        paidAt,
+      },
+    });
+  });
 });
 
 describe("listing fee reminders", () => {
@@ -455,5 +477,95 @@ describe("accelerationWindow", () => {
     );
     assert.equal(window.startsAt?.getTime(), paidAt.getTime());
     assert.equal(window.daysLeft, 29);
+  });
+});
+
+describe("checkoutPlanAction", () => {
+  it("creates a payment when none is open", () => {
+    assert.deepEqual(checkoutPlanAction([], "listing"), {
+      reuseId: null,
+      supersedeIds: [],
+    });
+  });
+
+  it("reuses an open payment for the same plan", () => {
+    assert.deepEqual(
+      checkoutPlanAction([{ id: "a", plan: "bundle" }], "bundle"),
+      { reuseId: "a", supersedeIds: [] },
+    );
+    // * payments from before plans existed are listing-plan payments
+    assert.deepEqual(checkoutPlanAction([{ id: "old" }], "listing"), {
+      reuseId: "old",
+      supersedeIds: [],
+    });
+  });
+
+  it("supersedes open payments for the other plan", () => {
+    assert.deepEqual(
+      checkoutPlanAction(
+        [{ id: "old" }, { id: "b", plan: "listing" }],
+        "bundle",
+      ),
+      { reuseId: null, supersedeIds: ["old", "b"] },
+    );
+  });
+});
+
+describe("paidResultAction", () => {
+  const base = {
+    paymentId: "p2",
+    paymentStatus: "pending" as const,
+    merchantTradeNo: "BZ2",
+  };
+
+  it("pays an unpaid listing", () => {
+    assert.equal(paidResultAction(base), "paid");
+    assert.equal(
+      paidResultAction({
+        ...base,
+        fee: { status: "awaiting_payment", paymentId: "p1" },
+      }),
+      "paid",
+    );
+  });
+
+  it("honours a superseded order while the listing is unpaid", () => {
+    assert.equal(
+      paidResultAction({ ...base, paymentStatus: "superseded" }),
+      "paid",
+    );
+  });
+
+  it("is idempotent for the same paid order", () => {
+    assert.equal(
+      paidResultAction({
+        ...base,
+        paymentStatus: "paid",
+        paidMerchantTradeNo: "BZ2",
+      }),
+      "already_paid",
+    );
+  });
+
+  it("flags a second order on a paid payment", () => {
+    assert.equal(
+      paidResultAction({
+        ...base,
+        paymentStatus: "paid",
+        paidMerchantTradeNo: "BZ1",
+      }),
+      "duplicate_paid",
+    );
+  });
+
+  it("never lets another payment overwrite a settled listing", () => {
+    assert.equal(
+      paidResultAction({ ...base, fee: { status: "paid", paymentId: "p1" } }),
+      "duplicate_paid",
+    );
+    assert.equal(
+      paidResultAction({ ...base, fee: { status: "waived" } }),
+      "duplicate_paid",
+    );
   });
 });

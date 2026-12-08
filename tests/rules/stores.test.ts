@@ -171,6 +171,10 @@ for (const collectionName of STORE_COLLECTIONS) {
       // * 刊登費 is written only by the Admin SDK (ECPay callbacks) or admins
       ["a paid listing fee", { listingFee: { status: "paid" } }],
       [
+        "a 熱門加速包 record",
+        { acceleration: { plan: "hot", source: "bundle", paymentId: "pay1" } },
+      ],
+      [
         "a backdated createTime",
         { createTime: Timestamp.fromDate(new Date("2020-01-01")) },
       ],
@@ -357,6 +361,8 @@ for (const collectionName of STORE_COLLECTIONS) {
       // * 刊登費 fields — written only by ECPay callbacks / admins
       ["listingFee", { status: "paid", paymentId: "pay1" }],
       ["listingFeeReminder", { sentCount: 0 }],
+      // * 熱門加速包 bought with the listing — written only by ECPay callbacks
+      ["acceleration", { plan: "hot", source: "bundle", paymentId: "pay1" }],
     ];
     for (const [field, value] of protectedFields) {
       it(`cannot change ${field}`, async () => {
@@ -391,6 +397,25 @@ for (const collectionName of STORE_COLLECTIONS) {
         );
       });
     }
+
+    it("can edit a listing bought with 熱門加速包", async () => {
+      await seed(
+        env,
+        storePath,
+        storeDoc({
+          status: "approved",
+          listingFee: { status: "paid", paymentId: "pay1", plan: "bundle" },
+          acceleration: { plan: "hot", source: "bundle", paymentId: "pay1" },
+        }),
+      );
+      const { seller } = actors(env);
+      await assertSucceeds(
+        updateDoc(doc(seller.firestore(), storePath), {
+          ...editFormPayload(),
+          status: "pending",
+        }),
+      );
+    });
 
     it("cannot clear or downgrade the listing fee", async () => {
       await seed(

@@ -4,10 +4,12 @@ import {
   ACCELERATION_BUNDLE_DAYS,
   LISTING_FEE_START,
   LISTING_FEE_STATUS,
+  LISTING_PLAN,
+  PAYMENT_STATUS,
   PAYMENT_TYPE_LABELS,
 } from "../constant/payment.ts";
 import { STORE_STATUS } from "../types/StoreStatus.ts";
-import type { Store } from "@/types";
+import type { ListingPlan, PaymentStatus, Store } from "@/types";
 
 // * what a listing's 刊登費 looks like to sellers and admins
 export const LISTING_FEE_STATE = {
@@ -91,6 +93,7 @@ const hasToDate = (value: unknown): value is TimestampLike =>
 export const listingFeeDates = (data: {
   listingFee?: Record<string, unknown>;
   listingFeeReminder?: Record<string, unknown>;
+  acceleration?: Record<string, unknown>;
 }) => {
   const convert = (fields: Record<string, unknown>) =>
     Object.fromEntries(
@@ -104,7 +107,8 @@ export const listingFeeDates = (data: {
     ...(data.listingFeeReminder && {
       listingFeeReminder: convert(data.listingFeeReminder),
     }),
-  } as Pick<Store, "listingFee" | "listingFeeReminder">;
+    ...(data.acceleration && { acceleration: convert(data.acceleration) }),
+  } as Pick<Store, "listingFee" | "listingFeeReminder" | "acceleration">;
 };
 
 const REMINDER_STATUSES: string[] = [
@@ -184,4 +188,45 @@ export const accelerationWindow = (
     startsAt,
     endsAt,
   };
+};
+
+// * which open checkout to reuse when a seller starts paying with `plan`.
+// * An open payment for the other plan is superseded, never edited: an
+// * ECPay page may still be open at its amount.
+export const checkoutPlanAction = (
+  openPayments: { id: string; plan?: ListingPlan }[],
+  plan: ListingPlan,
+): { reuseId: string | null; supersedeIds: string[] } => {
+  const samePlan = openPayments.find(
+    (payment) => (payment.plan ?? LISTING_PLAN.LISTING) === plan,
+  );
+  if (samePlan) return { reuseId: samePlan.id, supersedeIds: [] };
+  return { reuseId: null, supersedeIds: openPayments.map(({ id }) => id) };
+};
+
+// * what a paid ECPay result does. A listing settled by another payment (or
+// * waived) is never overwritten: the money goes on the refund list.
+export const paidResultAction = ({
+  paymentId,
+  paymentStatus,
+  paidMerchantTradeNo,
+  merchantTradeNo,
+  fee,
+}: {
+  paymentId: string;
+  paymentStatus: PaymentStatus;
+  paidMerchantTradeNo?: string;
+  merchantTradeNo: string;
+  fee?: { status: string; paymentId?: string };
+}): "paid" | "already_paid" | "duplicate_paid" => {
+  if (paymentStatus === PAYMENT_STATUS.PAID) {
+    return paidMerchantTradeNo === merchantTradeNo
+      ? "already_paid"
+      : "duplicate_paid";
+  }
+  const settledElsewhere =
+    (fee?.status === LISTING_FEE_STATUS.PAID ||
+      fee?.status === LISTING_FEE_STATUS.WAIVED) &&
+    fee.paymentId !== paymentId;
+  return settledElsewhere ? "duplicate_paid" : "paid";
 };
