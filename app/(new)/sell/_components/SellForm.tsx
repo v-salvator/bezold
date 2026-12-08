@@ -203,6 +203,15 @@ export default function SellForm({
     );
   }
 
+  // * from LISTING_FEE_START: the pay step with both plans (and, for a
+  // * digital asset, the screenshot gate). Earlier listings never pay, so
+  // * they keep the upload screens below.
+  if (createdStoreId && listingFeeApplies()) {
+    return (
+      <PayStep storeId={createdStoreId} store={store} insights={insights} />
+    );
+  }
+
   if (createdStoreId && isDigital) {
     // * photos are optional, the revenue screenshots are not — there is no
     // * 略過 here, and 完成刊登 waits for the first screenshot
@@ -235,14 +244,6 @@ export default function SellForm({
           </div>
         </div>
       </Card>
-    );
-  }
-
-  // * from LISTING_FEE_START: the pay step with both plans. Earlier listings
-  // * never pay, so they keep the photo screen below.
-  if (createdStoreId && listingFeeApplies()) {
-    return (
-      <PayStep storeId={createdStoreId} store={store} insights={insights} />
     );
   }
 

@@ -33,12 +33,15 @@ export default function VerificationImageUpload({
   storeId,
   initialImages,
   onImagesChanged,
+  showHeading = true,
 }: {
   storeId: string;
   /** Existing Storage paths to pre-load as already-uploaded thumbnails. */
   initialImages?: string[];
   /** Called with the new count after any successful upload or delete. */
   onImagesChanged?: (count: number) => void | Promise<void>;
+  /** false when the page already titles this step (the /sell pay step). */
+  showHeading?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [screenshots, setScreenshots] = useState<UploadedScreenshot[]>([]);
@@ -138,12 +141,14 @@ export default function VerificationImageUpload({
 
   return (
     <section className={styles.wrapper}>
-      <h2 className={styles.heading}>
-        {VERIFICATION_IMAGE_TITLE}
-        <span className={styles.count}>
-          {screenshots.length} / {VERIFICATION_IMAGE_MAX_COUNT}
-        </span>
-      </h2>
+      {showHeading && (
+        <h2 className={styles.heading}>
+          {VERIFICATION_IMAGE_TITLE}
+          <span className={styles.count}>
+            {screenshots.length} / {VERIFICATION_IMAGE_MAX_COUNT}
+          </span>
+        </h2>
+      )}
 
       <ul className={styles.guide}>
         {VERIFICATION_IMAGE_GUIDE.map((line) => (

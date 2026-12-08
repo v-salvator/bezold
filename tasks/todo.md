@@ -254,14 +254,14 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] ① 上傳營收與數據截圖 (`VerificationImageUpload`, 必填), three privacy boxes, ② plans, optional photos 「不會公開」
-- [ ] Pay and 稍後再付款 disabled with 「↑ 先上傳至少 1 張營收與數據截圖」 until one screenshot exists
-- [ ] Preview: type tags, 匿名刊登, years, revenue, price range, never a photo; stats 累計刊登案件 / 買家俱樂部會員 / 賣家回報已頂讓, 「；解鎖費由買家付。」 on its own wrap unit
-- [ ] `SellForm` digital post-submit branch renders PayStep
+- [x] ① 上傳營收與數據截圖 (`VerificationImageUpload`, 必填), three privacy boxes, ② plans, optional photos 「不會公開」
+- [x] Pay and 稍後再付款 disabled with 「↑ 先上傳至少 1 張營收與數據截圖」 until one screenshot exists
+- [x] Preview: type tags, 匿名刊登, years, revenue, price range, never a photo; stats 累計刊登案件 / 買家俱樂部會員 / 賣家回報已頂讓, 「；解鎖費由買家付。」 on its own wrap unit
+- [x] `SellForm` digital post-submit branch renders PayStep
 
 **Verification:**
 
-- [ ] Manual: desktop and 375 px against `sell-pay-step-digital-prototype.html`; gate works before and after upload
+- [x] Manual: desktop and 375 px against `sell-pay-step-digital-prototype.html`; gate works before and after upload
 
 **Dependencies:** T11
 
