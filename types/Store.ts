@@ -88,3 +88,16 @@ export interface StoreDoc {
   listingFeeReminder?: ListingFeeReminder<Timestamp>;
   acceleration?: StoreAcceleration<Timestamp>;
 }
+
+// * GET /api/stores/[storeId]/listing-insights — the /sell pay step's numbers
+export interface MatchedBuyerSummary {
+  count: number;
+  // * exactly 3 rows from 3 matches, else none; labels only, never who
+  samples: { cityLabel: string; budgetLabel: string }[];
+}
+
+export interface ListingInsights {
+  // * null when it could not be read: the screen hides the stats band
+  site: { listings: number; buyerClubMembers: number; sold: number } | null;
+  matchedBuyers: MatchedBuyerSummary;
+}

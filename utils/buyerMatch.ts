@@ -3,7 +3,7 @@
 import { amountItems } from "../constant/amount.ts";
 import { BUYER_CLUB_DIGITAL_CATEGORY } from "../constant/buyerClub.ts";
 import type { BuyerProfile } from "@/types/User";
-import type { Store } from "@/types";
+import type { MatchedBuyerSummary, Store } from "@/types";
 
 const TEN_THOUSAND = 10000;
 // * fewer matches than this show a count only: one or two rows look thin
@@ -13,13 +13,6 @@ type MatchableStore = Pick<
   Store,
   "category" | "city" | "price" | "priceNegotiable" | "listingType"
 >;
-
-export interface MatchedBuyerSummary {
-  count: number;
-  // * exactly MATCHED_BUYER_SAMPLE_SIZE rows from that many matches, else none;
-  // * labels only, never who the buyer is
-  samples: { cityLabel: string; budgetLabel: string }[];
-}
 
 const isNegotiable = (store: MatchableStore) =>
   store.price === 0 && Boolean(store.priceNegotiable);

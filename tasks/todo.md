@@ -171,13 +171,14 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `GET /api/stores/[storeId]/listing-insights`: `verifyUserToken`; non-owner 403; returns `site` (listings by type rule, buyer-club count, sold) and `matchedBuyers`; `site: null` on Firestore failure; cached 10 minutes per store
-- [ ] No buyer uid, name, email or contact anywhere in the response
-- [ ] `hooks/useListingInsights.ts` fetches with the user's token
+- [x] `GET /api/stores/[storeId]/listing-insights`: `verifyUserToken`; non-owner 403; returns `site` (listings by type rule, buyer-club count, sold) and `matchedBuyers`; `site: null` on Firestore failure; cached 10 minutes per store
+- [x] No buyer uid, name, email or contact anywhere in the response
+- [x] `hooks/useListingInsights.ts` fetches with the user's token
 
 **Verification:**
 
-- [ ] Manual on dev: owner gets numbers matching a Firestore count; another account gets 403; signed out gets 401
+- [x] Manual on dev: signed out gets 401
+- [ ] Owner gets numbers matching a Firestore count; another account gets 403 — needs signed-in accounts (owner, at Checkpoint B)
 
 **Dependencies:** T7
 
