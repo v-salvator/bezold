@@ -303,11 +303,11 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `EditListingForm` fields carry the anchor ids from T13; on load with a hash, the field scrolls into view and is focused
+- [x] `EditListingForm` fields carry the anchor ids from T13; on load with a hash, the field scrolls into view and is focused
 
 **Verification:**
 
-- [ ] Manual: `/my-listings/edit/{id}#description` and `#images` land on those fields
+- [ ] Manual: `/my-listings/edit/{id}#description` and `#images` land on those fields — needs the owner signed in
 
 **Dependencies:** T13
 
