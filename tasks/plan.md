@@ -73,8 +73,8 @@ Full tasks with acceptance criteria are in [`tasks/todo.md`](todo.md).
 
 - [x] T13: Completeness helper
 - [x] T14: Edit form field anchors
-- [ ] T15: ListingCard head, steps, badge and footer
-- [ ] T16: ListingCard panels — checklist, pay, live
+- [x] T15: ListingCard head, steps, badge and footer
+- [x] T16: ListingCard panels — checklist, pay, live
 
 ### Checkpoint C: /my-listings
 

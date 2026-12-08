@@ -321,14 +321,14 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] Badge per the spec's table (待付款 / 審核中 / 刊登中; rejected and sold unchanged); `awaiting_payment` reads 待付款
-- [ ] Steps 送出刊登 → 付款 → 審核 → 上架 before live; 上架 N 天 once live
-- [ ] Footer: 編輯刊登 + 「N 天前送出」 before live; 編輯 · 分享到 LINE · 複製連結 · 查看刊登 + 「已經頂出去了？告訴我們」 (existing mark-sold flow and `SoldFeedbackDialog`) when live
-- [ ] `ListingFeeStatus.*` deleted; nothing imports it
+- [x] Badge per the spec's table (待付款 / 審核中 / 刊登中; rejected and sold unchanged); `awaiting_payment` reads 待付款
+- [x] Steps 送出刊登 → 付款 → 審核 → 上架 before live; 上架 N 天 once live
+- [x] Footer: 編輯刊登 + 「N 天前送出」 before live; 編輯 · 分享到 LINE · 複製連結 · 查看刊登 + 「已經頂出去了？告訴我們」 (existing mark-sold flow and `SoldFeedbackDialog`) when live
+- [x] `ListingFeeStatus.*` deleted; nothing imports it
 
 **Verification:**
 
-- [ ] Manual on dev: one listing per state; mark-sold still opens the feedback dialog
+- [x] Manual on dev: one listing per state; mark-sold still opens the feedback dialog
 
 **Dependencies:** T2
 
@@ -342,14 +342,14 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] Checklist panel whenever an item is missing (not sold): 刊登完整度 %, meter, items with 補上 → links, 「✓ 已完成：…」, the state's note line
-- [ ] Unpaid: 「完成付款，就能上架」, `PlanChoice` compact, pay button with plan, trust line, 「尚未付款的刊登不會公開，買家看不到。」; on mobile this panel comes first
-- [ ] In review: 已收到付款 (or 免付款)
-- [ ] Live: 加速包 box (Google Form) or, with `acceleration`, 「熱門加速包 · 剩 N 天」 / 待上架 / 已結束
+- [x] Checklist panel whenever an item is missing (not sold): 刊登完整度 %, meter, items with 補上 → links, 「✓ 已完成：…」, the state's note line
+- [x] Unpaid: 「完成付款，就能上架」, `PlanChoice` compact, pay button with plan, trust line, 「尚未付款的刊登不會公開，買家看不到。」; on mobile this panel comes first
+- [x] In review: 已收到付款 (or 免付款)
+- [x] Live: 加速包 box (Google Form) or, with `acceleration`, 「熱門加速包 · 剩 N 天」 / 待上架 / 已結束
 
 **Verification:**
 
-- [ ] Manual: desktop and 375 px against `my-listings-card-prototype.html`, complete and incomplete, each state
+- [x] Manual: desktop and 375 px against `my-listings-card-prototype.html`, complete and incomplete, each state
 
 **Dependencies:** T4, T9, T13, T14, T15
 
