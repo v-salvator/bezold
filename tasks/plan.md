@@ -78,7 +78,7 @@ Full tasks with acceptance criteria are in [`tasks/todo.md`](todo.md).
 
 ### Checkpoint C: /my-listings
 
-- [ ] Every state in the spec's table renders at desktop and 375 px; bundle pays from the card
+- [ ] Every state renders at desktop and 375 px (checked with fixtures); bundle pays from the card — owner sign-in needed
 
 ### Phase 5: Finish
 

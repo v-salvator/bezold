@@ -359,9 +359,9 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 ### Checkpoint C: /my-listings
 
-- [ ] Every state in the spec's table renders at desktop and 375 px, complete and incomplete
-- [ ] Bundle pays from an unpaid card on stage; the card then shows 審核中 and, after approval, 熱門加速包 · 剩 30 天
-- [ ] Build, lint, unit and rules tests pass
+- [x] Every state in the spec's table renders at desktop and 375 px, complete and incomplete (fixture harness: unpaid, awaiting, review paid / bundle, rejected, live with and without the bundle, sold)
+- [ ] Bundle pays from an unpaid card on stage; the card then shows 審核中 and, after approval, 熱門加速包 · 剩 30 天 — needs the owner signed in
+- [x] Build, lint, unit and rules tests pass (unit 222, rules 291)
 - [ ] User review
 
 ## Phase 5: Finish
