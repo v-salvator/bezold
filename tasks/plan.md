@@ -1,65 +1,101 @@
-# Implementation Plan: 刊登費 conversions in GA4 and Google Ads
+# Implementation Plan: 付款上架 redesign — /sell pay step, /my-listings card, 刊登＋加速包 bundle
 
 Spec: [`SPEC.md`](../SPEC.md) · Tasks: [`tasks/todo.md`](todo.md)
 
 ## Overview
 
-Send a GA4 `purchase` from the server, through the Measurement Protocol, when a 刊登費 payment becomes paid. Send `begin_checkout` from `/pay` just before the hand-off to ECPay. `/pay` also reports the browser's GA `client_id` and `session_id` for each checkout attempt, so the server-side `purchase` is attributed to the seller's visit or ad click. Google Ads imports `purchase` from GA4; that is console work for the owner, not code.
+Four modules from the spec, one PR, built in dependency order: `bundle-checkout` (server first, since the riskiest part is money), `seller-stats`, then the two screens that use them, `sell-pay-step` and `listing-card`. Each task ends in a working site: until the new screens land, the old /sell success screen and /my-listings card keep working with the NT$500 plan.
 
-## Architecture decisions
+The branch was fast-forwarded to `main` at `bf2a499` (GA4 purchase event, #133) before planning, so the plan covers the GA4 `begin_checkout` / `purchase` code too.
 
-- **One pure module, `lib/analytics/measurementProtocol.ts`.** It builds the payload, validates the IDs and picks the checkout client. It has no SDK imports, so `node --test` can load it with relative imports, like `lib/payment/emailTemplates.ts`.
-- **Exactly once uses the `paidEmailSentAt` pattern:** a transaction claims `purchaseEventSentAt`, and a failed send releases the claim. There is no new mechanism.
-- **The IDs are stored per `MerchantTradeNo`** (`checkoutClients` map on the payment). A seller who opened `/pay` on a computer and then on a phone gets credited to the device that actually paid.
-- **`sendBeacon` for the ID report.** It survives the page navigating to ECPay, so `/pay` doesn't wait on a round trip. The only wait is getting the IDs from gtag, capped at 1.5 s.
-- **Dev posts to `/debug/mp/collect`**, chosen by `isDevEnvironment()`. Dev and prod share one measurement ID, so this keeps dev payments out of GA4 reports.
-- **No rules change.** `payments` is already Admin-SDK only, and the new route writes through the Admin SDK.
+## Architecture Decisions
 
-## Dependency graph
+- **Plan lives on the payment, amount never changes.** `PaymentDoc.plan` picks the amount once, on the server. Switching plans supersedes the open payment instead of editing it, so an ECPay page already open at the old amount can never fail the `TradeAmt` check. Rationale: ECPay can still complete an order the seller started minutes earlier.
+- **Cross-payment duplicate check in `applyEcpayResult`.** A paid result for a listing already settled by a different payment goes to `duplicatePaid` and leaves the store alone. Needed for superseded orders; it also fixes today's overwrite gap.
+- **`acceleration` is a fact, the dates are derived.** The store records that 熱門加速包 was bought; start = later of `approvedTime` and `paidAt`, end = start + 30 days, computed by one helper used by admin and seller UIs. No cron, no extra writes at approval.
+- **Pure logic in `utils/` with unit tests** (`planAmount`, bundle item name, buyer matching, completeness, acceleration window), so the screens stay thin and the rules are tested without a browser.
+- **One owner-only endpoint for the pay step's numbers** (`listing-insights`), cached 10 minutes per store. Site stats alone could be server-rendered, but the matched-buyer count needs the new store, so one call serves both.
+- **Shared plan picker.** /sell and the unpaid /my-listings card show the same two plans, so `PlanChoice` goes to `components/refactored/`.
+- **Old components retire last.** `ListingFeeCallout` stays for the pre-submit form; `ListingFeeStatus` is deleted only when the new card replaces it.
+
+## Dependency Graph
 
 ```
-Task 1  measurementProtocol.ts + LISTING_FEE_ANALYTICS_ITEM (pure, tested)
-   ├── Task 2  /pay: begin_checkout + checkout-client route + checkoutClients
-   │      └── Task 3  purchase on paid (notify + admin sync), uses checkoutClients
-   └──────────────┘
-Task 4  docs (analytics-events.md, CLAUDE.md)
+constants + pure helpers (T1)
+   └── data model + payment transitions (T2)
+          ├── checkout API, /pay, GA4 items (T3) ── pay button + QR dialog (T4)
+          ├── paid email (T5)
+          └── admin badge + reject warning (T6)
+buyer matching (T7) ── listing-insights endpoint (T8)
+PlanChoice primitive (T9) ← T4
+   ├── /sell PayStep physical (T10, T11) ← T8
+   │      └── /sell PayStep digital (T12)
+   └── /my-listings card (T15, T16) ← completeness (T13), edit anchors (T14)
+docs + PR (T17)
 ```
 
-## Task list
+T7–T8 do not depend on T1–T6 and could run in parallel; in one session they run in order.
 
-### Phase 1: Foundation
+## Task List
 
-- [x] Task 1: Measurement Protocol helpers and tests
+Full tasks with acceptance criteria are in [`tasks/todo.md`](todo.md).
 
-### Phase 2: Checkout and purchase
+### Phase 1: `bundle-checkout`
 
-- [x] Task 2: `/pay` sends `begin_checkout` and reports the GA IDs per checkout
-- [x] Task 3: Server sends `purchase` once when a payment becomes paid
+- [ ] T1: Plan constants and pure helpers
+- [ ] T2: Data model and payment transitions
+- [ ] T3: Checkout API, /pay and GA4 items take a plan
+- [ ] T4: Pay button and QR dialog take a plan
+- [ ] T5: Paid email for the bundle
+- [ ] T6: Admin 加速包 badge and reject warning
 
-### Checkpoint: end to end on stage
+### Checkpoint A: payments
 
-- [ ] Stage card payment through ngrok → dev log shows `/debug/mp/collect` with no validation messages; replay sends nothing; `begin_checkout` in DebugView
+- [ ] Unit, rules, build, lint pass; NT$500 still pays end to end on stage; a bundle paid from the browser console marks the listing and shows the admin badge
 
-### Phase 3: Docs and PR
+### Phase 2: `seller-stats`
 
-- [x] Task 4: Analytics docs and env var note
-- [ ] Open the PR (no before/after screenshots: nothing visible changes)
+- [ ] T7: Buyer matching helper
+- [ ] T8: `listing-insights` endpoint and hook
 
-### Checkpoint: complete
+### Phase 3: `sell-pay-step`
 
-- [ ] All spec success criteria met that can be checked before deploy; the owner's console setup is listed in the PR
+- [ ] T9: `PlanChoice` primitive
+- [ ] T10: PayStep physical — header, buyers, preview, stats band
+- [ ] T11: PayStep physical — plans, 等待成本, photos, checkout; wire into SellForm
+- [ ] T12: PayStep digital
 
-## Risks and mitigations
+### Checkpoint B: /sell
 
-| Risk                                                                   | Impact | Mitigation                                                                                                       |
-| ---------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------- |
-| Tracking delays or breaks checkout                                     | High   | 1.5 s cap; every analytics step in `try`, then submit; manual check with analytics blocked                       |
-| Slow GA4 call makes ECPay retry (10 s limit)                           | High   | 3 s `AbortSignal.timeout`, never throws; runs after the Firestore transaction like the email                     |
-| `gtag("get")` unavailable or never calls back under Firebase Analytics | Medium | Timeout falls through; `purchase` still sent with a generated `client_id`; verified in the browser during Task 2 |
-| `/mp/collect` answers 2xx even for bad payloads                        | Medium | Dev uses `/debug/mp/collect` and logs `validationMessages`; unit tests pin the payload shape                     |
-| Dev hits pollute prod GA4                                              | Medium | Dev only posts to the validation endpoint                                                                        |
-| Attribution weak for ATM / 超商                                        | Low    | Documented in the spec; revenue still counts                                                                     |
+- [ ] Both plans pay from /sell on stage (desktop QR and 375 px); digital gate works; screens match the prototypes
 
-## Open questions
+### Phase 4: `listing-card`
 
-None blocking. See the spec's Open questions.
+- [ ] T13: Completeness helper
+- [ ] T14: Edit form field anchors
+- [ ] T15: ListingCard head, steps, badge and footer
+- [ ] T16: ListingCard panels — checklist, pay, live
+
+### Checkpoint C: /my-listings
+
+- [ ] Every state in the spec's table renders at desktop and 375 px; bundle pays from the card
+
+### Phase 5: Finish
+
+- [ ] T17: Docs, before/after screenshots, PR
+
+## Risks and Mitigations
+
+| Risk                                                                  | Impact    | Mitigation                                                                                                                    |
+| --------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Bundle `ItemName` rejected by ECPay (`#`, length, WAF words)          | High      | T1 unit tests on the builder; Checkpoint A pays a bundle on stage with a symbol-heavy store name                              |
+| A superseded order is paid after the other plan                       | High      | T2 transition + unit-level cases; Checkpoint A replays it with stage ATM 模擬付款                                             |
+| GA4 purchase double-counts or reports the wrong value for a bundle    | Med       | `planAnalyticsItems` unit test; `duplicate_paid` sends no purchase; dev validation endpoint at Checkpoint A                   |
+| Scanning all buyer-club users gets slow                               | Low today | 10-minute cache; single-field query; revisit past ~5,000 members (spec assumption 3)                                          |
+| `ListingCard` rebuild regresses mark-sold or the sold feedback dialog | Med       | Keep `SoldFeedbackDialog` and the sold flow untouched; Checkpoint C walks through mark-sold                                   |
+| Dev data points at real people                                        | Med       | Emails only to `FOLLOW_UP_TEST_RECIPIENT`; check `.env.development` has `NEXT_PUBLIC_ENV_VERSION=dev` before running anything |
+| /terms or /faq describe only the NT$500 fee                           | Low       | Open question below; T17 changes copy only if the user says so                                                                |
+
+## Open Questions
+
+- Should `/terms` and `/faq` mention the 刊登＋加速包 bundle and its manual refund, or is the /sell screen enough? (Asked before T17; no copy changes without a yes.)
