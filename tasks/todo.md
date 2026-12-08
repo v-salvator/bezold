@@ -194,12 +194,12 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `components/refactored/PlanChoice.tsx` + CSS module: radio cards for 刊登到頂讓為止 NT$500 and 刊登＋熱門加速包 NT$3,500 (~~NT$3,700~~, 最快找到買家, 「🎁 上架時一起加購，現折 NT$200」); bullets from `ACCELERATION_PLANS.hot`; keyboard and screen-reader usable (native radios)
-- [ ] Compact variant for the /my-listings card
+- [x] `components/refactored/PlanChoice.tsx` + CSS module: radio cards for 刊登到頂讓為止 NT$500 and 刊登＋熱門加速包 NT$3,500 (~~NT$3,700~~, 最快找到買家, 「🎁 上架時一起加購，現折 NT$200」); bullets from `ACCELERATION_PLANS.hot`; keyboard and screen-reader usable (native radios)
+- [x] Compact variant for the /my-listings card
 
 **Verification:**
 
-- [ ] Manual: rendered inside the T11 screen (no component runner)
+- [ ] Manual: rendered inside the T11 screen (no component runner) — checked at T11
 
 **Dependencies:** T1
 
