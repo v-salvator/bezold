@@ -102,7 +102,12 @@ export default async function PayPage({
           <br />
           刊登費：NT${payment.amount.toLocaleString()}（一次付費）
         </div>
-        <AutoSubmitForm action={config.checkoutUrl} fields={fields} />
+        <AutoSubmitForm
+          action={config.checkoutUrl}
+          fields={fields}
+          paymentId={payment.id}
+          merchantTradeNo={merchantTradeNo}
+        />
         <p className={styles.fine}>
           付款由綠界科技 ECPay 處理，可用信用卡、ATM、超商代碼等方式付款。
         </p>

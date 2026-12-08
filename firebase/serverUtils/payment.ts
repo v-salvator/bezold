@@ -1,4 +1,4 @@
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldPath, FieldValue } from "firebase-admin/firestore";
 import { db } from "@/firebase/server";
 import { COLLECTIONS } from "@/firebase/constants";
 import {
@@ -14,6 +14,7 @@ import type {
   Store,
   StoreDoc,
 } from "@/types";
+import type { CheckoutClient } from "@/lib/analytics/measurementProtocol";
 
 import { mapStoreDoc } from "./store";
 
@@ -28,6 +29,7 @@ const mapPayment = (
     createTime: _createTime,
     updateTime: _updateTime,
     paidEmailSentAt: _paidEmailSentAt,
+    purchaseEventSentAt: _purchaseEventSentAt,
     ...data
   } = snapshot.data() as PaymentDoc;
   return { id: snapshot.id, ...data };
@@ -97,6 +99,32 @@ export const addMerchantTradeNo = async (
       merchantTradeNos: FieldValue.arrayUnion(merchantTradeNo),
       updateTime: FieldValue.serverTimestamp(),
     });
+
+// * the GA IDs /pay reported for one checkout attempt. False when the trade
+// * number isn't one of this payment's (nothing is written then).
+export const recordCheckoutClient = async (
+  paymentId: string,
+  merchantTradeNo: string,
+  ids: { clientId: string; sessionId?: string },
+) =>
+  db.runTransaction(async (transaction) => {
+    const reference = payments().doc(paymentId);
+    const snapshot = await transaction.get(reference);
+    const payment = snapshot.data() as PaymentDoc | undefined;
+    if (!payment?.merchantTradeNos.includes(merchantTradeNo)) return false;
+    const client: CheckoutClient = {
+      clientId: ids.clientId,
+      ...(ids.sessionId && { sessionId: ids.sessionId }),
+      recordedAt: Date.now(),
+    };
+    // * FieldPath keeps the trade number one key, whatever it contains
+    transaction.update(
+      reference,
+      new FieldPath("checkoutClients", merchantTradeNo),
+      client,
+    );
+    return true;
+  });
 
 // * ECPay RtnCode values (form posts send them as strings)
 const RTN_PAID = "1";
@@ -261,6 +289,32 @@ export const claimPaidEmail = async (paymentId: string) =>
 // * the send failed or had nowhere to go: let a later attempt try again
 export const releasePaidEmailClaim = async (paymentId: string) =>
   payments().doc(paymentId).update({ paidEmailSentAt: FieldValue.delete() });
+
+// * claim the one GA4 purchase hit for a paid payment: the paid payment
+// * once, null after that (resent notifications, admin re-checks)
+export const claimPurchaseEvent = async (paymentId: string) =>
+  db.runTransaction(async (transaction) => {
+    const reference = payments().doc(paymentId);
+    const snapshot = await transaction.get(reference);
+    const payment = snapshot.data() as PaymentDoc | undefined;
+    if (
+      payment?.status !== PAYMENT_STATUS.PAID ||
+      payment.purchaseEventSentAt
+    ) {
+      return null;
+    }
+    transaction.update(reference, {
+      purchaseEventSentAt: FieldValue.serverTimestamp(),
+    });
+    return mapPayment(snapshot);
+  });
+
+// * the hit failed or was refused: leave the payment unclaimed, so the
+// * missing hit shows (no purchaseEventSentAt) and a later send can claim it
+export const releasePurchaseEventClaim = async (paymentId: string) =>
+  payments()
+    .doc(paymentId)
+    .update({ purchaseEventSentAt: FieldValue.delete() });
 
 const stores = () => db.collection(COLLECTIONS.STORE);
 

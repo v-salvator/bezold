@@ -4,6 +4,7 @@ import { parseSignedForm } from "@/lib/ecpay/aio";
 import { applyEcpayResult } from "@/firebase/serverUtils/payment";
 import { isDevEnvironment } from "@/lib/followUp/delivery";
 import { sendListingFeePaidEmail } from "@/lib/payment/paidEmail";
+import { sendListingFeePurchaseEvent } from "@/lib/payment/purchaseEvent";
 
 // * ECPay wants exactly "1|OK" as plain text with HTTP 200, or it resends
 // * the notification up to 4 times (5–15 minutes apart)
@@ -27,7 +28,11 @@ export const handleEcpayCallback = async (request: NextRequest) => {
     allowSimulatedPayment: isDevEnvironment(),
   });
   if (outcome === "paid" && params.CustomField1) {
-    await sendListingFeePaidEmail(params.CustomField1);
+    // * both never throw; side by side to stay well inside ECPay's 10 s
+    await Promise.all([
+      sendListingFeePaidEmail(params.CustomField1),
+      sendListingFeePurchaseEvent(params.CustomField1),
+    ]);
   }
   if (outcome === "unknown_trade" || outcome === "rejected") {
     console.error(

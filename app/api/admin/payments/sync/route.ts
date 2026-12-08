@@ -8,6 +8,7 @@ import {
 } from "@/firebase/serverUtils/payment";
 import { PAYMENT_STATUS } from "@/constant/payment";
 import { sendListingFeePaidEmail } from "@/lib/payment/paidEmail";
+import { sendListingFeePurchaseEvent } from "@/lib/payment/purchaseEvent";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,12 @@ export async function POST(request: NextRequest) {
       merchantId: config.merchantId,
       allowSimulatedPayment: false,
     });
-    if (outcome === "paid") await sendListingFeePaidEmail(payment.id);
+    if (outcome === "paid") {
+      await Promise.all([
+        sendListingFeePaidEmail(payment.id),
+        sendListingFeePurchaseEvent(payment.id),
+      ]);
+    }
     return NextResponse.json({
       outcome,
       paymentId: payment.id,
