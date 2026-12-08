@@ -284,12 +284,12 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `constant/listingCompleteness.ts`: physical (photos ≥ 3, 頂讓金 not 面議, 描述 ≥ 50 字, 坪數, 月租金) and digital (screenshots ≥ 1, 頂讓金 not 面議, 描述 ≥ 50 字, 經營年數, 平均月營收) items, each with label, field anchor and progress text
-- [ ] `utils/listingCompleteness.ts`: `listingCompleteness(store)` → items with `done`, `percent`
+- [x] `constant/listingCompleteness.ts`: physical (photos ≥ 3, 頂讓金 not 面議, 描述 ≥ 50 字, 坪數, 月租金) and digital (screenshots ≥ 1, 頂讓金 not 面議, 描述 ≥ 50 字, 經營年數, 平均月營收) items, each with label, field anchor and progress text
+- [x] `utils/listingCompleteness.ts`: `listingCompleteness(store)` → items with `done`, `percent`
 
 **Verification:**
 
-- [ ] `npm run test:unit`: `tests/unit/listingCompleteness.test.ts` (empty, full, partial, rounding, 免頂讓金 counts as filled)
+- [x] `npm run test:unit`: `tests/unit/listingCompleteness.test.ts` (empty, full, partial, rounding, 免頂讓金 counts as filled)
 
 **Dependencies:** None
 
