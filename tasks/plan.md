@@ -67,7 +67,7 @@ Full tasks with acceptance criteria are in [`tasks/todo.md`](todo.md).
 
 ### Checkpoint B: /sell
 
-- [ ] Both plans pay from /sell on stage (desktop QR and 375 px); digital gate works; screens match the prototypes
+- [ ] Both plans pay from /sell on stage (desktop QR and 375 px) — owner sign-in needed; digital gate and screens checked with fixtures
 
 ### Phase 4: `listing-card`
 

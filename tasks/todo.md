@@ -271,9 +271,9 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 ### Checkpoint B: /sell
 
-- [ ] Both plans pay from /sell on stage, physical and digital, desktop and 375 px
-- [ ] Screens match the prototypes; no claim from the spec's removed list appears
-- [ ] Build, lint, unit tests pass
+- [ ] Both plans pay from /sell on stage, physical and digital, desktop and 375 px — needs the owner signed in; the bundle checkout itself passed at Checkpoint A
+- [x] Screens match the prototypes; no claim from the spec's removed list appears (fixture harness, desktop and 375 px, physical and digital, 0 / 2 / 5 buyers, no stats, no rent)
+- [x] Build, lint, unit tests pass (unit 214, rules 291)
 - [ ] User review
 
 ## Phase 4: `listing-card`
