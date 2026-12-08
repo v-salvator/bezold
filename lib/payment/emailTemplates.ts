@@ -30,6 +30,7 @@ export interface ListingFeePaidInput {
   paidDateLabel: string; // * 2026/12/02
   paymentMethodLabel: string; // * 信用卡, 綠界 ATM, …
   stats: EmailStats | null; // * null → no 關於 Bezold card
+  bundle?: boolean; // * 刊登＋熱門加速包: no upsell, says when the 30 days start
 }
 
 export interface ListingFeeReminderInput {
@@ -122,9 +123,13 @@ export const listingFeePaidEmail = (
   const appUrl = trimSlash(input.appUrl);
   const hello = greeting(input.sellerName);
   const accelerationUrl = `${appUrl}/acceleration`;
+  const itemLabel = input.bundle ? "頂讓刊登＋熱門加速包" : "頂讓刊登";
+  const feeLabel = input.bundle ? "刊登費＋熱門加速包" : "刊登費";
+  const accelerationNote =
+    "熱門加速包的 30 天從刊登上架那天開始算，上架後我們就會開始投放廣告並置頂您的刊登。";
 
   const html = shell({
-    preheader: `已收到「${input.storeName}」的刊登費 ${input.amountLabel}，謝謝您。`,
+    preheader: `已收到「${input.storeName}」的${feeLabel} ${input.amountLabel}，謝謝您。`,
     body: `
   <tr><td align="center" style="padding:30px 28px 0;">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
@@ -140,7 +145,7 @@ export const listingFeePaidEmail = (
   ${sectionTitle("付款明細")}
   ${detailCard([
     ["店家名稱", input.storeName],
-    ["項目", "頂讓刊登"],
+    ["項目", itemLabel],
     ["金額", input.amountLabel],
     ["付款日期", input.paidDateLabel],
     ["付款方式", input.paymentMethodLabel],
@@ -148,8 +153,12 @@ export const listingFeePaidEmail = (
   ${sectionTitle("接下來")}
   ${card(`
       <div style="font-size:15px;line-height:1.8;">您的店面將在 24 小時內於 Bezold 上架。</div>
+      ${input.bundle ? `<div style="margin-top:8px;font-size:15px;line-height:1.8;">${accelerationNote}</div>` : ""}
       <div style="margin-top:8px;font-size:15px;line-height:1.8;">如有任何問題，或刊登資料需要修改，直接回覆這封信告訴我們就可以。</div>`)}
-  ${card(`
+  ${
+    input.bundle
+      ? ""
+      : card(`
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
         <td style="font-size:12px;letter-spacing:1px;color:${COLOR.accent};">熱門加速包</td>
         <td align="right" style="font-size:22px;font-weight:800;">NT$3,200</td>
@@ -162,7 +171,8 @@ export const listingFeePaidEmail = (
           <td bgcolor="${COLOR.ink}" style="background:${COLOR.ink};border-radius:6px;">
             <a href="${accelerationUrl}" style="display:inline-block;padding:12px 26px;font-size:16px;font-weight:800;color:#ffffff;text-decoration:none;font-family:${FONT};">了解熱門加速包</a>
           </td></tr></table>
-      </div>`)}
+      </div>`)
+  }
   ${signature(appUrl)}
   ${aboutCard(input.stats)}
   <tr><td style="padding:0 0 28px;"></td></tr>`,
@@ -175,16 +185,20 @@ export const listingFeePaidEmail = (
     "",
     "付款明細",
     `店家名稱：${input.storeName}`,
-    "項目：頂讓刊登",
+    `項目：${itemLabel}`,
     `金額：${input.amountLabel}`,
     `付款日期：${input.paidDateLabel}`,
     `付款方式：${input.paymentMethodLabel}`,
     "",
     "接下來：您的店面將在 24 小時內於 Bezold 上架。如有任何問題，或刊登資料需要修改，直接回覆這封信告訴我們就可以。",
     "",
-    "熱門加速包 NT$3,200：投放 30 天，預估 100 位以上精準的潛在買家看店家資料。平台只收建置與優化服務費 NT$1,000，其餘 NT$2,200 全部是 Google 廣告費；圖文及短影片素材免費製作。",
-    `了解熱門加速包：${accelerationUrl}`,
-    "",
+    ...(input.bundle
+      ? [accelerationNote, ""]
+      : [
+          "熱門加速包 NT$3,200：投放 30 天，預估 100 位以上精準的潛在買家看店家資料。平台只收建置與優化服務費 NT$1,000，其餘 NT$2,200 全部是 Google 廣告費；圖文及短影片素材免費製作。",
+          `了解熱門加速包：${accelerationUrl}`,
+          "",
+        ]),
     "祝 順利成交！",
     SIGNER,
     "BEZOLD 必售！頂讓創業平台",
@@ -194,7 +208,7 @@ export const listingFeePaidEmail = (
   ].join("\n");
 
   return {
-    subject: `付款成功：「${input.storeName}」刊登費 ${input.amountLabel}`,
+    subject: `付款成功：「${input.storeName}」${feeLabel} ${input.amountLabel}`,
     html,
     text,
   };

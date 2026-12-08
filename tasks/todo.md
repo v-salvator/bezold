@@ -99,13 +99,13 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] Bundle email: 「刊登費＋熱門加速包 NT$3,500」 and 「加速包的 30 天從刊登上架那天開始算」; listing email unchanged
-- [ ] `scripts/preview-payment-emails.mjs` writes the bundle variant too
+- [x] Bundle email: 「刊登費＋熱門加速包 NT$3,500」 and 「加速包的 30 天從刊登上架那天開始算」; listing email unchanged
+- [x] `scripts/preview-payment-emails.mjs` writes the bundle variant too
 
 **Verification:**
 
-- [ ] `npm run test:unit` (`paymentEmail.test.ts` bundle case)
-- [ ] Manual: preview HTML at desktop and 375 px
+- [x] `npm run test:unit` (`paymentEmail.test.ts` bundle case)
+- [x] Manual: preview HTML at desktop and 375 px
 
 **Dependencies:** T2
 

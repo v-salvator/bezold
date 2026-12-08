@@ -30,6 +30,14 @@ const emails = {
     paymentMethodLabel: "綠界 ATM",
     stats,
   }),
+  "listing-fee-paid-bundle": listingFeePaidEmail({
+    ...sample,
+    amountLabel: "NT$3,500",
+    paidDateLabel: "2026/12/02",
+    paymentMethodLabel: "信用卡",
+    stats,
+    bundle: true,
+  }),
   "listing-fee-reminder": listingFeeReminderEmail({
     ...sample,
     amountLabel: "NT$500",

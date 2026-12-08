@@ -10,6 +10,7 @@ import { sendEmail } from "@/lib/email/brevo";
 import { taiwanDateTime } from "@/lib/ecpay/aio";
 import { listingFeePaidEmail } from "@/lib/payment/emailTemplates";
 import { paymentTypeLabel } from "@/utils/payment";
+import { LISTING_PLAN } from "@/constant/payment";
 
 // * 付款成功信, once per paid payment. Never throws: the ECPay callback must
 // * answer 1|OK whatever happens to the email.
@@ -45,6 +46,7 @@ export const sendListingFeePaidEmail = async (paymentId: string) => {
           ).slice(0, 10),
           paymentMethodLabel: paymentTypeLabel(payment.paymentType) || "綠界",
           stats: await getSiteStats(),
+          bundle: payment.plan === LISTING_PLAN.BUNDLE,
         }),
       });
     } catch (error) {
