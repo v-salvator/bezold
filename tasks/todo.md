@@ -66,7 +66,7 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 **Verification:**
 
 - [x] `npm run test:unit` (`measurementProtocol.test.ts` gets a bundle case)
-- [ ] Manual: a dev listing, `curl` the route with `plan: "bundle"`, open `/pay/{id}` → ECPay stage page shows two items, NT$3,500 (moved to Checkpoint A)
+- [x] Manual: a dev bundle payment's `/pay/{id}` → ECPay stage page shows two items, NT$3,500 (Checkpoint A; the route itself was not called, since that needs a signed-in seller)
 
 **Dependencies:** T2
 
@@ -134,11 +134,14 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 ### Checkpoint A: payments
 
-- [ ] Unit, rules, build and lint pass
-- [ ] Stage: NT$500 card payment from today's /my-listings still works, email and GA4 validation as before
-- [ ] Stage: bundle via `curl` + `/pay` with a symbol-heavy store name → listing `paid`, `plan: "bundle"`, `acceleration` set, bundle email at the test recipient, admin badge 待上架
-- [ ] Stage: ATM order for `listing`, then card-pay `bundle`, then 模擬付款 the ATM → `duplicate_paid`, listing keeps the bundle, no second email
-- [ ] Re-posted notification → one transition, `1|OK`
+- [x] Unit (203), rules (291), build and lint pass
+- [ ] Stage: NT$500 card payment from today's /my-listings still works, email and GA4 validation as before — needs a signed-in seller (owner)
+- [x] Local: bundle `/pay` with a symbol-heavy store name → order 3,500 with both items; signed notify → listing `paid`, `plan: "bundle"`, `acceleration` set (scratchpad `e2e-bundle.mjs`, dev collections)
+- [x] Stage: ECPay's stage cashier accepts the bundle order and lists both items, NT$3,500
+- [x] Local: superseded listing order paid late → `duplicatePaid` on that payment, listing keeps the bundle, no email
+- [x] Re-posted notification → one transition, `1|OK`
+- [ ] Admin badge 待上架 / 剩 N 天 and the reject reminder — needs the owner's admin sign-in
+- [ ] Bundle email at the test recipient from a real stage card payment — owner (the local run used a seller with no account, so no email was sent)
 - [ ] User review
 
 ## Phase 2: `seller-stats`
