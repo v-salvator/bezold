@@ -55,7 +55,7 @@ Full tasks with acceptance criteria are in [`tasks/todo.md`](todo.md).
 
 ### Phase 2: `seller-stats`
 
-- [ ] T7: Buyer matching helper
+- [x] T7: Buyer matching helper
 - [ ] T8: `listing-insights` endpoint and hook
 
 ### Phase 3: `sell-pay-step`

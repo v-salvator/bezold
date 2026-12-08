@@ -152,12 +152,12 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `amountItems` moves to `constant/amount.ts`; `components/SearchFilter/DropDowns.tsx` re-exports it
-- [ ] `utils/buyerMatch.ts`: `buyerMatches(profile, store)` (category, city ignored for digital, price in 萬 inside the budget range, 面議 matches all) and `matchedBuyerSummary(profiles, store)` → `{ count, samples }` with samples only when count ≥ 3, exactly 3
+- [x] `amountItems` moves to `constant/amount.ts`; `components/SearchFilter/DropDowns.tsx` re-exports it
+- [x] `utils/buyerMatch.ts`: `buyerMatches(profile, store)` (category, city ignored for digital, price in 萬 inside the budget range, 面議 matches all) and `matchedBuyerSummary(profiles, store)` → `{ count, samples }` with samples only when count ≥ 3, exactly 3
 
 **Verification:**
 
-- [ ] `npm run test:unit`: `tests/unit/buyerMatch.test.ts`
+- [x] `npm run test:unit`: `tests/unit/buyerMatch.test.ts`
 
 **Dependencies:** None
 
