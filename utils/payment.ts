@@ -1,12 +1,16 @@
 // * no runtime `@/` imports here — tests/unit runs this file with plain
 // * `node --test`, which cannot resolve the alias. Type-only imports are fine.
 import {
+  ACCELERATION_BUNDLE_DAYS,
+  LISTING_FEE_AMOUNT,
   LISTING_FEE_START,
   LISTING_FEE_STATUS,
+  LISTING_PLAN,
+  PAYMENT_STATUS,
   PAYMENT_TYPE_LABELS,
 } from "../constant/payment.ts";
 import { STORE_STATUS } from "../types/StoreStatus.ts";
-import type { Store } from "@/types";
+import type { ListingPlan, PaymentStatus, Store } from "@/types";
 
 // * what a listing's 刊登費 looks like to sellers and admins
 export const LISTING_FEE_STATE = {
@@ -90,6 +94,7 @@ const hasToDate = (value: unknown): value is TimestampLike =>
 export const listingFeeDates = (data: {
   listingFee?: Record<string, unknown>;
   listingFeeReminder?: Record<string, unknown>;
+  acceleration?: Record<string, unknown>;
 }) => {
   const convert = (fields: Record<string, unknown>) =>
     Object.fromEntries(
@@ -103,7 +108,8 @@ export const listingFeeDates = (data: {
     ...(data.listingFeeReminder && {
       listingFeeReminder: convert(data.listingFeeReminder),
     }),
-  } as Pick<Store, "listingFee" | "listingFeeReminder">;
+    ...(data.acceleration && { acceleration: convert(data.acceleration) }),
+  } as Pick<Store, "listingFee" | "listingFeeReminder" | "acceleration">;
 };
 
 const REMINDER_STATUSES: string[] = [
@@ -139,3 +145,119 @@ export const isDueForAutoReminder = (
   !store.listingFeeReminder &&
   now.getTime() - store.createTime.getTime() >=
     AUTO_REMINDER_AFTER_DAYS * DAY_MS;
+
+// * 熱門加速包 bought with the listing: waiting until the listing goes live,
+// * then running for ACCELERATION_BUNDLE_DAYS from the later of approval and
+// * payment (a listing approved before it paid starts at payment)
+export const ACCELERATION_STATE = {
+  WAITING: "waiting",
+  RUNNING: "running",
+  ENDED: "ended",
+} as const;
+
+export type AccelerationState =
+  (typeof ACCELERATION_STATE)[keyof typeof ACCELERATION_STATE];
+
+export const accelerationWindow = (
+  { approvedTime, paidAt }: { approvedTime?: Date; paidAt: Date },
+  now = new Date(),
+): {
+  state: AccelerationState;
+  daysLeft: number;
+  startsAt: Date | null;
+  endsAt: Date | null;
+} => {
+  if (!approvedTime) {
+    return {
+      state: ACCELERATION_STATE.WAITING,
+      daysLeft: ACCELERATION_BUNDLE_DAYS,
+      startsAt: null,
+      endsAt: null,
+    };
+  }
+  const startsAt = new Date(Math.max(approvedTime.getTime(), paidAt.getTime()));
+  const endsAt = new Date(
+    startsAt.getTime() + ACCELERATION_BUNDLE_DAYS * DAY_MS,
+  );
+  const remaining = endsAt.getTime() - now.getTime();
+  if (remaining <= 0) {
+    return { state: ACCELERATION_STATE.ENDED, daysLeft: 0, startsAt, endsAt };
+  }
+  return {
+    state: ACCELERATION_STATE.RUNNING,
+    daysLeft: Math.min(ACCELERATION_BUNDLE_DAYS, Math.ceil(remaining / DAY_MS)),
+    startsAt,
+    endsAt,
+  };
+};
+
+// * which open checkout to reuse when a seller starts paying with `plan`.
+// * An open payment for the other plan is superseded, never edited: an
+// * ECPay page may still be open at its amount.
+export const checkoutPlanAction = (
+  openPayments: { id: string; plan?: ListingPlan }[],
+  plan: ListingPlan,
+): { reuseId: string | null; supersedeIds: string[] } => {
+  const samePlan = openPayments.find(
+    (payment) => (payment.plan ?? LISTING_PLAN.LISTING) === plan,
+  );
+  if (samePlan) return { reuseId: samePlan.id, supersedeIds: [] };
+  return { reuseId: null, supersedeIds: openPayments.map(({ id }) => id) };
+};
+
+// * what a paid ECPay result does. A listing settled by another payment (or
+// * waived) is never overwritten: the money goes on the refund list.
+export const paidResultAction = ({
+  paymentId,
+  paymentStatus,
+  paidMerchantTradeNo,
+  merchantTradeNo,
+  fee,
+}: {
+  paymentId: string;
+  paymentStatus: PaymentStatus;
+  paidMerchantTradeNo?: string;
+  merchantTradeNo: string;
+  fee?: { status: string; paymentId?: string };
+}): "paid" | "already_paid" | "duplicate_paid" => {
+  if (paymentStatus === PAYMENT_STATUS.PAID) {
+    return paidMerchantTradeNo === merchantTradeNo
+      ? "already_paid"
+      : "duplicate_paid";
+  }
+  const settledElsewhere =
+    (fee?.status === LISTING_FEE_STATUS.PAID ||
+      fee?.status === LISTING_FEE_STATUS.WAIVED) &&
+    fee.paymentId !== paymentId;
+  return settledElsewhere ? "duplicate_paid" : "paid";
+};
+
+export const accelerationLabel = ({
+  state,
+  daysLeft,
+}: {
+  state: AccelerationState;
+  daysLeft: number;
+}) => {
+  if (state === ACCELERATION_STATE.WAITING) return "加速包・待上架";
+  if (state === ACCELERATION_STATE.ENDED) return "加速包・已結束";
+  return `加速包・剩 ${daysLeft} 天`;
+};
+
+// * the /sell pay step's 等待成本 line: a day of the seller's rent against the
+// * 刊登費. `monthlyRent` is the form's typed string; null when there is none.
+export const rentWhileWaiting = (
+  monthlyRent: string,
+): { perDay: number; comparison: string } | null => {
+  const rent = Number(monthlyRent);
+  if (!Number.isFinite(rent) || rent <= 0) return null;
+  const perDay = Math.round(rent / 30);
+  const feeInDays = LISTING_FEE_AMOUNT / perDay;
+  let comparison: string;
+  if (feeInDays < 0.5) comparison = "不到半天的租金";
+  else if (feeInDays === 0.5) comparison = "半天的租金";
+  else if (feeInDays < 1) comparison = "不到一天的租金";
+  else if (feeInDays === 1) comparison = "一天的租金";
+  else comparison = `約 ${Math.ceil(feeInDays)} 天的租金`;
+  return { perDay, comparison };
+};

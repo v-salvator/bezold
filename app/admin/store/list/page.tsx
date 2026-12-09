@@ -62,7 +62,10 @@ import {
   isListingFeeReminderEligible,
   isListingFeeSettled,
 } from "@/utils/payment";
-import { LISTING_FEE_STATUS } from "@/constant/payment";
+import {
+  ACCELERATION_BUNDLE_PRICE,
+  LISTING_FEE_STATUS,
+} from "@/constant/payment";
 
 type StatusFilter = StoreStatus | "all";
 
@@ -251,6 +254,31 @@ export default function List() {
     );
   };
 
+  // * rejecting a listing whose 熱門加速包 is paid: the refund is manual, so
+  // * the admin confirms after reading the reminder. Never blocks the reject.
+  const confirmBundleReject = (storeIds: string[], status: StoreStatus) =>
+    new Promise<boolean>((resolve) => {
+      const bundled = stores.filter(
+        (store) => storeIds.includes(store.id) && store.acceleration,
+      );
+      if (status !== STORE_STATUS.REJECTED || bundled.length === 0) {
+        resolve(true);
+        return;
+      }
+      const bundlePrice = `NT$${ACCELERATION_BUNDLE_PRICE.toLocaleString()}`;
+      modal.confirm({
+        title: "退件前請確認退款",
+        content:
+          bundled.length === 1
+            ? `這筆刊登已付熱門加速包 ${bundlePrice}。若賣家不再送審，請到綠界後台退款。`
+            : `其中 ${bundled.length} 筆刊登已付熱門加速包 ${bundlePrice}。若賣家不再送審，請到綠界後台退款。`,
+        okText: "確定退件",
+        cancelText: "取消",
+        onOk: () => resolve(true),
+        onCancel: () => resolve(false),
+      });
+    });
+
   const handleStatusChange = async (storeId: string, status: StoreStatus) => {
     if (blocksApproval(storeId, status)) {
       messageApi.warning(
@@ -258,6 +286,7 @@ export default function List() {
       );
       return;
     }
+    if (!(await confirmBundleReject([storeId], status))) return;
     setUpdating(storeId);
     try {
       await updateStoreStatusAsAdmin(storeById(storeId), status);
@@ -284,6 +313,7 @@ export default function List() {
       );
     }
     if (targetIds.length === 0) return;
+    if (!(await confirmBundleReject(targetIds, status))) return;
 
     setBulkUpdating(true);
     const results = await Promise.allSettled(

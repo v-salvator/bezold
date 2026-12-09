@@ -4,7 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import QRCode from "qrcode";
 import { trackEvent } from "@/firebase/client";
-import { LISTING_FEE_AMOUNT } from "@/constant/payment";
+import {
+  ACCELERATION_BUNDLE_ITEM_NAME,
+  LISTING_PLAN,
+  planAmount,
+} from "@/constant/payment";
+import type { ListingPlan } from "@/types";
 import siteStyles from "@/app/(new)/layout.module.css";
 import styles from "./PayQrDialog.module.css";
 
@@ -14,12 +19,14 @@ export default function PayQrDialog({
   storeId,
   paymentId,
   payUrl,
+  plan = LISTING_PLAN.LISTING,
   onClose,
 }: {
   open: boolean;
   storeId: string;
   paymentId: string;
   payUrl: string;
+  plan?: ListingPlan;
   onClose: () => void;
 }) {
   const anchorRef = useRef<HTMLSpanElement>(null);
@@ -55,7 +62,10 @@ export default function PayQrDialog({
               ✕
             </Dialog.Close>
             <Dialog.Title className={styles.title}>
-              付款上架 NT${LISTING_FEE_AMOUNT.toLocaleString()}
+              {plan === LISTING_PLAN.BUNDLE
+                ? `刊登＋${ACCELERATION_BUNDLE_ITEM_NAME}`
+                : "付款上架"}{" "}
+              NT${planAmount(plan).toLocaleString()}
             </Dialog.Title>
             <p className={styles.lead}>用手機相機掃描，在手機上完成付款</p>
             {qrImage ? (

@@ -2,10 +2,13 @@
 import { Alert, Button as AntButton, Descriptions, Tag } from "antd";
 import dayjs from "dayjs";
 import type { Store } from "@/types";
-import { LISTING_FEE_AMOUNT } from "@/constant/payment";
+import { planAmount } from "@/constant/payment";
 import {
+  ACCELERATION_STATE,
   LISTING_FEE_STATE,
   type ListingFeeState,
+  accelerationLabel,
+  accelerationWindow,
   listingFeeState,
   paymentTypeLabel,
 } from "@/utils/payment";
@@ -18,10 +21,36 @@ const FEE_TAG: Record<ListingFeeState, { label: string; color: string }> = {
   [LISTING_FEE_STATE.EXEMPT]: { label: "12/1 前", color: "default" },
 };
 
+const ACCELERATION_TAG_COLOR = {
+  [ACCELERATION_STATE.WAITING]: "orange",
+  [ACCELERATION_STATE.RUNNING]: "volcano",
+  [ACCELERATION_STATE.ENDED]: "default",
+};
+
+// * 熱門加速包 bought with the listing: the admin starts the ads and 置頂 by
+// * hand, so the tag says whether the 30 days have started and what is left
+export function AccelerationTag({ store }: { store: Store }) {
+  if (!store.acceleration) return null;
+  const period = accelerationWindow({
+    approvedTime: store.approvedTime,
+    paidAt: store.acceleration.paidAt,
+  });
+  return (
+    <Tag color={ACCELERATION_TAG_COLOR[period.state]}>
+      {accelerationLabel(period)}
+    </Tag>
+  );
+}
+
 /** Store List 付款 column. */
 export function ListingFeeCell({ store }: { store: Store }) {
   const { label, color } = FEE_TAG[listingFeeState(store)];
-  return <Tag color={color}>{label}</Tag>;
+  return (
+    <span className="inline-flex flex-wrap gap-y-[4px]">
+      <Tag color={color}>{label}</Tag>
+      <AccelerationTag store={store} />
+    </span>
+  );
 }
 
 /** Store List drawer 刊登費 section: what was paid, or waive it. */
@@ -61,7 +90,7 @@ export function ListingFeeSection({
                 {
                   key: "paid",
                   label: "付款",
-                  children: `NT$${LISTING_FEE_AMOUNT.toLocaleString()} · ${
+                  children: `NT$${planAmount(fee?.plan).toLocaleString()} · ${
                     paymentTypeLabel(fee?.paymentType) || "—"
                   } · ${
                     fee?.paidAt
@@ -85,6 +114,15 @@ export function ListingFeeSection({
             : []),
           ...(fee?.paymentId
             ? [{ key: "paymentId", label: "付款編號", children: fee.paymentId }]
+            : []),
+          ...(store.acceleration
+            ? [
+                {
+                  key: "acceleration",
+                  label: "熱門加速包",
+                  children: <AccelerationPeriod store={store} />,
+                },
+              ]
             : []),
           ...(store.listingFeeReminder
             ? [
@@ -127,5 +165,24 @@ export function ListingFeeSection({
         </div>
       )}
     </div>
+  );
+}
+
+// * 熱門加速包 dates: 30 days from the later of approval and payment
+function AccelerationPeriod({ store }: { store: Store }) {
+  if (!store.acceleration) return null;
+  const period = accelerationWindow({
+    approvedTime: store.approvedTime,
+    paidAt: store.acceleration.paidAt,
+  });
+  const format = (date: Date) => dayjs(date).format("YYYY-MM-DD");
+  return (
+    <span>
+      {period.startsAt && period.endsAt
+        ? `${format(period.startsAt)} 至 ${format(period.endsAt)} · `
+        : "上架後開始 30 天 · "}
+      {accelerationLabel(period)}
+      ・投放與置頂請手動開始
+    </span>
   );
 }

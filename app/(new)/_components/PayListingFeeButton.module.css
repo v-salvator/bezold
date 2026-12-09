@@ -23,6 +23,33 @@
   }
 }
 
+.large {
+  align-items: stretch;
+
+  & .button {
+    font-size: 1.0625rem;
+    padding: 0.875rem 1.75rem;
+    color: var(--paper);
+    box-shadow: 4px 4px 0 var(--ink);
+    white-space: nowrap;
+
+    & b {
+      font-family: var(--display);
+      font-size: 1.375rem;
+      margin-left: 0.25rem;
+    }
+
+    &:disabled {
+      background: var(--paper-3);
+      color: var(--muted);
+      border-color: var(--muted);
+      box-shadow: none;
+      opacity: 1;
+      cursor: not-allowed;
+    }
+  }
+}
+
 .error {
   margin: 0;
   font-family: var(--hand);

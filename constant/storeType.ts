@@ -1,4 +1,4 @@
-import { STORE_CATEGORY } from "@/types/StoreCategory";
+import { STORE_CATEGORY } from "../types/StoreCategory.ts";
 
 export const STORE_CATEGORIES = [
   {

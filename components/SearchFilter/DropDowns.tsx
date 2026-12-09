@@ -15,30 +15,6 @@ export const cityItems = getTwCities().map((cityName) => {
   };
 });
 
-export const amountItems = [
-  {
-    label: "低於 50萬",
-    key: "0-50",
-    value: [0, 50],
-  },
-  {
-    label: "50 ~ 100萬",
-    key: "50-100",
-    value: [50, 100],
-  },
-  {
-    label: "100 ~ 150萬",
-    key: "100-150",
-    value: [100, 150],
-  },
-  {
-    label: "150 ~ 200萬",
-    key: "150-200",
-    value: [150, 200],
-  },
-  {
-    label: "高於 200萬",
-    key: "200-",
-    value: [200, Number.POSITIVE_INFINITY],
-  },
-];
+// * moved to constant/amount.ts so server code can use it; kept here for
+// * existing imports
+export { amountItems } from "@/constant/amount";

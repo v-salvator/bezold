@@ -152,4 +152,24 @@ describe("buildPurchasePayload", () => {
     assert.equal("session_id" in params, false);
     assert.equal("payment_type" in params, false);
   });
+
+  it("lists both items for a 刊登＋熱門加速包 bundle", () => {
+    const { params } = buildPurchasePayload({
+      clientId: "1.2",
+      paymentId: "pay123",
+      amount: 3500,
+      paymentType: "Credit_CreditCard",
+      plan: "bundle",
+    }).events[0];
+    assert.equal(params.value, 3500);
+    assert.deepEqual(params.items, [
+      { item_id: "listing_fee", item_name: "刊登費", price: 500, quantity: 1 },
+      {
+        item_id: "acceleration_hot",
+        item_name: "熱門加速包",
+        price: 3000,
+        quantity: 1,
+      },
+    ]);
+  });
 });

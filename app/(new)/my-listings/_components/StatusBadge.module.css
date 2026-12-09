@@ -23,7 +23,8 @@
   border-color: var(--accent-2);
 }
 
-.rejected {
+.rejected,
+.unpaid {
   background: #faeae6;
   color: var(--accent);
   border-color: var(--accent);

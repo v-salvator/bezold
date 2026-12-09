@@ -4,7 +4,7 @@ import { getEcpayConfig } from "@/lib/ecpay/config";
 import { queryTradeInfo } from "@/lib/ecpay/aio";
 import {
   applyEcpayResult,
-  findLatestPaymentForStore,
+  findPaymentsForStore,
 } from "@/firebase/serverUtils/payment";
 import { PAYMENT_STATUS } from "@/constant/payment";
 import { sendListingFeePaidEmail } from "@/lib/payment/paidEmail";
@@ -27,15 +27,27 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "invalid_field" }, { status: 400 });
   }
 
-  const payment = await findLatestPaymentForStore(body.storeId);
-  if (!payment) return NextResponse.json({ outcome: "no_payment" });
-  if (payment.status === PAYMENT_STATUS.PAID) {
+  const storePayments = await findPaymentsForStore(body.storeId);
+  if (storePayments.length === 0) {
+    return NextResponse.json({ outcome: "no_payment" });
+  }
+  // * superseded checkouts too: a seller may have paid the plan they left
+  const unpaid = storePayments.filter(
+    (payment) => payment.status !== PAYMENT_STATUS.PAID,
+  );
+  if (unpaid.length === 0) {
     return NextResponse.json({ outcome: "already_paid" });
   }
 
   const config = getEcpayConfig();
-  const recent = [...payment.merchantTradeNos].reverse().slice(0, MAX_QUERIES);
-  for (const merchantTradeNo of recent) {
+  const recent = unpaid
+    .flatMap((payment) =>
+      [...payment.merchantTradeNos]
+        .reverse()
+        .map((merchantTradeNo) => ({ payment, merchantTradeNo })),
+    )
+    .slice(0, MAX_QUERIES);
+  for (const { payment, merchantTradeNo } of recent) {
     const result = await queryTradeInfo(merchantTradeNo, config);
     if (result?.TradeStatus !== "1") continue;
     // * QueryTradeInfo reports TradeStatus; apply it as a paid notification

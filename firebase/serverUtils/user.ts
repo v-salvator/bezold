@@ -1,6 +1,7 @@
 import { Timestamp } from "firebase-admin/firestore";
 import { adminAuth, db } from "@/firebase/server";
 import { User, UserBase } from "@/types";
+import type { BuyerProfile } from "@/types/User";
 import { COLLECTIONS } from "@/firebase/constants";
 
 const COLLECTION = COLLECTIONS.USER;
@@ -80,4 +81,28 @@ export const getUsersByIds = async (
   }
 
   return users;
+};
+
+// * buyer-club members: users who filled in a buyer profile. The flag is
+// * the queryable proxy for the map (see lib/user/buyerProfile.ts).
+const buyerClubMembers = () =>
+  db.collection(COLLECTION).where("hasBuyerProfile", "==", true);
+
+export const countBuyerClubMembers = async () =>
+  (await buyerClubMembers().count().get()).data().count;
+
+// * every member's preferences, newest first; preferences only — never
+// * names or contact details
+export const listBuyerProfiles = async (): Promise<BuyerProfile[]> => {
+  const snapshot = await buyerClubMembers()
+    .select("buyerProfile", "createTime")
+    .get();
+  return snapshot.docs
+    .sort(
+      (left, right) =>
+        (right.get("createTime")?.toMillis?.() ?? 0) -
+        (left.get("createTime")?.toMillis?.() ?? 0),
+    )
+    .map((doc) => doc.get("buyerProfile") as BuyerProfile | undefined)
+    .filter((profile): profile is BuyerProfile => Boolean(profile));
 };

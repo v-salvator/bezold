@@ -52,6 +52,27 @@ describe("listingFeePaidEmail", () => {
     assert.ok(!withoutStats.html.includes("店面刊登"));
     assert.ok(withoutStats.html.includes("您好，"));
   });
+  it("names the 熱門加速包 bundle and when its 30 days start", () => {
+    const bundle = listingFeePaidEmail({
+      appUrl: "https://bezold.example",
+      storeName: "範例咖啡廳",
+      sellerName: "",
+      amountLabel: "NT$3,500",
+      paidDateLabel: "2026/12/02",
+      paymentMethodLabel: "信用卡",
+      stats: null,
+      bundle: true,
+    });
+    assert.match(bundle.subject, /刊登費＋熱門加速包 NT\$3,500/);
+    for (const value of ["頂讓刊登＋熱門加速包", "30 天從刊登上架那天開始算"]) {
+      assert.ok(bundle.html.includes(value), value);
+      assert.ok(bundle.text.includes(value), value);
+    }
+    // * no upsell for what was just bought
+    assert.ok(!bundle.html.includes("了解熱門加速包"));
+    assert.ok(!bundle.text.includes("了解熱門加速包"));
+    assert.ok(!email.html.includes("30 天從刊登上架那天開始算"));
+  });
 });
 
 describe("listingFeeReminderEmail", () => {

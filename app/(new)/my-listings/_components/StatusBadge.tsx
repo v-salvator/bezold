@@ -19,10 +19,22 @@ const STATUS_CLASS: Record<StoreStatus, string> = {
   [STORE_STATUS.DRAFT]: styles.draft,
 };
 
-export default function StatusBadge({ status }: { status: StoreStatus }) {
+// * `unpaid`: the 刊登費 is still owed, which matters more than review
+export default function StatusBadge({
+  status,
+  unpaid = false,
+}: {
+  status: StoreStatus;
+  unpaid?: boolean;
+}) {
   return (
-    <span className={cn(styles.badge, STATUS_CLASS[status])}>
-      {STATUS_LABEL[status]}
+    <span
+      className={cn(
+        styles.badge,
+        unpaid ? styles.unpaid : STATUS_CLASS[status],
+      )}
+    >
+      {unpaid ? "待付款" : STATUS_LABEL[status]}
     </span>
   );
 }

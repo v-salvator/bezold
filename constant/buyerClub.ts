@@ -1,4 +1,4 @@
-import { STORE_CATEGORIES } from "@/constant/storeType";
+import { STORE_CATEGORIES } from "./storeType.ts";
 
 // Copy for the buyer club popup, chosen by the listing the page shows. On a
 // physical store every entry point (the daily auto-open, the FAB, an ad

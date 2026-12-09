@@ -1,0 +1,201 @@
+.plans {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px 22px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--ink);
+  font-family: var(--hand);
+
+  &:has(.input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  &.checked {
+    border: 2.5px solid var(--accent);
+    box-shadow: 5px 5px 0 var(--accent);
+    background: color-mix(in srgb, var(--paper) 40%, #ffffff);
+  }
+}
+
+/* * the native radio stays focusable and announced; the card draws it */
+.input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.radio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+
+  .checked &::after {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+}
+
+.name {
+  font-size: 18px;
+  font-weight: 700;
+  /* * on a narrow card the badge drops to the next line, not the title */
+  white-space: nowrap;
+}
+
+.badge {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 3px;
+  background: var(--accent-2);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sub {
+  margin: 6px 0 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 12px;
+}
+
+.now {
+  font-family: var(--display);
+  font-size: 40px;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.was {
+  font-family: var(--display);
+  font-size: 22px;
+  color: var(--muted);
+}
+
+.unit {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.features {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  line-height: 1.9;
+}
+
+.feature::before {
+  content: "✓ ";
+  color: var(--accent-2);
+  font-weight: 700;
+}
+
+.extra::before {
+  content: "＋ ";
+  color: var(--accent);
+}
+
+.deal {
+  margin-top: auto;
+  padding: 8px 12px;
+  border: 1.5px dashed var(--ink);
+  background: color-mix(in srgb, var(--accent-3) 55%, var(--paper));
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+
+  .features + & {
+    margin-top: 14px;
+  }
+}
+
+.breakdown {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+/* * /my-listings card: names, prices and the deal only */
+.compact {
+  & .group {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  & .plan {
+    padding: 12px 14px;
+  }
+
+  & .plan.checked {
+    box-shadow: 3px 3px 0 var(--accent);
+  }
+
+  & .name {
+    font-size: 15px;
+  }
+
+  & .sub {
+    margin: 2px 0 6px;
+  }
+
+  & .price {
+    margin-bottom: 6px;
+  }
+
+  & .now {
+    font-size: 28px;
+  }
+
+  & .was {
+    font-size: 17px;
+  }
+
+  & .deal {
+    margin-top: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+}

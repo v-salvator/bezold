@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged } from "firebase/auth";
 import type { User as FirebaseUser } from "firebase/auth";
@@ -241,6 +241,24 @@ export default function EditListingForm({ storeId }: { storeId: string }) {
     }
   }
 
+  // * /my-listings 補上 → links end in #fieldId: once the form is on screen,
+  // * bring that field into view and focus it
+  const hashHandled = useRef(false);
+  const formReady = !loading && Boolean(store);
+  useEffect(() => {
+    if (!formReady || hashHandled.current) return;
+    hashHandled.current = true;
+    const fieldId = decodeURIComponent(window.location.hash.slice(1));
+    if (!fieldId) return;
+    const target = document.getElementById(fieldId);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    const focusable = target.matches("input, select, textarea, button")
+      ? target
+      : target.querySelector<HTMLElement>("input, select, textarea, button");
+    focusable?.focus({ preventScroll: true });
+  }, [formReady]);
+
   if (loading) {
     return (
       <div className={styles.loadingWrap}>
@@ -277,17 +295,20 @@ export default function EditListingForm({ storeId }: { storeId: string }) {
 
         <ContactFieldsSection boss={boss} onChange={setBossField} />
 
-        <StoreImageUpload
-          storeId={storeId}
-          heading={isDigital ? "照片（不公開）" : "店面照片"}
-          headingBadge="獨立儲存"
-          initialImages={existingImages}
-          note="此區為獨立操作：照片一經上傳或刪除即立即生效並重新送審，不需按下方的「儲存變更」。"
-          onImagesChanged={handleImagesChanged}
-        />
+        {/* * ids are the /my-listings 補上 → anchors (constant/listingCompleteness) */}
+        <div id="images" className="scroll-mt-24">
+          <StoreImageUpload
+            storeId={storeId}
+            heading={isDigital ? "照片（不公開）" : "店面照片"}
+            headingBadge="獨立儲存"
+            initialImages={existingImages}
+            note="此區為獨立操作：照片一經上傳或刪除即立即生效並重新送審，不需按下方的「儲存變更」。"
+            onImagesChanged={handleImagesChanged}
+          />
+        </div>
 
         {isDigital && (
-          <>
+          <div id="screenshots" className="flex scroll-mt-24 flex-col gap-5">
             <VerificationImageUpload
               storeId={storeId}
               initialImages={existingScreenshots}
@@ -296,7 +317,7 @@ export default function EditListingForm({ storeId }: { storeId: string }) {
             <p className={styles.readonlyNote}>
               截圖一經上傳或刪除即立即生效並重新送審，不需按下方的「儲存變更」。
             </p>
-          </>
+          </div>
         )}
 
         {error && <p className={styles.errorMsg}>{error}</p>}

@@ -1,6 +1,7 @@
 import type { Timestamp } from "firebase/firestore";
 import type {
   LISTING_FEE_STATUS,
+  LISTING_PLAN,
   PAYMENT_PURPOSE,
   PAYMENT_STATUS,
 } from "@/constant/payment";
@@ -10,6 +11,7 @@ export type ListingFeeStatus =
   (typeof LISTING_FEE_STATUS)[keyof typeof LISTING_FEE_STATUS];
 export type PaymentStatus =
   (typeof PAYMENT_STATUS)[keyof typeof PAYMENT_STATUS];
+export type ListingPlan = (typeof LISTING_PLAN)[keyof typeof LISTING_PLAN];
 export type PaymentPurpose =
   (typeof PAYMENT_PURPOSE)[keyof typeof PAYMENT_PURPOSE];
 
@@ -29,8 +31,18 @@ export interface ListingFee<TimeType = Date> {
   paymentId?: string;
   paidAt?: TimeType;
   paymentType?: string; // * ECPay PaymentType of the paid order
+  plan?: ListingPlan; // * absent = listing (paid before plans existed)
   paymentInfo?: ListingFeePaymentInfo;
   waivedBy?: string; // * admin uid
+}
+
+// * on the store when 熱門加速包 was bought with the listing, written only by
+// * the Admin SDK. The 30 days are derived (accelerationWindow), not stored.
+export interface StoreAcceleration<TimeType = Date> {
+  plan: "hot";
+  source: "bundle";
+  paymentId: string;
+  paidAt: TimeType;
 }
 
 export interface ListingFeeReminder<TimeType = Date> {
@@ -44,6 +56,7 @@ export interface ListingFeeReminder<TimeType = Date> {
 // * visit to /pay/{paymentId} adds a MerchantTradeNo (ECPay refuses reuse).
 export interface PaymentDoc {
   purpose: PaymentPurpose;
+  plan?: ListingPlan; // * absent = listing; picks the amount once, never changed
   storeId: string;
   uid: string;
   amount: number;

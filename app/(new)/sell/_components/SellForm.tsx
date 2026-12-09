@@ -11,7 +11,9 @@ import {
   createStoreDoc,
 } from "@/firebase/clientUtils";
 import StoreImageUpload from "./StoreImageUpload";
-import ListingFeeCallout from "./ListingFeeCallout";
+import ListingFeeCallout, { listingFeeApplies } from "./ListingFeeCallout";
+import PayStep from "./PayStep";
+import { useListingInsights } from "@/hooks/useListingInsights";
 import Button from "@/components/refactored/Button";
 import Card from "@/components/refactored/Card";
 import StoreFieldsSection from "@/components/storeForm/StoreFieldsSection";
@@ -72,6 +74,7 @@ export default function SellForm({
   const [error, setError] = useState<string | null>(null);
   const [createdStoreId, setCreatedStoreId] = useState<string | null>(null);
   const [screenshotCount, setScreenshotCount] = useState(0);
+  const insights = useListingInsights(createdStoreId);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -197,6 +200,15 @@ export default function SellForm({
       <div className={styles.loadingWrap}>
         <div className={styles.spinner} />
       </div>
+    );
+  }
+
+  // * from LISTING_FEE_START: the pay step with both plans (and, for a
+  // * digital asset, the screenshot gate). Earlier listings never pay, so
+  // * they keep the upload screens below.
+  if (createdStoreId && listingFeeApplies()) {
+    return (
+      <PayStep storeId={createdStoreId} store={store} insights={insights} />
     );
   }
 

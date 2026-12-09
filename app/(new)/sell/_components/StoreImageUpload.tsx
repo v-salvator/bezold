@@ -26,6 +26,7 @@ export default function StoreImageUpload({
   initialImages,
   note,
   onImagesChanged,
+  onUploadsChange,
   heading = "上傳店面照片",
   headingBadge,
 }: {
@@ -38,6 +39,8 @@ export default function StoreImageUpload({
   note?: string;
   /** Called after any successful upload or delete (used to trigger re-review). */
   onImagesChanged?: () => void | Promise<void>;
+  /** Called with the uploaded photos' URLs whenever they change (the /sell preview card). */
+  onUploadsChange?: (urls: string[]) => void;
   /** Section heading; defaults to the create-flow label. */
   heading?: string;
   /** Small pill beside the heading, e.g. flagging that this block saves on its own. */
@@ -49,6 +52,12 @@ export default function StoreImageUpload({
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const onUploadsChangeRef = useRef(onUploadsChange);
+  onUploadsChangeRef.current = onUploadsChange;
+
+  useEffect(() => {
+    onUploadsChangeRef.current?.(uploadedImages.map(({ url }) => url));
+  }, [uploadedImages]);
 
   // * pre-load existing images (edit flow) into the same thumbnail grid
   useEffect(() => {
