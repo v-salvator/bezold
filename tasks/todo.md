@@ -372,14 +372,14 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `docs/analytics-events.md`: bundle items on `begin_checkout` / `purchase`, and the new `plan` param on `listing_fee_pay_click`
-- [ ] `/terms` and `/faq` changed only if the user answered the plan's open question with yes
-- [ ] Before/after screenshots (/sell physical and digital, /my-listings states, admin badge) via the `before-and-after` skill, base branch on port 3001
-- [ ] PR against `main` with summary, test plan and screenshots; pushed only after the user says so
+- [x] `docs/analytics-events.md`: bundle items on `begin_checkout` / `purchase`, and the new `plan` param on `listing_fee_pay_click`
+- [x] `/terms` and `/faq` changed only if the user answered the plan's open question with yes
+- [x] Before/after screenshots (/sell physical and digital, /my-listings states, admin badge) via the `before-and-after` skill, base branch on port 3001 — admin badge left out: it needs an admin session
+- [x] PR against `main` with summary, test plan and screenshots; pushed only after the user says so
 
 **Verification:**
 
-- [ ] Every success criterion in the spec is checked off or listed as an owner step
+- [x] Every success criterion in the spec is checked off or listed as an owner step
 
 **Dependencies:** Checkpoints A–C
 

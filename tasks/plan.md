@@ -82,7 +82,7 @@ Full tasks with acceptance criteria are in [`tasks/todo.md`](todo.md).
 
 ### Phase 5: Finish
 
-- [ ] T17: Docs, before/after screenshots, PR
+- [x] T17: Docs, before/after screenshots, PR
 
 ## Risks and Mitigations
 
