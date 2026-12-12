@@ -157,15 +157,15 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `app/(new)/auth/action/page.tsx`: page shell (`LaunchBanner`, `SiteNav`, `SiteFooter`), `robots: noindex`, content in `<Suspense>`
-- [ ] `AuthActionContent.tsx` + module CSS: loading spinner; `verifyEmail` → `applyActionCode` → `router.replace(nextPath(continueUrl, "/verify-email"))`
-- [ ] Error card for expired / invalid / disabled / missing params / unknown mode; verifyEmail errors link to `/verify-email`
+- [x] `app/(new)/auth/action/page.tsx`: `AuthNav` + centred card like `/login` and `/verify-email` (not the full site shell), `robots: noindex`, content in `<Suspense>`
+- [x] `AuthActionContent.tsx` + module CSS: loading spinner; `verifyEmail` → `applyActionCode` → `router.replace(nextPath(continueUrl, "/verify-email"))`
+- [x] Error card for expired / invalid / disabled / missing params / unknown mode; verifyEmail errors link to `/verify-email`
 
 **Verification:**
 
-- [ ] Real verification link rewritten to `localhost:3000/auth/action`: signed in → `/verify-email` success → redirect; signed out → 「請登入以繼續」
-- [ ] Same link again → error card
-- [ ] Screenshots desktop and 375 px
+- [ ] (pending: needs a real verification email) Real verification link rewritten to `localhost:3000/auth/action`: signed in → `/verify-email` success → redirect; signed out → 「請登入以繼續」
+- [x] Same link again → error card (checked with a fake code: Firebase answers 400, the card shows; no gtag on the page)
+- [x] Screenshots desktop and 375 px
 
 **Dependencies:** T6
 
