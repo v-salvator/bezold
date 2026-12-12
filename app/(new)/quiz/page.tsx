@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/utils/seo";
+import { parseResultType } from "@/utils/quiz";
 import LaunchBanner from "../_components/LaunchBanner";
 import SiteNav from "../_components/SiteNav";
 import SiteFooter from "../_components/SiteFooter";
@@ -12,13 +13,18 @@ export const metadata: Metadata = pageMetadata({
   path: "/quiz",
 });
 
-export default function QuizPage() {
+export default function QuizPage({
+  searchParams,
+}: {
+  searchParams: { r?: string | string[] };
+}) {
+  const initialType = parseResultType(searchParams.r);
   return (
     <>
       <LaunchBanner />
       <SiteNav activeLink="開店測驗" />
       <div className="flex-1">
-        <QuizApp />
+        <QuizApp initialType={initialType} />
       </div>
       <SiteFooter />
     </>

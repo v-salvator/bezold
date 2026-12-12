@@ -68,11 +68,11 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `question` view: `n / 10` progress, options as buttons, choosing one advances, 上一題 goes back keeping the earlier answer highlighted
-- [ ] `result` view: card, name, tag, description, fit chips, % bars sorted high to low with the winner marked, 優勢, 地雷, 接店前先問, 重新測驗. Placeholders where the buyer club block and share button go (T6, T7)
-- [ ] On result: `history.replaceState` to `/quiz?r=<type>`; answers saved to `sessionStorage` `quizLastResult`
-- [ ] Reload on `?r=<own type>` shows `result`; 重新測驗 clears storage and returns to `/quiz`
-- [ ] Events: `quiz_start` (`entry_point: intro`), `quiz_answer` (`question_number`), `quiz_complete` (`result_type`)
+- [x] `question` view: `n / 10` progress, options as buttons, choosing one advances, 上一題 goes back keeping the earlier answer highlighted
+- [x] `result` view: card, name, tag, description, fit chips, % bars sorted high to low with the winner marked, 優勢, 地雷, 接店前先問, 重新測驗. Placeholders where the buyer club block and share button go (T6, T7)
+- [x] On result: `history.replaceState` to `/quiz?r=<type>`; answers saved to `sessionStorage` `quizLastResult`
+- [x] Reload on `?r=<own type>` shows `result`; 重新測驗 clears storage and returns to `/quiz`
+- [x] Events: `quiz_start` (`entry_point: intro`), `quiz_answer` (`question_number`), `quiz_complete` (`result_type`)
 
 **Verification:** Browser run to all 5 results; GA4 DebugView (or a `trackEvent` console check) shows the 3 events; 375 px
 
