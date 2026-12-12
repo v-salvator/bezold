@@ -1,7 +1,8 @@
-// * only `import type` here — tests/unit runs this file with plain `node --test`,
-// * which cannot resolve the `@/` alias at runtime. The caller resolves
+// * only `import type` or relative imports here — tests/unit runs this file with
+// * plain `node --test`, which cannot resolve the `@/` alias at runtime. The caller resolves
 // * status / listingType defaults before passing stores in.
 import type { Store } from "@/types";
+import { acquisitionSourceLabel } from "../constant/acquisitionSource.ts";
 
 // * mirrors ANALYTICS_TIMEZONE (constant/storeAnalytics.ts), which can't be
 // * imported here for the reason above
@@ -61,6 +62,16 @@ export const STORE_CSV_COLUMNS: StoreCsvColumn[] = [
   { key: "userInfo.lineId", value: (store) => store.userInfo?.lineId },
   { key: "userInfo.threadsId", value: (store) => store.userInfo?.threadsId },
   { key: "userInfo.createTime", value: (store) => store.userInfo?.createTime },
+  // * 「您從哪裡知道 Bezold？」 as its label, for marketing (issue #136)
+  {
+    key: "acquisitionSource",
+    value: (store) => acquisitionSourceLabel(store.acquisitionSource),
+  },
+  {
+    key: "acquisitionSourceOther",
+    value: (store) => store.acquisitionSourceOther,
+    freeText: true,
+  },
 ];
 
 const taipeiParts = (date: Date) => {

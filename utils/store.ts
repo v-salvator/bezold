@@ -250,5 +250,8 @@ export function omitSellerContact(store: Store): Store {
   // * 刊登費 state is the seller's business (it can hold an ATM account)
   delete publicStore.listingFee;
   delete publicStore.listingFeeReminder;
+  // * 「您從哪裡知道 Bezold？」 is for marketing only
+  delete publicStore.acquisitionSource;
+  delete publicStore.acquisitionSourceOther;
   return publicStore;
 }

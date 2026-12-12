@@ -107,15 +107,15 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `omitSellerContact()` deletes both fields
-- [ ] `utils/storeCsv.ts`: `acquisitionSource` (label) and `acquisitionSourceOther` (`freeText: true`) after `userInfo.createTime`; empty cells when absent
-- [ ] Admin edit page: the same field component; saved with conditional spreading (no `undefined` to `updateDoc`)
+- [x] `omitSellerContact()` deletes both fields; the public `/api/stores/highlight` endpoint (no callers, returned whole docs) now goes through it too
+- [x] `utils/storeCsv.ts`: `acquisitionSource` (label) and `acquisitionSourceOther` (`freeText: true`) after `userInfo.createTime`; empty cells when absent
+- [x] Admin edit page: antd `Select` + `Input` like the rest of that page (the storeForm component needs the `(new)` design tokens); saved with conditional spreading (no `undefined` to `updateDoc`)
 
 **Verification:**
 
-- [ ] `npm run test:unit`: `tests/unit/storeCsv.test.ts` — label, formula escaping, empty for old listings
-- [ ] Public `/store/[id]` page source contains neither field name
-- [ ] Admin edit on a dev listing changes the source and saves
+- [x] `npm run test:unit`: `tests/unit/storeCsv.test.ts` — label, formula escaping, empty for old listings
+- [ ] (pending: needs a listing with a source) Public `/store/[id]` page source contains neither field name
+- [ ] (pending: needs an admin sign-in) Admin edit on a dev listing changes the source and saves
 
 **Dependencies:** T3, T4 (field component)
 

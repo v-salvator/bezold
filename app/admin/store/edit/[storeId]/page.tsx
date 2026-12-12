@@ -27,6 +27,12 @@ import {
   getStoreDistrictByCity,
 } from "@/constant/StoreLocation";
 import DigitalAssetFields from "../../_components/DigitalAssetFields";
+import {
+  ACQUISITION_SOURCES,
+  ACQUISITION_SOURCE_OTHER,
+  ACQUISITION_SOURCE_OTHER_MAX,
+} from "@/constant/acquisitionSource";
+import { acquisitionSourceWriteFields } from "@/utils/acquisitionSource";
 
 interface EditStoreProps {
   params: { storeId: Store["id"] };
@@ -53,6 +59,14 @@ export default function EditStore({ params }: EditStoreProps) {
   }, [store]);
 
   const handleUpdateStore = async () => {
+    // * listings from before 「您從哪裡知道 Bezold？」 have no source: write
+    // * nothing for them rather than undefined
+    const acquisitionFields = storeCloned?.acquisitionSource
+      ? acquisitionSourceWriteFields({
+          acquisitionSource: storeCloned.acquisitionSource,
+          acquisitionSourceOther: storeCloned.acquisitionSourceOther ?? "",
+        })
+      : {};
     if (storeCloned && isDigitalAsset(storeCloned)) {
       // * listingType is fixed after creation; location fields stay ""
       await editStoreById(params.storeId, {
@@ -62,6 +76,7 @@ export default function EditStore({ params }: EditStoreProps) {
         priceNegotiable: !!storeCloned.priceNegotiable,
         tags: storeCloned.tags ?? [],
         ...digitalAssetWriteFields(storeCloned),
+        ...acquisitionFields,
       });
       api.success({
         message: "Successfuly update store",
@@ -87,6 +102,7 @@ export default function EditStore({ params }: EditStoreProps) {
         ...(storeCloned.equipment !== undefined
           ? { equipment: storeCloned.equipment }
           : {}),
+        ...acquisitionFields,
       });
       api.success({
         message: "Successfuly update store",
@@ -275,6 +291,34 @@ export default function EditStore({ params }: EditStoreProps) {
               label: option.label,
               value: option.value,
             }))}
+          />
+        </>
+      )}
+      <Typography.Title level={5}>
+        您從哪裡知道 Bezold？ Acquisition source
+      </Typography.Title>
+      <Select
+        defaultValue={storeCloned?.acquisitionSource}
+        placeholder="未填（刊登早於此問題）"
+        style={{ width: "100%" }}
+        onChange={(value) => handleStoreFieldChange("acquisitionSource", value)}
+        options={ACQUISITION_SOURCES.map((option) => ({
+          label: option.label,
+          value: option.value,
+        }))}
+      />
+      {storeCloned?.acquisitionSource === ACQUISITION_SOURCE_OTHER && (
+        <>
+          <Typography.Title level={5}>其他 Other source</Typography.Title>
+          <Input
+            defaultValue={storeCloned?.acquisitionSourceOther}
+            maxLength={ACQUISITION_SOURCE_OTHER_MAX}
+            onChange={(event) =>
+              handleStoreFieldChange(
+                "acquisitionSourceOther",
+                event.target.value,
+              )
+            }
           />
         </>
       )}
