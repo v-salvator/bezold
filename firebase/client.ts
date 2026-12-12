@@ -21,9 +21,10 @@ export const auth = getAuth(app);
 let analytics: Analytics | null = null;
 
 // * pages whose URL carries a secret (the one-time ?t= token on
-// * /listing-check). gtag attaches the full URL to every hit, so analytics
-// * stays off there entirely — page views, custom events and gtag's own.
-const ANALYTICS_BLOCKED_PATHS = ["/listing-check"];
+// * /listing-check, Firebase's oobCode on /auth/action). gtag attaches the
+// * full URL to every hit, so analytics stays off there entirely — page
+// * views, custom events and gtag's own.
+const ANALYTICS_BLOCKED_PATHS = ["/listing-check", "/auth/action"];
 
 export const getAnalyticsClient = async (): Promise<Analytics | null> => {
   if (typeof window === "undefined") return null;

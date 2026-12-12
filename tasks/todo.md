@@ -138,12 +138,12 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `lib/auth/action.ts` (relative imports only): `parseActionParams(searchParams)` → `{ mode, oobCode } | null`; `nextPath(continueUrl, fallback)` → path + query through the same rules as `safeRedirectPath()`
-- [ ] `/auth/action` added to `ANALYTICS_BLOCKED_PATHS` in `firebase/client.ts`
+- [x] `lib/auth/action.ts` (relative imports only): `parseActionParams(searchParams)` → `{ mode, oobCode } | null`; `nextPath(continueUrl, fallback)` → path + query through the same rules as `safeRedirectPath()`
+- [x] `/auth/action` added to `ANALYTICS_BLOCKED_PATHS` in `firebase/client.ts`
 
 **Verification:**
 
-- [ ] `npm run test:unit`: new `tests/unit/authAction.test.ts` — same-origin URL keeps path + query; `https://evil.example/x`, `//evil`, `javascript:`, garbage and missing → fallback
+- [x] `npm run test:unit`: new `tests/unit/authAction.test.ts` — same-origin URL keeps path + query; `https://evil.example/x`, `//evil`, `javascript:`, garbage and missing → fallback
 
 **Dependencies:** None
 
