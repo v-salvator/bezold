@@ -163,11 +163,11 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `public/quiz/og.png` and `og-{night,slow,cash,craft,scale}.png`: 1200×630, < 300 KB, real fonts (not fallback)
-- [ ] `scripts/quiz-og/` holds the template and a README with the render command
-- [ ] `generateMetadata`: title, description, `og:image`, Twitter card per the spec's table; canonical `/quiz`
+- [x] `public/quiz/og.png` and `og-{night,slow,cash,craft,scale}.png`: 1200×630, < 300 KB, real fonts (not fallback)
+- [x] `scripts/quiz-og/README.md` holds the render commands; the images are captured from the dev-only page `app/(new)/quiz/og-preview` (404 in production), which reuses the real illustration and fonts instead of a separate HTML template
+- [x] `generateMetadata`: title, description, `og:image`, Twitter card per the spec's table; canonical `/quiz`
 
-**Verification:** `curl -s "localhost:3000/quiz?r=<type>" | grep -E 'og:|twitter:|canonical'` for all 6; `sips -g pixelWidth -g pixelHeight` and `ls -l` on the PNGs; the user approves the images
+**Verification:** `curl -s "localhost:3000/quiz?r=<type>" | grep -E 'og:|twitter:|canonical'` for all 6; `sips -g pixelWidth -g pixelHeight` and `ls -l` on the PNGs; the user approves the images _(pending: shown in the end-of-run summary)_
 
 **Dependencies:** T1 (T2 for the look)
 
