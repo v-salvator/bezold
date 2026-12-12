@@ -13,6 +13,7 @@ import QuizCard from "../QuizCard";
 import QuizIntro from "../QuizIntro";
 import QuizQuestion from "../QuizQuestion";
 import QuizResult from "../QuizResult";
+import QuizSharedResult from "../QuizSharedResult";
 import styles from "./QuizApp.module.css";
 
 // * the visitor's own answers, kept in this tab only, so a reload or the
@@ -25,6 +26,8 @@ type QuizView =
   // * `?r=` given: waiting for the client to tell own result from shared
   | { name: "pending" }
   | { name: "intro" }
+  // * someone else's result, from a share link
+  | { name: "shared"; resultType: QuizType }
   | { name: "question"; questionIndex: number; answers: number[] }
   | { name: "result"; resultType: QuizType; answers: number[] };
 
@@ -76,7 +79,7 @@ export default function QuizApp({
     if (saved && pickWinner(scoreAnswers(saved)) === initialType) {
       setView({ name: "result", resultType: initialType, answers: saved });
     } else {
-      setView({ name: "intro" });
+      setView({ name: "shared", resultType: initialType });
     }
   }, [initialType]);
 
@@ -92,7 +95,16 @@ export default function QuizApp({
   }
 
   function startQuiz() {
-    trackEvent("quiz_start", { entry_point: "intro" });
+    if (view.name === "shared") {
+      trackEvent("quiz_start", {
+        entry_point: "shared_result",
+        shared_type: view.resultType,
+      });
+      // * the URL no longer names a result while this visitor takes the quiz
+      replaceUrl(null);
+    } else {
+      trackEvent("quiz_start", { entry_point: "intro" });
+    }
     setView({ name: "question", questionIndex: 0, answers: [] });
     revealMain();
   }
@@ -144,7 +156,7 @@ export default function QuizApp({
   }
 
   const cardType =
-    view.name === "result"
+    view.name === "result" || view.name === "shared"
       ? view.resultType
       : view.name === "pending"
         ? initialType
@@ -181,6 +193,9 @@ export default function QuizApp({
             onSelect={selectOption}
             onBack={goBack}
           />
+        )}
+        {view.name === "shared" && (
+          <QuizSharedResult resultType={view.resultType} onStart={startQuiz} />
         )}
         {view.name === "result" && (
           <QuizResult

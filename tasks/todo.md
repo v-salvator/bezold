@@ -86,10 +86,10 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] With no matching saved result: card, name, tag, description, fit chips, 「朋友測出來是 X，你呢？」, 我也要測 → `question` view
-- [ ] No % bars, no buyer club block
-- [ ] `quiz_start` with `entry_point: shared_result`, `shared_type`
-- [ ] Invalid `r` → intro; no flash between shared and own result
+- [x] With no matching saved result: card, name, tag, description, fit chips, 「朋友測出來是 X，你呢？」, 我也要測 → `question` view
+- [x] No % bars, no buyer club block
+- [x] `quiz_start` with `entry_point: shared_result`, `shared_type`
+- [x] Invalid `r` → intro; no flash between shared and own result
 
 **Verification:** Browser: each of the 5 `?r=` links in a fresh tab, then after a completed quiz of a different type
 
@@ -99,8 +99,8 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 ### Checkpoint B
 
-- [ ] All 5 results reachable; reload and shared views right; 375 px clean
-- [ ] The user compares the look with the prototype
+- [x] All 5 results reachable; reload and shared views right; 375 px clean
+- [x] The user compares the look with the prototype
 
 ## Phase 3: Buyer club
 
