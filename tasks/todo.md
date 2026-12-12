@@ -209,7 +209,7 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [x] `docs/analytics-events.md` (or a short note in `CLAUDE.md` → Environment): the custom action URL `https://bezold.com.tw/auth/action`, set in Firebase Console only after deploy
+- [x] `docs/analytics-events.md` (or a short note in `CLAUDE.md` → Environment): the custom action URL `https://www.bezold.com.tw/auth/action`, set in Firebase Console only after deploy
 - [x] `SPEC.md` success criteria ticked or noted
 - [x] Full `npm run build`, lint, `npm run test:unit`, `npm run test:rules`
 
@@ -227,7 +227,7 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 ## After merge (the user)
 
 - [ ] Deploy rules
-- [ ] Check `https://bezold.com.tw/auth/action` loads (shows the missing-params card)
-- [ ] Firebase Console → Authentication → Templates → 自訂動作網址 = `https://bezold.com.tw/auth/action`
+- [ ] Check `https://www.bezold.com.tw/auth/action` loads (shows the missing-params card)
+- [ ] Firebase Console → Authentication → Templates → 自訂動作網址 = `https://www.bezold.com.tw/auth/action`
 - [ ] Fresh signup: email link has no `firebaseapp.com`
 - [ ] Comment on #136: root cause is the email links; item 4 is replaced by the custom action URL

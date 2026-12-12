@@ -136,7 +136,7 @@ acquisitionSourceOther?: string; // * free text when acquisitionSource is "other
 ### Rollout (order matters)
 
 1. Merge and deploy; `/auth/action` is live but unused.
-2. **The user** sets Firebase Console → Authentication → Templates → 編輯範本 → 自訂動作網址 = `https://bezold.com.tw/auth/action`. The setting is per project, so it also applies to dev (dev emails' links point at prod `/auth/action`, which works because it is the same Firebase project).
+2. **The user** sets Firebase Console → Authentication → Templates → 編輯範本 → 自訂動作網址 = `https://www.bezold.com.tw/auth/action`. The setting is per project, so it also applies to dev (dev emails' links point at prod `/auth/action`, which works because it is the same Firebase project).
 3. Emails sent before step 2 keep their firebaseapp.com links, which keep working.
 
 Before step 2, test locally by taking a real email link and replacing `https://bezold.firebaseapp.com/__/auth/action` with `http://localhost:3000/auth/action`.

@@ -238,7 +238,7 @@ handles those links on our own domain instead:
 
 **Console setting (not code), only after the page is deployed:** Firebase
 Console → Authentication → Templates → edit any template → 自訂動作網址 →
-`https://bezold.com.tw/auth/action`. It applies to every template and to dev
+`https://www.bezold.com.tw/auth/action` (the `www` host: the apex 308s to it). It applies to every template and to dev
 too (one Firebase project). Emails sent before the change keep their
 firebaseapp.com links, which keep working. To test locally before or after,
 replace `https://bezold.firebaseapp.com/__/auth/action` (or the custom URL's
