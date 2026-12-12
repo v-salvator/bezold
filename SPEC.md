@@ -147,7 +147,7 @@ Before step 2, test locally by taking a real email link and replacing `https://b
 
 ### Success criteria
 
-- [ ] Verification link (rewritten to localhost) verifies the account and lands on `/verify-email` → success → redirect target.
+- [x] Verification link (rewritten to localhost) verifies the account and lands on `/verify-email` → success → redirect target.
 - [ ] Same link opened in a signed-out browser lands on 「請登入以繼續」, and login then works as verified.
 - [ ] Reset-password link sets a new password; login with it works; lands on `/login?reset=done`.
 - [x] Reused or expired link shows the error card, no crash.
@@ -227,7 +227,7 @@ Where the build differs from the text above:
 - **Admin edit** uses antd `Select` / `Input` like the rest of that page; the storeForm field needs the `(new)` design tokens.
 - **`/auth/action`** uses `AuthNav` + a centred card like `/login` and `/verify-email`, not the full site shell.
 - **Also fixed:** `/api/stores/highlight` (public, no callers) returned whole store docs and now goes through `omitSellerContact()`; `getAnalyticsClient()` shares one init promise (two callers on page load threw `analytics/already-initialized`); `safeRedirectPath()` moved to `lib/auth/redirect.ts` and refuses `/\host`.
-- **Verified in the browser 2026-12-13** (signed in as the admin account, dev data): `user_id` on hits, /sell validation and write (test listing `mockStore/cMBvHvYSUz9V1YFWOxyn`), no source on the public page or API, admin edit. Still pending: the verify / reset success paths with real email links.
+- **Verified in the browser 2026-12-13** (signed in as the admin account, dev data): `user_id` on hits, /sell validation and write (test listing `mockStore/cMBvHvYSUz9V1YFWOxyn`), no source on the public page or API, admin edit. Verify link (real email, test account): `/auth/action` → `/verify-email` 「信箱驗證完成」 → `/store-list`, one `email_verified`, no `page_view` for `/auth/action`; the spent link shows the error card. Still pending: the reset success path.
 
 ## Decisions (were open questions)
 

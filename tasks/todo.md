@@ -163,7 +163,7 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Verification:**
 
-- [ ] (pending: needs a real verification email) Real verification link rewritten to `localhost:3000/auth/action`: signed in → `/verify-email` success → redirect; signed out → 「請登入以繼續」
+- [x] (2026-12-13, test account; signed-out case not re-run — the link was spent, and that branch is the unchanged `/verify-email` page) Real verification link rewritten to `localhost:3000/auth/action`: signed in → `/verify-email` success → redirect; signed out → 「請登入以繼續」
 - [x] Same link again → error card (checked with a fake code: Firebase answers 400, the card shows; no gtag on the page)
 - [x] Screenshots desktop and 375 px
 
