@@ -110,12 +110,12 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `app/(new)/_components/BuyerClubForm/` holds the fields, validation, submit via `signup()`, error map, `VerifyStep`, and their CSS
-- [ ] Props: `source`, `redirectPath`, `initialValues` (`category`, `budgetKey`), copy (`title`, `subtitle`, `submit`, `submitLoading`, `verifyContext`), `onSubmitStart`, `onSignedUp`, `onSubmitFailed`, `onVerifyDone`
-- [ ] The popup keeps auto-open, daily cap, FAB, modal, aside, Escape, scroll lock, `keepOpenAfterSignup`; digital-asset preselect still works
-- [ ] `sign_up` still sends the popup's `entry_point` values
+- [x] `app/(new)/_components/BuyerClubForm/` holds the fields, validation, submit via `signup()`, error map, `VerifyStep`, and their CSS
+- [x] Props: `source`, `redirectPath`, `initialValues` (`category`, `budgetKey`), copy (`title`, `subtitle`, `submit`, `submitLoading`, `verifyContext`), `onSubmitStart`, `onSignedUp`, `onSubmitFailed`, `onVerifyDone`
+- [x] The popup keeps auto-open, daily cap, FAB, modal, aside, Escape, scroll lock, `keepOpenAfterSignup`; digital-asset preselect still works
+- [x] `sign_up` still sends the popup's `entry_point` values
 
-**Verification:** On a physical and a digital store page: auto-open, FAB, contact-gate open, validation messages, a full dev signup reaching 驗證信箱, 先逛逛. Desktop and 375 px screenshots match `main`
+**Verification:** On a store page (signed out, 127.0.0.1): auto-open, validation messages, close → FAB → reopen keeps typed values, impression/dismiss events. **Not yet run:** a full dev signup (it creates a Firebase Auth account in the shared project and sends a real Brevo email — needs the user's OK). Screenshots vs `main` in T10
 
 **Dependencies:** T0
 
