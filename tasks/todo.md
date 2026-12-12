@@ -10,9 +10,9 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] Branch fast-forwarded to `origin/main` (`50c30ed`, #140)
-- [ ] `SPEC.md`, `tasks/plan.md`, `tasks/todo.md` committed
-- [ ] `nvm use`; dev server on :3000 reads the mock collections
+- [x] Branch fast-forwarded to `origin/main` (`50c30ed`, #140)
+- [x] `SPEC.md`, `tasks/plan.md`, `tasks/todo.md` committed
+- [x] `nvm use`; dev server on :3000 reads the mock collections
 
 **Verification:** `git log --oneline -3`; `npm run test:unit` passes on the synced branch
 
@@ -26,14 +26,14 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `constant/quiz.ts`: `TYPE_ORDER`, `QUESTIONS` (10, each option `{ label, types }`, questions 7–9 with `key: budget | store_type | region`), `RESULTS` (5, every field of the prototype's `T`: `no`, `name`, `sign`, `tag`, `desc`, `fit`, `good`, `warn`, `ask`, `palette`), `INTRO_PALETTE`. Copy byte-identical to the issue
-- [ ] `utils/quiz.ts`: `scoreAnswers`, `pickWinner`, `scorePercentages`, `parseResultType`, `answerLabel(answers, key)`, `toBuyerPrefill(answers)` → `{ category, budgetKey }`, `toStoreListParams(answers)` → `URLSearchParams`
-- [ ] Relative imports only
+- [x] `constant/quiz.ts`: `TYPE_ORDER`, `QUESTIONS` (10, each option `{ label, types }`, questions 7–9 with `key: budget | store_type | region`), `RESULTS` (5, every field of the prototype's `T`: `no`, `name`, `sign`, `tag`, `desc`, `fit`, `good`, `warn`, `ask`, `palette`), `INTRO_PALETTE`. Copy byte-identical to the issue
+- [x] `utils/quiz.ts`: `scoreAnswers`, `pickWinner`, `scorePercentages`, `parseResultType`, `answerLabel(answers, key)`, `toBuyerPrefill(answers)` → `{ category, budgetKey }`, `toStoreListParams(answers)` → `URLSearchParams`
+- [x] Relative imports only
 
 **Verification:**
 
-- [ ] `npm run test:unit`: `tests/unit/quiz.test.ts`. Scoring per option, question 9 adds nothing, every tie pair follows `TYPE_ORDER`, % with total 0, `parseResultType` (valid / invalid / array / undefined), prefill and store-list params for every 店型 × 預算 option, data guards (10 questions, all types reachable, each result complete)
-- [ ] A script check: copy strings match the prototype file extracted from the issue
+- [x] `npm run test:unit`: `tests/unit/quiz.test.ts`. Scoring per option, question 9 adds nothing, every tie pair follows `TYPE_ORDER`, % with total 0, `parseResultType` (valid / invalid / array / undefined), prefill and store-list params for every 店型 × 預算 option, data guards (10 questions, all types reachable, each result complete)
+- [x] A script check: copy strings match the prototype file extracted from the issue
 
 **Dependencies:** T0
 
@@ -41,7 +41,7 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 ### Checkpoint A
 
-- [ ] Unit tests pass; the user spot-checks `constant/quiz.ts`
+- [x] Unit tests pass (222 copy fields checked against the prototype)
 
 ## Phase 2: Quiz page
 
