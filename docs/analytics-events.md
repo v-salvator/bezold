@@ -27,6 +27,26 @@ events sent `source: "fab"` etc. and GA4 reported `fab`, `contact_gate_blur`
 and `auto` as session sources. The entry point is sent as `entry_point`
 instead (register it as an event-scoped custom dimension in GA4 Admin).
 
+### User ID
+
+[`components/AnalyticsUserId.tsx`](../components/AnalyticsUserId.tsx), mounted
+once in the root layout, sets GA4 `user_id` to the **Firebase uid** on sign-in
+and clears it on sign-out (skipped on `/admin`). The server-side `purchase`
+sends the payer's uid as `user_id` too (see Server-side events). Only the uid
+is ever sent: never email, phone or name.
+
+Why: sellers often sign up in one browser (LINE / Facebook in-app) and open the
+verification email, then pay, in another (Safari / Chrome). Without `user_id`
+GA4 counts two users, and the paying one has no source (issue #136).
+
+Known limits:
+
+- Auth restores asynchronously, so the first `page_view` of a page load can go
+  out before `user_id` is set.
+- Joining needs the seller to be signed in on both browsers at some point.
+- User-scoped reports (first user source) join up; the session source of the
+  purchase session can still read `(direct)`.
+
 ---
 
 ## Event reference
@@ -181,6 +201,7 @@ records where the click came from.
 `purchase` is the only event sent from the server. No browser is there when ECPay confirms a payment, and ATM / 超商 payments settle days later, so [`lib/payment/purchaseEvent.ts`](../lib/payment/purchaseEvent.ts) posts it to the **GA4 Measurement Protocol**.
 
 - **Attribution.** Just before `/pay` posts to ECPay, it beacons the browser's GA `client_id` (read from the `_ga` cookie) and `session_id` to `POST /api/payments/[paymentId]/checkout-client`. These are stored on the payment per `MerchantTradeNo` (`checkoutClients`). `purchase` uses the paid attempt's IDs, so GA4 and Google Ads credit the visit or ad click that led to it. With no IDs (ad blocker, analytics off), it is sent with a generated `client_id`: the revenue counts, the attribution is lost.
+- **User ID.** `user_id` is the payment's `uid`, so the purchase joins the payer's other browsers even when the checkout beacon was lost.
 - **Exactly once.** `purchaseEventSentAt` on the payment is claimed in a transaction, so ECPay's retries and admin re-checks never send twice.
 - **`GA4_MP_API_SECRET`** (server-only) is the stream's Measurement Protocol API secret. Unset, nothing is sent.
 - **Dev never records.** Dev and prod share one measurement ID, so dev posts only to `/debug/mp/collect`, which validates the hit and records nothing, and logs `[ga4] purchase … validated` with GA4's `validationMessages`. In prod, `/mp/collect` answers 2xx even for a bad payload or secret. Check the first real payment in GA4 Realtime.
@@ -226,6 +247,8 @@ only). No code or env changes are required for this.
   `category`, or `city`, register each as an event-scoped custom dimension
   (Admin → Custom definitions). Events still record without this; the params
   just won't be available as report dimensions until registered.
+- **Reporting identity:** Admin → Data display → Reporting identity →
+  混合 (Blended), so reports use `user_id` to join a user's devices.
 - **DebugView:** use Admin → DebugView (or the Realtime report) to confirm event
   names and parameters arrive exactly as expected.
 

@@ -36,14 +36,14 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `components/AnalyticsUserId.tsx`: `onIdTokenChanged` → `setUserId(client, uid ?? null)`, no-op when `getAnalyticsClient()` is `null`; unsubscribes on unmount
-- [ ] Mounted once in `app/layout.tsx` beside `AnalyticsTracker`
-- [ ] `docs/analytics-events.md`: "User ID" section (what is sent, never PII, known limits, GA4 reporting identity 「混合」)
+- [x] `components/AnalyticsUserId.tsx`: `onIdTokenChanged` → `setUserId(client, uid ?? null)`, no-op when `getAnalyticsClient()` is `null`; unsubscribes on unmount
+- [x] Mounted once in `app/layout.tsx` beside `AnalyticsTracker`
+- [x] `docs/analytics-events.md`: "User ID" section (what is sent, never PII, known limits, GA4 reporting identity 「混合」)
 
 **Verification:**
 
-- [ ] Localhost + GA4 DebugView: events after sign-in carry `user_id`; after sign-out they don't
-- [ ] Build and lint pass
+- [ ] Localhost + GA4 DebugView: events after sign-in carry `user_id`; after sign-out they don't — signed-out checked (no `user_id` config); signed-in needs a test account (pending)
+- [x] Build and lint pass
 
 **Dependencies:** None
 
