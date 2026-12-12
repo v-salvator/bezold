@@ -42,7 +42,7 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Verification:**
 
-- [ ] Localhost + GA4 DebugView: events after sign-in carry `user_id`; after sign-out they don't — signed-out checked (no `user_id` config); signed-in needs a test account (pending)
+- [x] Localhost: signed in, every `/g/collect` hit carries `uid` (after the `AnalyticsTracker` fix, the first `page_view` of a full load too); signed out, no `user_id`
 - [x] Build and lint pass
 
 **Dependencies:** None
@@ -92,8 +92,8 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Verification:**
 
-- [ ] (pending: needs a signed-in test account) Localhost (dev data): submit blocked without a source and with empty 其他; a physical and a digital submit each write both fields to `mockStore`
-- [ ] (pending: needs a signed-in test account) Screenshot of the field, desktop and 375 px
+- [x] Localhost (dev data): submit blocked without a source and with empty 其他; a physical and a digital submit each write both fields to `mockStore`
+- [x] Screenshot of the field, desktop and 375 px
 
 **Dependencies:** T3
 
@@ -114,8 +114,8 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 **Verification:**
 
 - [x] `npm run test:unit`: `tests/unit/storeCsv.test.ts` — label, formula escaping, empty for old listings
-- [ ] (pending: needs a listing with a source) Public `/store/[id]` page source contains neither field name
-- [ ] (pending: needs an admin sign-in) Admin edit on a dev listing changes the source and saves
+- [x] Public `/store/[id]` page source (and `/api/stores/[id]`) contains neither field name
+- [x] Admin edit on a dev listing changes the source and saves
 
 **Dependencies:** T3, T4 (field component)
 

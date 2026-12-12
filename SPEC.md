@@ -110,12 +110,12 @@ acquisitionSourceOther?: string; // * free text when acquisitionSource is "other
 
 ### Success criteria
 
-- [ ] /sell cannot submit without a source; 其他 cannot submit with empty text.
-- [ ] A submitted listing in `mockStore` has both fields; a non-`other` choice stores `acquisitionSourceOther: ""`.
+- [x] /sell cannot submit without a source; 其他 cannot submit with empty text.
+- [x] A submitted listing in `mockStore` has both fields; a non-`other` choice stores `acquisitionSourceOther: ""`.
 - [x] Rules: `assertSucceeds` for the exact /sell payload with the new fields (physical and digital); `assertFails` for an unknown value and for 101-character other text; an owner update touching `acquisitionSource` fails.
 - [x] CSV unit test: label in `acquisitionSource`, formula-escaped `acquisitionSourceOther`, empty cells for old listings.
-- [ ] Public store page payload (RSC) contains neither field.
-- [ ] Admin edit can change the source and save without `undefined` errors.
+- [x] Public store page payload (RSC) contains neither field.
+- [x] Admin edit can change the source and save without `undefined` errors.
 
 ---
 
@@ -227,7 +227,7 @@ Where the build differs from the text above:
 - **Admin edit** uses antd `Select` / `Input` like the rest of that page; the storeForm field needs the `(new)` design tokens.
 - **`/auth/action`** uses `AuthNav` + a centred card like `/login` and `/verify-email`, not the full site shell.
 - **Also fixed:** `/api/stores/highlight` (public, no callers) returned whole store docs and now goes through `omitSellerContact()`; `getAnalyticsClient()` shares one init promise (two callers on page load threw `analytics/already-initialized`); `safeRedirectPath()` moved to `lib/auth/redirect.ts` and refuses `/\host`.
-- **Not verified in a browser** (needs a signed-in test account or a real email): signed-in `user_id`, the /sell question and write, admin edit, the RSC payload check, the verify / reset success paths. Listed under "pending" in `tasks/todo.md`.
+- **Verified in the browser 2026-12-13** (signed in as the admin account, dev data): `user_id` on hits, /sell validation and write (test listing `mockStore/cMBvHvYSUz9V1YFWOxyn`), no source on the public page or API, admin edit. Still pending: the verify / reset success paths with real email links.
 
 ## Decisions (were open questions)
 
