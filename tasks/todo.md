@@ -128,8 +128,8 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 **Acceptance criteria:**
 
 - [x] Signed out: heading 「符合「{name}」的店，一上架就通知你」 + the prototype's lede with budget and region; `BuyerClubForm` with `source: "quiz_shop_type"`, `redirectPath: /quiz?r=<type>`, prefill from `toBuyerPrefill`, submit 「免費加入買家俱樂部 →」
-- [ ] After signup: the 驗證信箱 step stays (no jump to the signed-in view); `quiz_signup` with `result_type` _(built; live check needs the user's OK — real Firebase Auth account + Brevo email)_
-- [ ] `auth/email-already-in-use`: 「此電子信箱已被註冊」 plus a 登入 link to `/login?redirect=<encoded /quiz?r=type>` _(built; live check needs the user's OK — real Firebase Auth account + Brevo email)_
+- [x] After signup: the 驗證信箱 step stays (no jump to the signed-in view); `quiz_signup` with `result_type` _(checked live 2026-12-13)_
+- [x] `auth/email-already-in-use`: 「此電子信箱已被註冊」 plus a 登入 link to `/login?redirect=<encoded /quiz?r=type>` _(checked live 2026-12-13)_
 - [x] Signed in: 「看符合你的頂讓店 →」 to `/store-list?<toStoreListParams>`
 - [x] Nothing renders in the block until auth resolves
 
@@ -199,7 +199,7 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 **Acceptance criteria:**
 
 - [x] `docs/analytics-events.md`: the 5 quiz events, their parameters, the custom dimensions to register, and the GA4 key event → Google Ads import step
-- [x] Every success criterion in `SPEC.md` checked _(7 of 11 ticked; the live signup, repeat Email, GA4 DebugView and popup screenshots are annotated there)_
+- [x] Every success criterion in `SPEC.md` checked _(9 of 11 ticked; GA4 DebugView and the popup screenshots are annotated there)_
 - [ ] _(at PR time)_ PR body notes the dropped 「後台看得到…結果類型」 item and the GA4 / Ads console steps; before/after screenshots per CLAUDE.md
 
 **Verification:** `npm run build`, lint, `npm run test:unit`; the spec's manual checklist
