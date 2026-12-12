@@ -55,7 +55,7 @@
 .subtitle {
   display: flex;
   justify-content: space-between;
-  align-items: end;
+  align-items: flex-end;
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 6px;

@@ -221,17 +221,17 @@ export function pickWinner(scores: Record<QuizType, number>): QuizType {
 
 ## Success Criteria
 
-- [ ] `/quiz` shows the intro; 10 questions lead to the result the issue's scoring gives (unit-tested, and verified in the browser for all 5 types).
-- [ ] `/quiz?r=<type>` shows that type's shared card and 我也要測 starts the quiz; invalid `r` shows the intro.
-- [ ] At 375 px, every view has no horizontal scroll.
-- [ ] Signing up from the result page creates a buyer club member (`fromBuyerClub: true`, `buyerProfile`), sends the verification email linking back to `/quiz?r=<type>`, and the member shows in `/admin/buyer-profiles`.
-- [ ] A repeat Email shows 「此電子信箱已被註冊」 with a login link that returns to the result.
-- [ ] Each of the 6 URLs serves the right `og:title`, `og:description` and `og:image` (1200×630, < 300 KB).
-- [ ] `quiz_start`, `quiz_answer`, `quiz_complete`, `quiz_signup`, `quiz_share` appear in GA4 DebugView with the parameters above; `sign_up` carries `entry_point: quiz_shop_type`.
-- [ ] Store page buyer club popup behaves and looks as before.
-- [ ] The logo is the site's existing one (the page uses `SiteNav`).
-- [ ] The nav shows 開店測驗 after 我要頂出 on every page, highlighted on `/quiz`; at 375 px the phone row scrolls sideways without the page scrolling, and at 1024 px the desktop row stays on one line.
-- [ ] `npm run test:unit`, lint and `npm run build` pass.
+- [x] `/quiz` shows the intro; 10 questions lead to the result the issue's scoring gives (unit-tested, and verified in the browser for all 5 types).
+- [x] `/quiz?r=<type>` shows that type's shared card and 我也要測 starts the quiz; invalid `r` shows the intro.
+- [x] At 375 px, every view has no horizontal scroll.
+- [ ] Signing up from the result page creates a buyer club member (`fromBuyerClub: true`, `buyerProfile`), sends the verification email linking back to `/quiz?r=<type>`, and the member shows in `/admin/buyer-profiles`. _(built; the live check needs the user's OK: it creates a real Firebase Auth account and sends a real Brevo email)_
+- [ ] A repeat Email shows 「此電子信箱已被註冊」 with a login link that returns to the result. _(built; same live check as above)_
+- [x] Each of the 6 URLs serves the right `og:title`, `og:description` and `og:image` (1200×630, < 300 KB).
+- [ ] `quiz_start`, `quiz_answer`, `quiz_complete`, `quiz_signup`, `quiz_share` appear in GA4 DebugView with the parameters above; `sign_up` carries `entry_point: quiz_shop_type`. _(checked locally in `dataLayer` for quiz_start / quiz_answer / quiz_complete / quiz_share; quiz_signup and sign_up need the live signup; DebugView after deploy)_
+- [ ] Store page buyer club popup behaves and looks as before. _(behaviour checked; the visual comparison with main comes with the PR's before/after screenshots)_
+- [x] The logo is the site's existing one (the page uses `SiteNav`).
+- [x] The nav shows 開店測驗 after 我要頂出 on every page, highlighted on `/quiz`; at 375 px the phone row scrolls sideways without the page scrolling, and at 1024 px the desktop row stays on one line.
+- [x] `npm run test:unit`, lint and `npm run build` pass.
 
 ## Open Questions
 

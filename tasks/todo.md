@@ -198,9 +198,9 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `docs/analytics-events.md`: the 5 quiz events, their parameters, the custom dimensions to register, and the GA4 key event → Google Ads import step
-- [ ] Every success criterion in `SPEC.md` checked
-- [ ] PR body notes the dropped 「後台看得到…結果類型」 item and the GA4 / Ads console steps; before/after screenshots per CLAUDE.md
+- [x] `docs/analytics-events.md`: the 5 quiz events, their parameters, the custom dimensions to register, and the GA4 key event → Google Ads import step
+- [x] Every success criterion in `SPEC.md` checked _(7 of 11 ticked; the live signup, repeat Email, GA4 DebugView and popup screenshots are annotated there)_
+- [ ] _(at PR time)_ PR body notes the dropped 「後台看得到…結果類型」 item and the GA4 / Ads console steps; before/after screenshots per CLAUDE.md
 
 **Verification:** `npm run build`, lint, `npm run test:unit`; the spec's manual checklist
 
