@@ -43,7 +43,7 @@ Build order: `ga-user-id` → `acquisition-source` → `auth-action` (the last n
 
 ### Known limits (documented, not fixed)
 
-- Auth restores asynchronously, so the first `page_view` of a page load can go out before `user_id` is set.
+- ~~Auth restores asynchronously, so the first `page_view` of a page load can go out before `user_id` is set.~~ Fixed during verification: most navigations here are full page loads, so `AnalyticsTracker` now waits for `auth.authStateReady()` and sets `user_id` before each `page_view`.
 - Stitching needs the seller to be signed in on both browsers at some point. In the LINE → Safari case they are: signed up in LINE, then logged in on Safari.
 - Session-scoped source of the purchase session can still read `(direct)`; user-scoped reports (first user source) join up.
 
@@ -58,7 +58,7 @@ Build order: `ga-user-id` → `acquisition-source` → `auth-action` (the last n
 
 ### Success criteria
 
-- [ ] Signed in on localhost, GA4 DebugView shows `user_id` = uid on events after sign-in; after sign-out, new events have no `user_id`.
+- [x] Signed in on localhost, GA4 DebugView shows `user_id` = uid on events after sign-in; after sign-out, new events have no `user_id`.
 - [x] Unit test: `buildPurchasePayload({ userId: "u1", … }).user_id === "u1"`; omitted when `userId` is absent.
 - [ ] Dev `purchase` validation log (`[ga4] purchase … validated`) shows no validation messages with `user_id` set.
 

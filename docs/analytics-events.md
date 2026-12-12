@@ -32,7 +32,8 @@ instead (register it as an event-scoped custom dimension in GA4 Admin).
 [`components/AnalyticsUserId.tsx`](../components/AnalyticsUserId.tsx), mounted
 once in the root layout, sets GA4 `user_id` to the **Firebase uid** on sign-in
 and clears it on sign-out (skipped on `/admin`). The server-side `purchase`
-sends the payer's uid as `user_id` too (see Server-side events). Only the uid
+sends the payer's uid as `user_id` too (see Server-side events). `AnalyticsTracker` waits for auth to restore (`auth.authStateReady()`) and sets
+`user_id` before each `page_view`, so a full page load's first hit carries it. Only the uid
 is ever sent: never email, phone or name.
 
 Why: sellers often sign up in one browser (LINE / Facebook in-app) and open the
@@ -41,8 +42,6 @@ GA4 counts two users, and the paying one has no source (issue #136).
 
 Known limits:
 
-- Auth restores asynchronously, so the first `page_view` of a page load can go
-  out before `user_id` is set.
 - Joining needs the seller to be signed in on both browsers at some point.
 - User-scoped reports (first user source) join up; the session source of the
   purchase session can still read `(direct)`.
