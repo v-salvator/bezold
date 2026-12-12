@@ -1,0 +1,71 @@
+.card {
+  width: min(100%, 460px);
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 5px 5px 0 var(--ink);
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 16px;
+  border-bottom: 1.5px solid var(--ink);
+  font: 600 11px/1.4 var(--mono);
+  letter-spacing: 1.8px;
+  color: var(--ink-2);
+}
+
+.number {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.figure {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-bottom: 1.5px solid var(--ink);
+  transition: background 0.5s;
+
+  & > svg {
+    position: absolute;
+    inset: 0;
+  }
+
+  @media (max-width: 860px) {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+.caption {
+  padding: 16px 18px 18px;
+}
+
+.title {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.subtitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.url {
+  font: 600 11px var(--mono);
+  letter-spacing: 1px;
+  color: var(--accent);
+  white-space: nowrap;
+}

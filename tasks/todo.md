@@ -51,10 +51,10 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `ShopIllustration` renders the prototype's SVG for any palette (intro 頂讓中 with shutter, night stars and moon, noren variant)
-- [ ] `QuizCard` shows `NO. xx`, the illustration, a title and subtitle, and BEZOLD.COM.TW
-- [ ] `/quiz` shows `LaunchBanner`, `SiteNav activeLink="開店測驗"`, the intro (title, lead, 開始測驗, meta chips, 3 steps), `SiteFooter`
-- [ ] Two-column on desktop, stacked at 375 px, no sideways scroll
+- [x] `ShopIllustration` renders the prototype's SVG for any palette (intro 頂讓中 with shutter, night stars and moon, noren variant)
+- [x] `QuizCard` shows `NO. xx`, the illustration, a title and subtitle, and BEZOLD.COM.TW
+- [x] `/quiz` shows `LaunchBanner`, `SiteNav activeLink="開店測驗"`, the intro (title, lead, 開始測驗, meta chips, 3 steps), `SiteFooter`
+- [x] Two-column on desktop, stacked at 375 px, no sideways scroll
 
 **Verification:** Browser at 1440 and 375 px beside the prototype on :4310
 
