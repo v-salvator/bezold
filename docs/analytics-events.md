@@ -57,7 +57,7 @@ Known limits:
 | `store_listing_submit`         | A store listing is **successfully created** (after the Firestore write)                                                                                                                                                | `store_id`, `category`, `city`, `listing_type`, `acquisition_source` (answer to 「您從哪裡知道 Bezold？」, see [`constant/acquisitionSource.ts`](../constant/acquisitionSource.ts)) | [`SellForm.tsx`](<../app/(new)/sell/_components/SellForm.tsx>)                                     |
 | `store_listing_edit`           | A store listing is **successfully updated** (after the Firestore write)                                                                                                                                                | `store_id`, `category`, `city`, `listing_type`                                                                                                                                      | [`EditListingForm.tsx`](<../app/(new)/my-listings/edit/[storeId]/_components/EditListingForm.tsx>) |
 | `sign_up`                      | An account is **successfully created** (auth + user doc)                                                                                                                                                               | `method` (`"email"`), `entry_point`                                                                                                                                                 | [`signup.ts`](../lib/auth/signup.ts) (every signup surface)                                        |
-| `verification_email_sent`      | A verification email is sent (signup or resend)                                                                                                                                                                        | `trigger`, `entry_point`                                                                                                                                                            | [`verification.ts`](../lib/auth/verification.ts)                                                   |
+| `verification_email_sent`      | A verification email is sent (signup or resend)                                                                                                                                                                        | `trigger`, `entry_point`, `delivery`                                                                                                                                                | [`verification.ts`](../lib/auth/verification.ts)                                                   |
 | `email_verified`               | The first time this page session sees the account flip to verified                                                                                                                                                     | `detected_by` (`page_load` / `manual_check`)                                                                                                                                        | [`useEmailVerification.ts`](../hooks/useEmailVerification.ts)                                      |
 | `newsletter_view`              | The homepage newsletter block scrolls into view                                                                                                                                                                        | `location` (`"home_after_hero"`)                                                                                                                                                    | [`Newsletter.tsx`](<../app/(new)/_components/Newsletter.tsx>)                                      |
 | `acceleration_cta_click`       | User clicks any 頂讓加速包 (acceleration package) CTA                                                                                                                                                                  | `plan`                                                                                                                                                                              | See CTA table below                                                                                |
@@ -121,6 +121,8 @@ The funnel `sign_up` → `verification_email_sent` (`trigger: "signup"`) →
 | `entry_point` | `sell_gate`            | Resent from the gate on `/sell`                                                    |
 | `entry_point` | `my_listings_gate`     | Resent from the gate on `/my-listings`                                             |
 | `entry_point` | `edit_listing_gate`    | Resent from the gate on `/my-listings/edit/[storeId]`                              |
+| `delivery`    | `bezold`               | Sent by our server through Brevo, linking to `/auth/action`                        |
+| `delivery`    | `firebase`             | Fallback: Firebase's own email, linking through `bezold.firebaseapp.com`           |
 | `detected_by` | `page_load`            | Noticed by the automatic re-check (page load or returning to the tab)              |
 | `detected_by` | `manual_check`         | Noticed when the user pressed 「我已完成驗證」                                     |
 
@@ -236,13 +238,25 @@ handles those links on our own domain instead:
 - The page is in `ANALYTICS_BLOCKED_PATHS`: its URL carries the one-time
   `oobCode`.
 
-**Console setting (not code), only after the page is deployed:** Firebase
-Console → Authentication → Templates → edit any template → 自訂動作網址 →
-`https://www.bezold.com.tw/auth/action` (the `www` host: the apex 308s to it). It applies to every template and to dev
-too (one Firebase project). Emails sent before the change keep their
-firebaseapp.com links, which keep working. To test locally before or after,
-replace `https://bezold.firebaseapp.com/__/auth/action` (or the custom URL's
-origin) in a real email link with `http://localhost:3000/auth/action`.
+**Who sends the emails.** Firebase refuses to change this project's custom
+action URL (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`, 2026-12-13), so the verify
+and reset emails are sent by us instead:
+[`/api/auth/verification-email`](../app/api/auth/verification-email/route.ts)
+(signed-in member) and
+[`/api/auth/password-reset-email`](../app/api/auth/password-reset-email/route.ts)
+(public) create the link with the Admin SDK, rewrite it to
+`{NEXT_PUBLIC_APP_URL}/auth/action?mode=…&oobCode=…` (`ownActionLink()` in
+[`lib/auth/actionLink.ts`](../lib/auth/actionLink.ts)) and send it through
+Brevo from hello@bezold.com.tw. Each address gets one email of each type a
+minute and 10 a day (`mockAuthEmail` / `prodAuthEmail`, Admin SDK only); an
+unknown address on the reset endpoint answers like a known one. If Brevo or
+`NEXT_PUBLIC_APP_URL` is missing or the send fails, the browser falls back to
+Firebase's own email, whose link still goes through firebaseapp.com —
+`verification_email_sent` says which one went out (`delivery`). Preview the
+emails with `node scripts/preview-auth-emails.mjs`.
+
+To test a link locally, replace its origin with `http://localhost:3000` (dev
+emails already use the dev `NEXT_PUBLIC_APP_URL`).
 
 `bezold.firebaseapp.com` also stays in GA4's 「不需要的參照連結網址」 for those
 older links.

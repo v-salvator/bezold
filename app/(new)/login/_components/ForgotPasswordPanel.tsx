@@ -6,6 +6,7 @@ import { auth } from "@/firebase/client";
 import Button from "@/components/refactored/Button";
 import FormField from "@/components/refactored/FormField";
 import { maskEmail } from "@/utils/string";
+import { authEmailError } from "@/lib/auth/verification";
 import styles from "./ForgotPasswordPanel.module.css";
 
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -42,10 +43,12 @@ export default function ForgotPasswordPanel({
     setError(null);
     setLoading(true);
     try {
-      auth.languageCode = "zh-TW";
-      await sendPasswordResetEmail(auth, trimmedEmail, {
-        url: `${window.location.origin}/login?reset=done`,
-      });
+      if ((await sendThroughServer(trimmedEmail)) === "fallback") {
+        auth.languageCode = "zh-TW";
+        await sendPasswordResetEmail(auth, trimmedEmail, {
+          url: `${window.location.origin}/login?reset=done`,
+        });
+      }
       setSentTo(trimmedEmail);
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
@@ -136,4 +139,24 @@ export default function ForgotPasswordPanel({
       </form>
     </>
   );
+}
+
+// Our server sends the reset email through Brevo with a link to /auth/action
+// (issue #136). "fallback" whenever it didn't: not configured, Brevo failed,
+// or the request itself failed — then Firebase sends its own.
+async function sendThroughServer(email: string): Promise<"sent" | "fallback"> {
+  let response: Response;
+  try {
+    response = await fetch("/api/auth/password-reset-email", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+  } catch {
+    return "fallback";
+  }
+  if (response.ok) return "sent";
+  if (response.status === 400) throw authEmailError("auth/invalid-email");
+  if (response.status === 429) throw authEmailError("auth/too-many-requests");
+  return "fallback";
 }

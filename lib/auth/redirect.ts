@@ -16,3 +16,9 @@ export function safeRedirectPath(path: string | null | undefined): string {
   }
   return path;
 }
+
+// * /verify-email remembers where to go once the account is verified
+export function verifyEmailHref(redirectPath: string): string {
+  const params = new URLSearchParams({ redirect: redirectPath });
+  return `/verify-email?${params.toString()}`;
+}
