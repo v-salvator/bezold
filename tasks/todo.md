@@ -179,15 +179,15 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `resetPassword`: `verifyPasswordResetCode` on load → form (email shown, new password + confirm, min 6, match) → `confirmPasswordReset` → `router.replace(nextPath(continueUrl, "/login?reset=done"))`; errors link to `/login`
-- [ ] `recoverEmail`: `checkActionCode` → `applyActionCode` → 「信箱已還原為 {email}」 with links to `/login`
-- [ ] Sub-components at the bottom of `AuthActionContent.tsx` unless it gets hard to read
+- [x] `resetPassword`: `verifyPasswordResetCode` on load → form (email shown, new password + confirm, min 6, match) → `confirmPasswordReset` → `router.replace(nextPath(continueUrl, "/login?reset=done"))`; errors link to `/login`
+- [x] `recoverEmail`: `checkActionCode` → `applyActionCode` → 「信箱已還原為 {email}」 with links to `/login`
+- [x] Sub-components at the bottom of `AuthActionContent.tsx` unless it gets hard to read
 
 **Verification:**
 
-- [ ] Real reset link rewritten to localhost: new password set, login with it works, lands on `/login?reset=done` banner
-- [ ] Mismatched / short password shows inline errors; reused link shows the error card
-- [ ] Screenshots of the reset form, desktop and 375 px
+- [ ] (pending: needs a real reset email) Real reset link rewritten to localhost: new password set, login with it works, lands on `/login?reset=done` banner
+- [ ] Mismatched / short password shows inline errors (pending: needs a valid code); reused link shows the error card (checked with a fake code, also for recoverEmail)
+- [ ] (pending: needs a valid code) Screenshots of the reset form, desktop and 375 px
 
 **Dependencies:** T7
 

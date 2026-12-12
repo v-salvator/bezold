@@ -3,9 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import NextLink from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { applyActionCode } from "firebase/auth";
+import {
+  applyActionCode,
+  checkActionCode,
+  confirmPasswordReset,
+  verifyPasswordResetCode,
+} from "firebase/auth";
 import Button from "@/components/refactored/Button";
 import Card from "@/components/refactored/Card";
+import FormField from "@/components/refactored/FormField";
 import { auth } from "@/firebase/client";
 import {
   type AuthActionMode,
@@ -27,9 +33,14 @@ const errorMessage = (error: unknown) =>
   ACTION_ERRORS[(error as { code?: string }).code ?? ""] ??
   "發生未知錯誤，請稍後再試。";
 
+// * Firebase's own minimum (auth/weak-password below that)
+const PASSWORD_MIN_LENGTH = 6;
+
 type ViewState =
   | { kind: "working" }
-  | { kind: "failed"; mode: AuthActionMode | null; message: string };
+  | { kind: "failed"; mode: AuthActionMode | null; message: string }
+  | { kind: "resetForm"; email: string; oobCode: string; next: string }
+  | { kind: "recovered"; email: string };
 
 export default function AuthActionContent() {
   const router = useRouter();
@@ -66,17 +77,157 @@ export default function AuthActionContent() {
       return;
     }
 
-    setView({
-      kind: "failed",
-      mode: null,
-      message: "這個連結目前無法在此處理。",
-    });
+    if (mode === "resetPassword") {
+      // * only checks the code: it is spent when the new password is saved,
+      // * so a mail scanner opening the link first does no harm
+      verifyPasswordResetCode(auth, oobCode)
+        .then((email) =>
+          setView({
+            kind: "resetForm",
+            email,
+            oobCode,
+            next: nextPath(continueUrl, "/login?reset=done"),
+          }),
+        )
+        .catch((error) =>
+          setView({ kind: "failed", mode, message: errorMessage(error) }),
+        );
+      return;
+    }
+
+    // * recoverEmail: someone changed the account's email; this link puts the
+    // * old one back
+    checkActionCode(auth, oobCode)
+      .then(async (info) => {
+        await applyActionCode(auth, oobCode);
+        setView({ kind: "recovered", email: info.data.email ?? "" });
+      })
+      .catch((error) =>
+        setView({ kind: "failed", mode, message: errorMessage(error) }),
+      );
   }, [router, searchParams]);
 
   if (view.kind === "failed") {
     return <FailedCard mode={view.mode} message={view.message} />;
   }
+  if (view.kind === "resetForm") {
+    return (
+      <ResetPasswordForm
+        email={view.email}
+        oobCode={view.oobCode}
+        onDone={() => router.replace(view.next)}
+        onLinkFailed={(message) =>
+          setView({ kind: "failed", mode: "resetPassword", message })
+        }
+      />
+    );
+  }
+  if (view.kind === "recovered") {
+    return <RecoveredCard email={view.email} />;
+  }
   return <div className={styles.spinner} aria-label="處理中" />;
+}
+
+function ResetPasswordForm({
+  email,
+  oobCode,
+  onDone,
+  onLinkFailed,
+}: {
+  email: string;
+  oobCode: string;
+  onDone: () => void;
+  onLinkFailed: (message: string) => void;
+}) {
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (password.length < PASSWORD_MIN_LENGTH) {
+      setError(`密碼請至少使用 ${PASSWORD_MIN_LENGTH} 個字元`);
+      return;
+    }
+    if (password !== confirmation) {
+      setError("兩次輸入的密碼不一致");
+      return;
+    }
+    setError(null);
+    setSaving(true);
+    try {
+      await confirmPasswordReset(auth, oobCode, password);
+      onDone();
+    } catch (caught) {
+      const code = (caught as { code?: string }).code ?? "";
+      if (code === "auth/weak-password") {
+        setError(`密碼強度不足，請至少使用 ${PASSWORD_MIN_LENGTH} 個字元`);
+      } else if (code === "auth/network-request-failed") {
+        setError("網路連線異常，請再試一次");
+      } else {
+        // * expired or used while the form was open
+        onLinkFailed(errorMessage(caught));
+        return;
+      }
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Card className="w-full max-w-[440px]">
+      <form className={styles.form} onSubmit={handleSubmit}>
+        <div className={styles.formHeading}>
+          <h1 className={styles.heading}>設定新密碼</h1>
+          <p className={styles.text}>帳號：{email}</p>
+        </div>
+        <FormField
+          id="newPassword"
+          label="新密碼"
+          type="password"
+          placeholder={`至少 ${PASSWORD_MIN_LENGTH} 個字元`}
+          autoComplete="new-password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+        <FormField
+          id="confirmPassword"
+          label="再輸入一次"
+          type="password"
+          autoComplete="new-password"
+          value={confirmation}
+          onChange={(event) => setConfirmation(event.target.value)}
+        />
+        {error && (
+          <p className={styles.errorMsg} role="alert">
+            {error}
+          </p>
+        )}
+        <Button type="submit" className="w-full" disabled={saving}>
+          {saving ? "儲存中..." : "儲存新密碼"}
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
+function RecoveredCard({ email }: { email: string }) {
+  return (
+    <Card className="w-full max-w-[440px]">
+      <div className={styles.result}>
+        <h1 className={styles.heading}>信箱已還原</h1>
+        <p className={styles.text} role="status">
+          {email
+            ? `帳號的電子信箱已還原為 ${email}。`
+            : "帳號的電子信箱已還原。"}
+          如果信箱不是你本人變更的，建議到登入頁按「忘記密碼」重設密碼。
+        </p>
+        <NextLink href="/login" className={styles.fullLink}>
+          <Button className="w-full">前往登入</Button>
+        </NextLink>
+      </div>
+    </Card>
+  );
 }
 
 // * what a visitor can do next, per kind of link
