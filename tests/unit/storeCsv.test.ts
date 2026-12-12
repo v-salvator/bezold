@@ -91,7 +91,7 @@ describe("toStoreCsv", () => {
     );
   });
 
-  it("writes the spec's 30 columns in order", () => {
+  it("writes the 32 columns in order", () => {
     assert.deepEqual(
       STORE_CSV_COLUMNS.map((column) => column.key),
       [
@@ -125,6 +125,8 @@ describe("toStoreCsv", () => {
         "userInfo.lineId",
         "userInfo.threadsId",
         "userInfo.createTime",
+        "acquisitionSource",
+        "acquisitionSourceOther",
       ],
     );
   });
@@ -167,6 +169,9 @@ describe("toStoreCsv", () => {
     assert.equal(cellOf(digital, "digitalTypes"), "");
     assert.equal(cellOf(digital, "userInfo.email"), "");
     assert.equal(cellOf(digital, "userInfo.createTime"), "");
+    // * listings from before 「您從哪裡知道 Bezold？」
+    assert.equal(cellOf(digital, "acquisitionSource"), "");
+    assert.equal(cellOf(digital, "acquisitionSourceOther"), "");
     assert.doesNotMatch(
       toStoreCsv([digital], { appUrl: APP_URL }),
       /undefined|null/,
@@ -199,6 +204,26 @@ describe("toStoreCsv", () => {
     assert.equal(cellOf(store, "location"), "'=cmd");
     assert.equal(cellOf(store, "description"), "'-1 折");
     assert.equal(cellOf(store, "userInfo.userName"), "'@王");
+  });
+
+  it("writes the source as its label, so marketing can read it", () => {
+    const store: Store = {
+      ...BASE_STORE,
+      acquisitionSource: "google_ads",
+      acquisitionSourceOther: "",
+    };
+    assert.equal(cellOf(store, "acquisitionSource"), "Google 廣告");
+    assert.equal(cellOf(store, "acquisitionSourceOther"), "");
+  });
+
+  it("treats the 其他 text as free text", () => {
+    const store: Store = {
+      ...BASE_STORE,
+      acquisitionSource: "other",
+      acquisitionSourceOther: "=HYPERLINK()",
+    };
+    assert.equal(cellOf(store, "acquisitionSource"), "其他");
+    assert.equal(cellOf(store, "acquisitionSourceOther"), "'=HYPERLINK()");
   });
 
   it("leaves contact fields as they are", () => {

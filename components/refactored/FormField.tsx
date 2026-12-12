@@ -7,6 +7,7 @@ export default function FormField({
   type = "text",
   placeholder,
   autoComplete,
+  maxLength,
   value,
   onChange,
   onBlur,
@@ -19,6 +20,7 @@ export default function FormField({
   type?: "text" | "email" | "password";
   placeholder?: string;
   autoComplete?: string;
+  maxLength?: number;
   value?: string;
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onBlur?: (e: React.FocusEvent<HTMLInputElement>) => void;
@@ -41,6 +43,7 @@ export default function FormField({
           type={type}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          maxLength={maxLength}
           value={value}
           onChange={onChange}
           onBlur={onBlur}

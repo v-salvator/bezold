@@ -6,6 +6,7 @@ import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { ConfigProvider } from "antd";
 import { Provider } from "jotai";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
+import AnalyticsUserId from "@/components/AnalyticsUserId";
 import { BASE_OPEN_GRAPH, SITE_DESCRIPTION, SITE_TITLE } from "@/constant/seo";
 
 const notoSansMono = Noto_Sans_Mono({
@@ -64,6 +65,7 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <AnalyticsTracker />
         </Suspense>
+        <AnalyticsUserId />
         <Provider>
           <AntdRegistry>
             <ConfigProvider

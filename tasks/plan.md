@@ -1,101 +1,95 @@
-# Implementation Plan: 付款上架 redesign — /sell pay step, /my-listings card, 刊登＋加速包 bundle
+# Implementation Plan: 付費刊登來源追蹤 — GA4 user_id, 刊登來源問題, /auth/action (issue #136)
 
 Spec: [`SPEC.md`](../SPEC.md) · Tasks: [`tasks/todo.md`](todo.md)
 
 ## Overview
 
-Four modules from the spec, one PR, built in dependency order: `bundle-checkout` (server first, since the riskiest part is money), `seller-stats`, then the two screens that use them, `sell-pay-step` and `listing-card`. Each task ends in a working site: until the new screens land, the old /sell success screen and /my-listings card keep working with the NT$500 plan.
+Three independent modules from the spec, one PR, built smallest first: `ga-user-id`, then `acquisition-source`, then `auth-action`. Each task leaves the site working; each module ends in a checkpoint the user reviews before the next one starts.
 
-The branch was fast-forwarded to `main` at `bf2a499` (GA4 purchase event, #133) before planning, so the plan covers the GA4 `begin_checkout` / `purchase` code too.
+The branch is at `main` (`39424ba`, #135 merged), so no sync is needed before starting.
 
 ## Architecture Decisions
 
-- **Plan lives on the payment, amount never changes.** `PaymentDoc.plan` picks the amount once, on the server. Switching plans supersedes the open payment instead of editing it, so an ECPay page already open at the old amount can never fail the `TradeAmt` check. Rationale: ECPay can still complete an order the seller started minutes earlier.
-- **Cross-payment duplicate check in `applyEcpayResult`.** A paid result for a listing already settled by a different payment goes to `duplicatePaid` and leaves the store alone. Needed for superseded orders; it also fixes today's overwrite gap.
-- **`acceleration` is a fact, the dates are derived.** The store records that 熱門加速包 was bought; start = later of `approvedTime` and `paidAt`, end = start + 30 days, computed by one helper used by admin and seller UIs. No cron, no extra writes at approval.
-- **Pure logic in `utils/` with unit tests** (`planAmount`, bundle item name, buyer matching, completeness, acceleration window), so the screens stay thin and the rules are tested without a browser.
-- **One owner-only endpoint for the pay step's numbers** (`listing-insights`), cached 10 minutes per store. Site stats alone could be server-rendered, but the matched-buyer count needs the new store, so one call serves both.
-- **Shared plan picker.** /sell and the unpaid /my-listings card show the same two plans, so `PlanChoice` goes to `components/refactored/`.
-- **Old components retire last.** `ListingFeeCallout` stays for the pre-submit form; `ListingFeeStatus` is deleted only when the new card replaces it.
+- **`user_id` from one site-wide listener.** A tiny `AnalyticsUserId` component next to `AnalyticsTracker` in the root layout, rather than wiring `setUserId` into `NavAuthStatus` or `SellForm`. Rationale: one place sets and clears it, every page gets it, and analytics stays out of UI components.
+- **Server `purchase` takes the uid from the payment, not the browser.** `payment.uid` is already on the doc, so `user_id` is right even when the checkout-client beacon was lost.
+- **Source question is a shared form field.** It lives in `components/storeForm/` because /sell and the admin edit page both render it; options and labels in `constant/acquisitionSource.ts` (static lookup → `constant/`).
+- **Rules keep the fields optional, the form makes them required.** Old cached clients mid-deploy and admin-made listings must still create; rules only validate values when present.
+- **`/auth/action` hands verifyEmail off to `/verify-email`.** That page already handles signed-in and signed-out states and fires `email_verified`, so the new page has no verification UI and no second event.
+- **`continueUrl` parsing is a pure helper** (`lib/auth/action.ts`, relative imports only) so the open-redirect guard is unit-tested.
 
 ## Dependency Graph
 
 ```
-constants + pure helpers (T1)
-   └── data model + payment transitions (T2)
-          ├── checkout API, /pay, GA4 items (T3) ── pay button + QR dialog (T4)
-          ├── paid email (T5)
-          └── admin badge + reject warning (T6)
-buyer matching (T7) ── listing-insights endpoint (T8)
-PlanChoice primitive (T9) ← T4
-   ├── /sell PayStep physical (T10, T11) ← T8
-   │      └── /sell PayStep digital (T12)
-   └── /my-listings card (T15, T16) ← completeness (T13), edit anchors (T14)
-docs + PR (T17)
+ga-user-id
+  T1 MP payload user_id ──┐
+  T2 browser listener ────┴── Checkpoint A
+
+acquisition-source
+  T3 constant + types + rules (+ rules tests)
+    ├── T4 /sell field + payload + GA param
+    └── T5 public strip + CSV + admin edit ── Checkpoint B
+
+auth-action
+  T6 continueUrl helper + analytics block
+    └── T7 page shell + verifyEmail + errors
+          └── T8 resetPassword + recoverEmail ── Checkpoint C
+
+T9 docs pass + final verification
 ```
 
-T7–T8 do not depend on T1–T6 and could run in parallel; in one session they run in order.
+The three modules share no files except `docs/analytics-events.md` (T2, T4) and `firebase/client.ts` (T6), so their order is free; smallest first keeps early review cheap.
 
 ## Task List
 
-Full tasks with acceptance criteria are in [`tasks/todo.md`](todo.md).
+### Phase 1: `ga-user-id`
 
-### Phase 1: `bundle-checkout`
+- T1 — `buildPurchasePayload` gets `userId`; `sendListingFeePurchaseEvent` passes `payment.uid`. (S)
+- T2 — `components/AnalyticsUserId.tsx` in `app/layout.tsx`; docs "User ID" section. (S)
 
-- [x] T1: Plan constants and pure helpers
-- [x] T2: Data model and payment transitions
-- [x] T3: Checkout API, /pay and GA4 items take a plan
-- [x] T4: Pay button and QR dialog take a plan
-- [x] T5: Paid email for the bundle
-- [x] T6: Admin 加速包 badge and reject warning
+### Checkpoint A
 
-### Checkpoint A: payments
+- Unit tests pass; GA4 DebugView shows `user_id` after sign-in on localhost and none after sign-out; user review.
 
-- [ ] Unit, rules, build, lint pass; NT$500 still pays end to end on stage; a bundle paid from the browser console marks the listing and shows the admin badge
+### Phase 2: `acquisition-source`
 
-### Phase 2: `seller-stats`
+- T3 — Options constant, `Store`/`StoreDoc` fields, `sellFormKeys()` + value checks, rules tests. (M)
+- T4 — Field component, form state + validation, /sell payload, `acquisition_source` on `store_listing_submit`. (M)
+- T5 — `omitSellerContact()` strips both fields, CSV columns + unit test, admin edit field with conditional spreading. (M)
 
-- [x] T7: Buyer matching helper
-- [x] T8: `listing-insights` endpoint and hook
+### Checkpoint B
 
-### Phase 3: `sell-pay-step`
+- Rules + unit tests pass; a dev /sell submit (physical and digital) writes the fields; admin edit saves; CSV shows the label; public store payload has neither field; user review.
+- **User runs the rules deploy** after merge (see Risks).
 
-- [x] T9: `PlanChoice` primitive
-- [x] T10: PayStep physical — header, buyers, preview, stats band
-- [x] T11: PayStep physical — plans, 等待成本, photos, checkout; wire into SellForm
-- [x] T12: PayStep digital
+### Phase 3: `auth-action`
 
-### Checkpoint B: /sell
+- T6 — `lib/auth/action.ts` (`parseActionParams`, `nextPath(continueUrl, fallback)`) + unit tests; `/auth/action` added to `ANALYTICS_BLOCKED_PATHS`. (S)
+- T7 — `app/(new)/auth/action` page shell, verifyEmail mode, error card, `noindex`. (M)
+- T8 — resetPassword form and recoverEmail result. (M)
 
-- [ ] Both plans pay from /sell on stage (desktop QR and 375 px) — owner sign-in needed; digital gate and screens checked with fixtures
+### Checkpoint C
 
-### Phase 4: `listing-card`
+- With real email links rewritten to `localhost:3000/auth/action`: verify (signed in and signed out), reset password, reused link; user review.
 
-- [x] T13: Completeness helper
-- [x] T14: Edit form field anchors
-- [x] T15: ListingCard head, steps, badge and footer
-- [x] T16: ListingCard panels — checklist, pay, live
+### Phase 4: wrap-up
 
-### Checkpoint C: /my-listings
-
-- [ ] Every state renders at desktop and 375 px (checked with fixtures); bundle pays from the card — owner sign-in needed
-
-### Phase 5: Finish
-
-- [x] T17: Docs, before/after screenshots, PR
+- T9 — Docs pass (analytics events, console setting for the action URL), full build/lint/tests, PR description with before/after screenshots for /sell and the new page. (S)
 
 ## Risks and Mitigations
 
-| Risk                                                                  | Impact    | Mitigation                                                                                                                    |
-| --------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Bundle `ItemName` rejected by ECPay (`#`, length, WAF words)          | High      | T1 unit tests on the builder; Checkpoint A pays a bundle on stage with a symbol-heavy store name                              |
-| A superseded order is paid after the other plan                       | High      | T2 transition + unit-level cases; Checkpoint A replays it with stage ATM 模擬付款                                             |
-| GA4 purchase double-counts or reports the wrong value for a bundle    | Med       | `planAnalyticsItems` unit test; `duplicate_paid` sends no purchase; dev validation endpoint at Checkpoint A                   |
-| Scanning all buyer-club users gets slow                               | Low today | 10-minute cache; single-field query; revisit past ~5,000 members (spec assumption 3)                                          |
-| `ListingCard` rebuild regresses mark-sold or the sold feedback dialog | Med       | Keep `SoldFeedbackDialog` and the sold flow untouched; Checkpoint C walks through mark-sold                                   |
-| Dev data points at real people                                        | Med       | Emails only to `FOLLOW_UP_TEST_RECIPIENT`; check `.env.development` has `NEXT_PUBLIC_ENV_VERSION=dev` before running anything |
-| /terms or /faq describe only the NT$500 fee                           | Low       | Open question below; T17 changes copy only if the user says so                                                                |
+| Risk                                                               | Impact                                                              | Mitigation                                                                                                                                                                                              |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rules deployed before the app (or after)                           | /sell create fails with `permission-denied`, or new fields rejected | Fields are optional in rules; deploy rules first, then merge — either order still creates. The user runs the deploy.                                                                                    |
+| Custom action URL set before `/auth/action` is live                | Every verification and reset link 404s                              | Rollout order in the spec: deploy, check the page, then the user changes the console.                                                                                                                   |
+| Dev action links go to prod `/auth/action` once the console is set | Dev testing lands on prod                                           | Same Firebase project, so it works; for local testing rewrite the host by hand.                                                                                                                         |
+| `setUserId` called before analytics is ready                       | `user_id` missing on early hits                                     | Listener awaits `getAnalyticsClient()`; documented as a known limit.                                                                                                                                    |
+| Email link scanners open `/auth/action` first                      | verifyEmail code spent by the scanner                               | Harmless for verifyEmail (address gets verified; the user's click shows the expired card with a link to `/verify-email`, which reads 已驗證). Reset only verifies the code on load, so it is not spent. |
+| `acquisitionSource` leaking into the RSC payload                   | Marketing data public                                               | Strip in `omitSellerContact()`; verify in the page source at Checkpoint B.                                                                                                                              |
+
+## Parallelization
+
+One branch, one PR, sequential tasks. The modules are independent, but each is small and they touch `docs/analytics-events.md` in common, so parallel sessions would cost more in merging than they save.
 
 ## Open Questions
 
-- Should `/terms` and `/faq` mention the 刊登＋加速包 bundle and its manual refund, or is the /sell screen enough? (Asked before T17; no copy changes without a yes.)
+None. The spec's two open questions were decided (analytics off on `/auth/action`; privacy page unchanged).

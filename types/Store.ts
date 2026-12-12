@@ -4,6 +4,7 @@ import { StoreTag } from "@/types/StoreTags";
 import { StoreStatus } from "@/types/StoreStatus";
 import type { DigitalAssetType, ListingType } from "@/types/DigitalAsset";
 import type { SoldVia } from "@/types/SoldFeedback";
+import type { AcquisitionSource } from "@/constant/acquisitionSource";
 import type {
   ListingFee,
   ListingFeeReminder,
@@ -42,6 +43,9 @@ export interface Store {
   priceMax?: number; // * range upper bound; `price` is the lower bound
   assetUrl?: string; // * admin-only — blanked by omitSellerContact
   verificationImages?: string[]; // * admin/owner-only Storage paths — blanked by omitSellerContact
+  // * 「您從哪裡知道 Bezold？」, answered once on /sell; admin-only, stripped by omitSellerContact
+  acquisitionSource?: AcquisitionSource;
+  acquisitionSourceOther?: string; // * text for "other", else ""
   // * ── listing follow-up (admin/server-written) ──
   approvedTime?: Date; // * first approval; absent on stores approved before it existed
   soldTime?: Date; // * set when the seller confirms sold from the follow-up email
@@ -81,6 +85,9 @@ export interface StoreDoc {
   priceMax?: number; // * range upper bound; `price` is the lower bound
   assetUrl?: string; // * admin-only — blanked by omitSellerContact
   verificationImages?: string[]; // * admin/owner-only Storage paths — blanked by omitSellerContact
+  // * 「您從哪裡知道 Bezold？」, answered once on /sell; admin-only, stripped by omitSellerContact
+  acquisitionSource?: AcquisitionSource;
+  acquisitionSourceOther?: string; // * text for "other", else ""
   approvedTime?: Timestamp;
   soldTime?: Timestamp;
   soldVia?: SoldVia;

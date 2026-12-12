@@ -1,11 +1,13 @@
 import { sendEmailVerification } from "firebase/auth";
 import type { User as FirebaseUser } from "firebase/auth";
 import { auth, trackEvent } from "@/firebase/client";
+import { DEFAULT_REDIRECT, safeRedirectPath } from "./redirect";
+
+export { DEFAULT_REDIRECT, safeRedirectPath };
 
 // * Email-verification helpers shared by every surface that sends or checks the
 // * verification link (/verify-email, the signup flows, the listing gates).
 
-export const DEFAULT_REDIRECT = "/store-list";
 export const RESEND_COOLDOWN_SECONDS = 60;
 
 // Firebase error codes → zh-TW copy for sending the verification email.
@@ -13,16 +15,6 @@ export const VERIFY_ERRORS: Record<string, string> = {
   "auth/too-many-requests": "寄送次數過多，請稍後再試",
   "auth/network-request-failed": "網路連線異常，請再試一次",
 };
-
-// Only same-site paths may be used as a post-verification destination — a
-// full URL or protocol-relative "//host" would make /verify-email an open
-// redirect.
-export function safeRedirectPath(path: string | null | undefined): string {
-  if (!path || !path.startsWith("/") || path.startsWith("//")) {
-    return DEFAULT_REDIRECT;
-  }
-  return path;
-}
 
 export function verifyEmailHref(redirectPath: string): string {
   const params = new URLSearchParams({ redirect: redirectPath });

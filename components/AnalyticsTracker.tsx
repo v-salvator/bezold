@@ -2,8 +2,8 @@
 
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { logEvent } from "firebase/analytics";
-import { getAnalyticsClient } from "@/firebase/client";
+import { logEvent, setUserId } from "firebase/analytics";
+import { auth, getAnalyticsClient } from "@/firebase/client";
 
 // Route prefixes that should never be tracked (admin dashboard, etc.).
 const UNTRACKED_PREFIXES = ["/admin"];
@@ -29,15 +29,22 @@ export default function AnalyticsTracker() {
 
     const query = searchParams.toString();
     const pagePath = query ? `${pathname}?${query}` : pathname;
+    // * read now: the page may change while auth restores
+    const pageLocation = window.location.href;
 
-    getAnalyticsClient().then((client) => {
-      if (!client) return;
-      logEvent(client, "page_view", {
-        page_path: pagePath,
-        page_location: window.location.href,
-        page_title: document.title,
-      });
-    });
+    // * auth restores asynchronously; without waiting, the page_view of every
+    // * full page load would go out before AnalyticsUserId sets user_id
+    Promise.all([getAnalyticsClient(), auth.authStateReady()]).then(
+      ([client]) => {
+        if (!client) return;
+        setUserId(client, auth.currentUser?.uid ?? null);
+        logEvent(client, "page_view", {
+          page_path: pagePath,
+          page_location: pageLocation,
+          page_title: document.title,
+        });
+      },
+    );
   }, [pathname, searchParams]);
 
   return null;
