@@ -60,6 +60,8 @@ const sellFormPayload = (overrides: Record<string, unknown> = {}) => ({
   user: UID.seller,
   images: [],
   status: "pending",
+  acquisitionSource: "threads",
+  acquisitionSourceOther: "",
   createTime: serverTimestamp(),
   updateTime: serverTimestamp(),
   ...overrides,
@@ -160,6 +162,32 @@ for (const collectionName of STORE_COLLECTIONS) {
       );
     });
 
+    it("a seller can answer 其他 with their own text", async () => {
+      const { seller } = actors(env);
+      await assertSucceeds(
+        addDoc(
+          collection(seller.firestore(), collectionName),
+          sellFormPayload({
+            acquisitionSource: "other",
+            acquisitionSourceOther: "x".repeat(100),
+          }),
+        ),
+      );
+    });
+
+    // * a /sell page cached from before the question existed
+    it("a seller can submit without the source question", async () => {
+      const {
+        acquisitionSource: _acquisitionSource,
+        acquisitionSourceOther: _acquisitionSourceOther,
+        ...withoutSource
+      } = sellFormPayload();
+      const { seller } = actors(env);
+      await assertSucceeds(
+        addDoc(collection(seller.firestore(), collectionName), withoutSource),
+      );
+    });
+
     const deniedPayloads: [string, Record<string, unknown>][] = [
       ["an approved listing", { status: "approved" }],
       ["a draft", { status: "draft" }],
@@ -174,6 +202,13 @@ for (const collectionName of STORE_COLLECTIONS) {
         "a 熱門加速包 record",
         { acceleration: { plan: "hot", source: "bundle", paymentId: "pay1" } },
       ],
+      ["an unknown source", { acquisitionSource: "tiktok" }],
+      ["a non-string source", { acquisitionSource: 1 }],
+      [
+        "a 101-character 其他 text",
+        { acquisitionSource: "other", acquisitionSourceOther: "x".repeat(101) },
+      ],
+      ["a non-string 其他 text", { acquisitionSourceOther: 1 }],
       [
         "a backdated createTime",
         { createTime: Timestamp.fromDate(new Date("2020-01-01")) },
@@ -363,6 +398,9 @@ for (const collectionName of STORE_COLLECTIONS) {
       ["listingFeeReminder", { sentCount: 0 }],
       // * 熱門加速包 bought with the listing — written only by ECPay callbacks
       ["acceleration", { plan: "hot", source: "bundle", paymentId: "pay1" }],
+      // * 「您從哪裡知道 Bezold？」 is answered once, on /sell
+      ["acquisitionSource", "google_ads"],
+      ["acquisitionSourceOther", "改過的來源"],
     ];
     for (const [field, value] of protectedFields) {
       it(`cannot change ${field}`, async () => {
@@ -525,6 +563,8 @@ const digitalSellFormPayload = (overrides: Record<string, unknown> = {}) => ({
   user: UID.seller,
   images: [],
   status: "pending",
+  acquisitionSource: "ai_tool",
+  acquisitionSourceOther: "",
   createTime: serverTimestamp(),
   updateTime: serverTimestamp(),
   ...overrides,

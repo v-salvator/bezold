@@ -65,13 +65,13 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `constant/acquisitionSource.ts`: `ACQUISITION_SOURCES` (value + label, spec order), `AcquisitionSource` type, `acquisitionSourceLabel(value)`, `ACQUISITION_SOURCE_OTHER_MAX` (100)
-- [ ] `types/Store.ts`: `acquisitionSource?`, `acquisitionSourceOther?` on `Store` and `StoreDoc`
-- [ ] `firestore.rules`: both keys in `sellFormKeys()`; `isNewSellerListing()` checks the value list and `size() <= 100` when present; not in `ownerEditableKeys()`
+- [x] `constant/acquisitionSource.ts`: `ACQUISITION_SOURCES` (value + label, spec order), `AcquisitionSource` type, `acquisitionSourceLabel(value)`, `ACQUISITION_SOURCE_OTHER_MAX` (100)
+- [x] `types/Store.ts`: `acquisitionSource?`, `acquisitionSourceOther?` on `Store` and `StoreDoc`
+- [x] `firestore.rules`: both keys in `sellFormKeys()`; `isNewSellerListing()` checks the value list and `size() <= 100` when present; not in `ownerEditableKeys()`
 
 **Verification:**
 
-- [ ] `npm run test:rules`: `assertSucceeds` for the exact physical and digital /sell payloads with the fields; `assertFails` for an unknown value, 101-character other text, and an owner update that sets `acquisitionSource`
+- [x] `npm run test:rules`: `assertSucceeds` for the exact physical and digital /sell payloads with the fields; `assertFails` for an unknown value, 101-character other text, and an owner update that sets `acquisitionSource`
 
 **Dependencies:** None
 

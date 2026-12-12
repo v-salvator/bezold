@@ -55,7 +55,19 @@ service cloud.firestore {
         'equipment', 'tags', 'currency', 'user', 'images', 'status',
         'createTime', 'updateTime',
         'listingType', 'digitalTypes', 'operatingYears', 'monthlyRevenue',
-        'priceMax', 'assetUrl'];
+        'priceMax', 'assetUrl', 'acquisitionSource', 'acquisitionSourceOther'];
+    }
+
+    // * 「您從哪裡知道 Bezold？」 (constant/acquisitionSource.ts). Optional here:
+    // * the form makes it required, but a /sell page cached from before the
+    // * question existed still submits without it.
+    function hasValidAcquisitionSource(data) {
+      return (!('acquisitionSource' in data)
+          || data.acquisitionSource in ['google_search', 'google_ads',
+            'threads', 'facebook', 'friend', 'ai_tool', 'other'])
+        && (!('acquisitionSourceOther' in data)
+          || (data.acquisitionSourceOther is string
+            && data.acquisitionSourceOther.size() <= 100));
     }
 
     // * a new listing always enters review: no tags (admin-only, e.g.
@@ -67,6 +79,7 @@ service cloud.firestore {
       return signedIn()
         && data.keys().hasOnly(sellFormKeys())
         && (!('listingType' in data) || data.listingType == 'digital')
+        && hasValidAcquisitionSource(data)
         && data.user == request.auth.uid
         && data.status == 'pending'
         && data.tags == []
