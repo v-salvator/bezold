@@ -61,6 +61,7 @@ export const buildPurchasePayload = ({
   amount,
   paymentType,
   plan,
+  userId,
 }: {
   clientId: string;
   sessionId?: string;
@@ -68,8 +69,12 @@ export const buildPurchasePayload = ({
   amount: number;
   paymentType: string;
   plan?: ListingPlan; // * absent = listing (payments before plans existed)
+  // * the payer's Firebase uid, so GA4 joins this hit to the browser they
+  // * signed in on. Only the uid: never email, phone or name
+  userId?: string;
 }) => ({
   client_id: clientId,
+  ...(userId && { user_id: userId }),
   events: [
     {
       name: "purchase",

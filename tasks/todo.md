@@ -7,7 +7,7 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 ## Setup
 
 - [x] Branch at `main` (`39424ba`)
-- [ ] `nvm use`; dev server on :3000 reads `mockStore`
+- [x] `nvm use`; dev server on :3000 reads `mockStore`
 
 ## Phase 1: `ga-user-id`
 
@@ -17,12 +17,12 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `buildPurchasePayload` accepts optional `userId`; sets top-level `user_id` only when given
-- [ ] `sendListingFeePurchaseEvent` passes `payment.uid`
+- [x] `buildPurchasePayload` accepts optional `userId`; sets top-level `user_id` only when given
+- [x] `sendListingFeePurchaseEvent` passes `payment.uid`
 
 **Verification:**
 
-- [ ] `npm run test:unit`: new cases in `tests/unit/measurementProtocol.test.ts` (with and without `userId`)
+- [x] `npm run test:unit`: new cases in `tests/unit/measurementProtocol.test.ts` (with and without `userId`)
 
 **Dependencies:** None
 

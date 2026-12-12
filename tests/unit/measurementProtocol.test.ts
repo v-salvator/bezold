@@ -153,6 +153,27 @@ describe("buildPurchasePayload", () => {
     assert.equal("payment_type" in params, false);
   });
 
+  it("sends the payer's uid as user_id", () => {
+    const payload = buildPurchasePayload({
+      clientId: "1.2",
+      paymentId: "pay123",
+      amount: 500,
+      paymentType: "",
+      userId: "uid123",
+    });
+    assert.equal(payload.user_id, "uid123");
+  });
+
+  it("leaves out user_id when the payer is unknown", () => {
+    const payload = buildPurchasePayload({
+      clientId: "1.2",
+      paymentId: "pay123",
+      amount: 500,
+      paymentType: "",
+    });
+    assert.equal("user_id" in payload, false);
+  });
+
   it("lists both items for a 刊登＋熱門加速包 bundle", () => {
     const { params } = buildPurchasePayload({
       clientId: "1.2",
