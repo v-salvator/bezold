@@ -3,6 +3,7 @@ import Link from "@/components/refactored/Link";
 import SellButton from "./SellButton";
 import NavAuthStatus from "./NavAuthStatus";
 import NavLaunchBadge from "./NavLaunchBadge";
+import NavScrollRow from "./NavScrollRow";
 import { isDigitalAssetsLaunched } from "@/utils/digitalAsset";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +11,7 @@ const navLinks = [
   { label: "我要找店", href: "/store-list" },
   { label: "數位資產", href: "/digital-assets" },
   { label: "我要頂出", href: "/sell" },
+  { label: "開店測驗", href: "/quiz" },
   { label: "頂讓指南", href: "/store-guide" },
   { label: "部落格", href: "/blog" },
   { label: "常見問題", href: "/faq" },
@@ -52,25 +54,31 @@ export default function SiteNav({ activeLink }: { activeLink?: string }) {
         </div>
       </div>
 
-      {/* Second nav row below lg — six links don't fit beside the logo and
-          the auth buttons until ~850px. On phones a smaller size and a little
-          of the nav's side padding keep them apart at 375px. */}
-      <ul
+      {/* Second nav row below lg — the links don't fit beside the logo and
+          the auth buttons. It scrolls sideways when they don't fit either
+          (seven links at 375px) and is centred when they do. On phones the
+          -mx-3 / px-3 pair lets links scroll under the nav's side padding. */}
+      <NavScrollRow
         className={cn(
-          "flex lg:hidden justify-between sm:justify-center sm:gap-8",
-          "-mx-3 sm:mx-0 p-0 mb-0 mt-2.5 pt-2.5 list-none",
+          "lg:hidden -mx-3 sm:mx-0 mt-2.5 pt-2.5",
           "border-t border-dashed border-[var(--ink-2)]",
-          "text-[13px] sm:text-sm",
         )}
       >
-        {navLinks.map(({ label, href }) => (
-          <li key={label}>
-            <Link href={href} active={label === activeLink}>
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
+        <ul
+          className={cn(
+            "flex w-max mx-auto my-0 gap-5 sm:gap-8 px-3 sm:px-0 list-none",
+            "whitespace-nowrap text-[13px] sm:text-sm",
+          )}
+        >
+          {navLinks.map(({ label, href }) => (
+            <li key={label}>
+              <Link href={href} active={label === activeLink}>
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </NavScrollRow>
     </nav>
   );
 }

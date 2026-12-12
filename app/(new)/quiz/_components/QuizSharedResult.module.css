@@ -1,0 +1,14 @@
+.chipsRow {
+  margin: 0 0 28px;
+}
+
+.invite {
+  padding-top: 24px;
+  border-top: 1.5px solid var(--ink);
+}
+
+.inviteText {
+  margin: 0 0 16px;
+  font: 700 24px/1.3 var(--display);
+  text-wrap: balance;
+}

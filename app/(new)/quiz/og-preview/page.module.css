@@ -1,0 +1,77 @@
+/* * exactly the OG image size; captured at device scale 1 */
+.frame {
+  display: grid;
+  grid-template-columns: 600px 600px;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  background: #fff;
+}
+
+.figure {
+  position: relative;
+  border-right: 3px solid var(--ink);
+
+  & > svg {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  padding: 44px 48px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 auto;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--ink);
+  font: 600 20px/1.4 var(--mono);
+  letter-spacing: 2px;
+  color: var(--ink-2);
+
+  & b {
+    color: var(--accent);
+    font-weight: 600;
+  }
+}
+
+.title {
+  margin: 0 0 18px;
+  font-family: var(--display);
+  font-weight: 900;
+  /* * 9 characters (我是「慢活質感型」) must fit the 504px line */
+  font-size: 54px;
+  line-height: 1.15;
+  color: var(--ink);
+  white-space: nowrap;
+
+  & em {
+    font-style: normal;
+    color: var(--accent);
+  }
+}
+
+.tagline {
+  margin: 0;
+  font: 700 38px/1.25 var(--display);
+  color: var(--accent);
+}
+
+.question {
+  margin: 16px 0 0;
+  font-size: 26px;
+  color: var(--ink-2);
+}
+
+.url {
+  margin: auto 0 0;
+  font: 600 22px var(--mono);
+  letter-spacing: 2px;
+  color: var(--accent);
+}

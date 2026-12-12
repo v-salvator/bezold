@@ -13,7 +13,7 @@ export default function Button({
   onClick,
 }: {
   variant?: ButtonVariant;
-  size?: "md" | "sm";
+  size?: "md" | "sm" | "lg";
   type?: "button" | "submit" | "reset";
   children: React.ReactNode;
   className?: string;
@@ -21,7 +21,7 @@ export default function Button({
   onClick?: () => void;
 }) {
   const variantCls = variant === "default" ? "" : styles[variant];
-  const sizeCls = size === "md" ? styles.md : styles.sm;
+  const sizeCls = styles[size];
   return (
     <button
       className={cn(styles.btn, variantCls, sizeCls, className)}

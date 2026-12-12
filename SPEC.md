@@ -1,235 +1,238 @@
-# Spec: 付費刊登來源追蹤 — GA4 user_id, 刊登來源問題, 自有 /auth/action 頁 (issue #136)
+# Spec: 開店人格測驗 /quiz — 導流買家俱樂部 (issue #134)
 
-Status: approved (2026-12-12). Ships as **one PR**. Tracks [v-salvator/bezold#136](https://github.com/v-salvator/bezold/issues/136), items 1–3 as re-scoped in this session.
+Status: approved (2026-12-13). Ships as **one PR**. Tracks [v-salvator/bezold#134](https://github.com/v-salvator/bezold/issues/134).
 
-The previous spec (付款上架 redesign, 2026-12-08) has shipped (#135); it lives in git history.
+The previous spec (付費刊登來源追蹤, #136) has shipped (#138–#140); it lives in git history.
 
 ## Objective
 
-GA4 credits most paid listings to `bezold.firebaseapp.com / referral`, so marketing cannot tell which channel brings paying sellers, and Google Ads imports 0 purchases.
+Marketing wants a shareable 「你適合接哪種店？」 quiz on bezold.com.tw. People reach it from Threads / IG / LINE share links, get one of 5 開店人格 results, and the result page invites them to join the **buyer club**. The buyer club form is prefilled from the quiz's budget and store-type answers; the member's buyer profile (類型 / 預算 / 地區) is what admin matches with 頂讓店.
 
-**Root cause (differs from the issue's guess).** Login is email + password only (`signInWithEmailAndPassword`) and never leaves bezold.com.tw. What passes through `bezold.firebaseapp.com` is the link in Firebase's emails (verify email, reset password): `bezold.firebaseapp.com/__/auth/action?...` → 「繼續」 → `bezold.com.tw/verify-email`. Two failure modes:
+The prototype in the issue fixes the questions, the 5 results, the scoring and the look. **Copy and scoring are taken over verbatim.** The page is rebuilt with the site's own components. The SVG shop illustration is ported as is.
 
-- **Same browser:** the hop starts a new session with source `bezold.firebaseapp.com`, overwriting `google / cpc`. Marketing's 「不需要的參照連結網址」 (2026-12-10) already fixes this one in GA4.
-- **Other browser:** a seller signs up in LINE's in-app browser, opens the email in Gmail, and the link opens in Safari, which has no `_ga` cookie. GA4 sees a brand-new user whose first source is firebaseapp. Nothing in GA4 settings can fix this.
+### Decisions taken in this session
 
-Changing `authDomain` (the issue's item 4) would do nothing: it only matters for `signInWithRedirect` / `signInWithPopup`, which the site does not use.
-
-Three independent modules fix this:
-
-| Module id            | Responsibility                                                                                    | Depends on |
-| -------------------- | ------------------------------------------------------------------------------------------------- | ---------- |
-| `ga-user-id`         | Send the Firebase uid as GA4 `user_id` in the browser and on the server-side `purchase`           | —          |
-| `acquisition-source` | Required 「您從哪裡知道 Bezold？」 on /sell, stored on the listing, exported in the admin CSV     | —          |
-| `auth-action`        | Branded `/auth/action` page that handles Firebase email links on bezold.com.tw, replacing the hop | —          |
-
-Build order: `ga-user-id` → `acquisition-source` → `auth-action` (the last needs a Firebase Console change by the user after deploy).
+- **Signup = the full buyer club signup.** The result page shows the same form as the store page's buyer club popup (稱呼, 類型, 預算, 地區, 電話/LINE, Email, 密碼, terms). It creates a Firebase account through `signup()` exactly as the popup does. The prototype's email-only form is **not** built.
+- **No quiz data is stored** — not on new signups, not for existing members. There is no `quizResult` field, no 「把結果存到我的帳號」 button and no admin column. Which result people get is measured in GA4 (`quiz_complete`, `quiz_signup` with `result_type`). This drops the issue's 「後台看得到…結果類型」 acceptance item; the PR says so and the issue author is told.
+- **Share images = 6 static PNGs** (intro + 5 results), rendered once and committed under `public/quiz/`.
+- **Nav tab 「開店測驗」 after 我要頂出** (issue item 7, pulled into this PR). The phone row scrolls sideways so the seventh tab fits. No home-page entry.
 
 ### User stories
 
-- **Marketing:** for every new listing I can read in the CSV which channel the seller says brought them, whatever GA4 recorded.
-- **Marketing:** a seller who signed up in one browser and paid in another appears in GA4 as one user (User-ID reporting identity).
-- **Seller:** the link in my verification or reset-password email opens a Bezold page, not a firebaseapp.com page, and lands me where I was going.
+- **Visitor from a share link** (`/quiz?r=night`): I first see that 深夜食堂型 card, then 「我也要測」 starts the quiz.
+- **Quiz taker:** I answer 10 questions in about 2 minutes, see my result with 開店成分 %, and can share it or copy the share text.
+- **Quiz taker who wants matches:** I join the buyer club from the result page. My budget and store type from the quiz are prefilled where they map cleanly, and I land on the 「驗證信箱」 step as in the popup.
+- **Existing member:** I see a link to browse 頂讓店 instead of a signup form. A repeat Email gets a login link, not a dead end.
+- **Marketing:** GA4 receives `quiz_start`, `quiz_answer`, `quiz_complete`, `quiz_signup` and `quiz_share`. `quiz_signup` can be marked as a key event and imported to Google Ads.
 
----
+## Behaviour
 
-## Module `ga-user-id`
+### Route and views
 
-### Behaviour
+`/quiz` is a page under `app/(new)/quiz/`, with the standard page shell (`LaunchBanner`, `SiteNav activeLink="開店測驗"`, `SiteFooter`). One client component switches between four views. The URL only changes through `?r=`:
 
-- **Browser.** One listener on `onIdTokenChanged(auth, …)` calls `setUserId(analytics, user.uid)` when signed in and `setUserId(analytics, null)` on sign-out. Mounted once in the root layout next to `AnalyticsTracker`; skipped where `getAnalyticsClient()` returns `null` (SSR, unsupported browsers, `/listing-check`). Every gtag hit after that carries `user_id`, including `begin_checkout` and `page_view`.
-- **Server.** `buildPurchasePayload` takes an optional `userId` and sets the top-level Measurement Protocol `user_id`. `sendListingFeePurchaseEvent` passes `payment.uid`.
-- Only the Firebase uid is sent. Never email, phone, name or any other field.
+| View           | Shown when                                                                              | Contents                                                                                                                                                                                                    |
+| -------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `intro`        | `/quiz` with no valid `r`                                                               | Prototype intro: card with the 頂讓中 shop, title, lead, 開始測驗, meta chips, 3 steps                                                                                                                      |
+| `question`     | after 開始測驗 / 我也要測                                                               | One question at a time, progress `n / 10`, options as buttons, 上一題. Choosing an option moves to the next question                                                                                        |
+| `result`       | after question 10, or on reload / return from login when a saved own result matches `r` | Card, name, tag, description, fit chips, 開店成分 % bars, 優勢 / 地雷 / 接店前先問, share, **buyer club block**, 重新測驗                                                                                   |
+| `sharedResult` | `/quiz?r=<type>` with a valid type and no saved own result for that type                | Card, name, tag, description and fit chips of that type. **No** % bars and no signup. CTA 「我也要測 →」 → `question` view. Copy: 「朋友測出來是 X，你呢？」 (new line, the only copy not in the prototype) |
 
-### Known limits (documented, not fixed)
+- An invalid `r` (`/quiz?r=foo`) falls back to `intro`.
+- On reaching `result`, the URL is replaced (no new history entry) with `/quiz?r=<type>`. The own result is kept in `sessionStorage` (`quizLastResult`: answers only, scores are recomputed). Reload, and return from `/login`, then show `result` again instead of `sharedResult`.
+- 重新測驗 clears the saved result and goes to `intro` (`/quiz`).
 
-- ~~Auth restores asynchronously, so the first `page_view` of a page load can go out before `user_id` is set.~~ Fixed during verification: most navigations here are full page loads, so `AnalyticsTracker` now waits for `auth.authStateReady()` and sets `user_id` before each `page_view`.
-- Stitching needs the seller to be signed in on both browsers at some point. In the LINE → Safari case they are: signed up in LINE, then logged in on Safari.
-- Session-scoped source of the purchase session can still read `(direct)`; user-scoped reports (first user source) join up.
+### Scoring (from the issue, unchanged)
 
-### Files
+- 10 questions. Each option maps to 0–2 types, and each type gets +1.
+- Questions 7, 8 and 9 also record `budget`, `store_type` and `region` (the option's label). Question 9 (region) scores nothing.
+- The winner is the highest score. Ties go by `night > slow > cash > craft > scale`.
+- 開店成分 % for each type = `Math.round(score / total × 100)`, as in the prototype. Total 0 is treated as 1. The % may not add up to 100. Kept as in the prototype.
 
-- `components/AnalyticsUserId.tsx` (new) — the listener; renders `null`.
-- `app/layout.tsx` — mount it.
-- `lib/analytics/measurementProtocol.ts` — `userId` param.
-- `lib/payment/purchaseEvent.ts` — pass `payment.uid`.
-- `tests/unit/measurementProtocol.test.ts` — payload has `user_id` when given, none when not.
-- `docs/analytics-events.md` — new "User ID" section; the GA4 console note that reporting identity should be 「混合」 (Blended).
+### Buyer club block on the result page
 
-### Success criteria
+The buyer club form is **extracted** from `BuyerClubPopup.tsx` into a shared `BuyerClubForm` (fields, validation, submit, the 驗證信箱 step). The popup keeps its modal, aside, FAB and auto-open logic and renders `BuyerClubForm` inside. There is no visible change on store pages.
 
-- [x] Signed in on localhost, GA4 DebugView shows `user_id` = uid on events after sign-in; after sign-out, new events have no `user_id`.
-- [x] Unit test: `buildPurchasePayload({ userId: "u1", … }).user_id === "u1"`; omitted when `userId` is absent.
-- [ ] Dev `purchase` validation log (`[ga4] purchase … validated`) shows no validation messages with `user_id` set.
+On `/quiz`, `BuyerClubForm` gets:
 
----
+- **Heading copy** from the prototype: `符合「{name}」的店，一上架就通知你` plus its lede with the quiz's budget and region. The submit label is 「免費加入買家俱樂部 →」 (new copy; the popup's 「…並查看聯絡方式」 does not fit here).
+- **`source: "quiz_shop_type"`**: GA4 `sign_up` `entry_point` and the verification email's source. `fromBuyerClub: true`.
+- **`redirectPath: /quiz?r=<type>`**: the verification link brings the member back to their result.
+- **Prefill** from the quiz. The visitor can change it. Only exact mappings are prefilled; anything else stays empty for the visitor to pick:
 
-## Module `acquisition-source`
+  | Quiz answer                      | Prefill                         |
+  | -------------------------------- | ------------------------------- |
+  | 店型 餐飲 / 飲品 / 烘焙甜點      | 類型 = 餐飲 (`RESTAURANT`)      |
+  | 店型 零售或服務                  | — (spans 百貨 / 其他)           |
+  | 預算 50 萬以下                   | 預算 = 低於 50萬 (`0-50`)       |
+  | 預算 300 萬以上                  | 預算 = 高於 200萬 (`200-`)      |
+  | 預算 50 到 150 萬, 150 到 300 萬 | — (each spans two ranges)       |
+  | 地區 (any)                       | — (a region spans several 縣市) |
 
-### Data
+- **Nothing else is written.** The user doc is exactly what the popup writes today; `signup()` is unchanged apart from being called with the quiz's `source` and `redirectPath`. The issue's payload (`result_type`, `scores`, `answers`, …) is **not** stored.
 
-Two new optional fields on `Store` / `StoreDoc` (absent on listings created before this ships):
+**Signed-in visitor** (any member): no form and nothing is saved. The block shows 「看符合你的頂讓店 →」, a link to `/store-list` (prefilled with `category` / `amountMin` / `amountMax` when the quiz answers map exactly, per the table above).
 
-```ts
-acquisitionSource?: AcquisitionSource; // * 「您從哪裡知道 Bezold？」, set once on /sell
-acquisitionSourceOther?: string; // * free text when acquisitionSource is "other", else ""
-```
+**Repeat Email** (signed out, `auth/email-already-in-use`): the form shows the existing 「此電子信箱已被註冊」 plus a 登入 link to `/login?redirect=<encoded /quiz?r=type>`. The saved `sessionStorage` result brings the member back to their `result` view, now with the signed-in link above. No error is logged or thrown beyond that message.
 
-`constant/acquisitionSource.ts` holds the options, in this order:
+### Nav tab
 
-| Value           | Label              |
-| --------------- | ------------------ |
-| `google_search` | Google 搜尋        |
-| `google_ads`    | Google 廣告        |
-| `threads`       | Threads            |
-| `facebook`      | Facebook           |
-| `friend`        | 朋友介紹           |
-| `ai_tool`       | ChatGPT 或 AI 工具 |
-| `other`         | 其他               |
+`navLinks` in `app/(new)/_components/SiteNav.tsx` gets `{ label: "開店測驗", href: "/quiz" }` after 我要頂出, so the order is 我要找店 · 數位資產 · 我要頂出 · **開店測驗** · 頂讓指南 · 部落格 · 常見問題. The label is 4 characters like the other tabs; the issue's full name 「開店人格測驗」 stays the page title.
 
-### Behaviour
+- **Desktop row (≥ lg)**: unchanged layout, one more link. It must still fit beside the logo and the auth buttons at 1024 px; if it doesn't, the row's gap shrinks below xl rather than wrapping.
+- **Phone / tablet row (< lg)**: seven links don't fit at 375 px (six already fill it). The row becomes a sideways-scrolling strip: no wrapping, no visible scrollbar, links start at the left with a fixed gap instead of `justify-between`. The page itself never scrolls sideways. On load, the active tab is scrolled into view, so on `/quiz` 開店測驗 is visible.
+- This changes the nav on every page, so the PR's before/after screenshots include the nav at 375 px and 1024 px on one existing page.
 
-- **/sell (physical and digital).** A new required `<select>` 「您從哪裡知道 Bezold？」 after the contact section, before 「送出刊登」, styled like the existing selects in `components/storeForm`. Choosing 其他 reveals a required text input (max 100 characters). Validation errors use the form's existing error pattern.
-- **Asked on every listing**, not stored on the user. No prefill.
-- **Write.** The create payload adds `acquisitionSource` and `acquisitionSourceOther` (`""` unless `other`; trimmed).
-- **Not editable by the seller** after submit: not in `/my-listings` edit, not in `ownerEditableKeys()`.
-- **Admin create form:** not shown (admin-made listings have no source).
-- **Admin edit form:** shown as an editable select + text, written with conditional spreading so `undefined` never reaches `updateDoc`.
-- **Never public.** `omitSellerContact()` deletes both fields; `storeToCard()` does not add them.
-- **CSV.** Two columns after `userInfo.createTime`: `acquisitionSource` (the Chinese label, empty when absent) and `acquisitionSourceOther` (`freeText: true`).
-- **GA4.** `store_listing_submit` gains an `acquisition_source` param (the value, e.g. `threads`). Documented in `docs/analytics-events.md`.
+### Share
 
-### Rules
+- 「分享結果」 calls `navigator.share({ title, text, url })` where available (mobile). Otherwise it copies the prototype's share text with the full URL `https://bezold.com.tw/quiz?r=<type>` (built from `NEXT_PUBLIC_APP_URL`) to the clipboard and shows 「已複製，貼到 Threads 或 LINE 吧。」.
+- A share the visitor cancels (`AbortError`) sends no event.
 
-- `sellFormKeys()` adds `acquisitionSource`, `acquisitionSourceOther`.
-- `isNewSellerListing()` requires, when present: `acquisitionSource in [the seven values]`, `acquisitionSourceOther is string && size() <= 100`. The fields stay optional in rules (old clients mid-deploy, admin-made listings); the form enforces required.
+### Share metadata (OG)
 
-### Files
+`generateMetadata({ searchParams })` in `app/(new)/quiz/page.tsx`:
 
-`types/Store.ts`, `constant/acquisitionSource.ts` (new), `components/storeForm/formTypes.ts` (state + validation), a new field component in `components/storeForm/`, `app/(new)/sell/_components/SellForm.tsx`, `app/admin/store/edit/[storeId]/page.tsx`, `utils/store.ts` (`omitSellerContact`), `utils/storeCsv.ts`, `firestore.rules`, `tests/rules/stores.test.ts`, `tests/unit/storeCsv.test.ts`, `docs/analytics-events.md`.
+| URL                 | `og:title` / `<title>`               | `og:image`            |
+| ------------------- | ------------------------------------ | --------------------- |
+| `/quiz`             | 你適合接哪種店？開店人格測驗｜Bezold | `/quiz/og.png`        |
+| `/quiz?r=<type>`    | 我是「{name}」老闆｜你適合接哪種店？ | `/quiz/og-<type>.png` |
+| `/quiz?r=<invalid>` | as `/quiz`                           | `/quiz/og.png`        |
 
-### Success criteria
+- Description = that result's `tag` (or the intro lead). Canonical is always `/quiz`, so search engines index one page.
+- Images: 1200×630 PNG, under 300 KB each (LINE / WhatsApp limit), rendered from the result card (shop illustration + 「我是「X」老闆」 + tag + BEZOLD.COM.TW).
+- They are made once by `scripts/quiz-og/` (an HTML template using the same palettes and copy, screenshotted with agent-browser). The PNGs are committed and the script is kept for re-rendering after copy changes.
 
-- [x] /sell cannot submit without a source; 其他 cannot submit with empty text.
-- [x] A submitted listing in `mockStore` has both fields; a non-`other` choice stores `acquisitionSourceOther: ""`.
-- [x] Rules: `assertSucceeds` for the exact /sell payload with the new fields (physical and digital); `assertFails` for an unknown value and for 101-character other text; an owner update touching `acquisitionSource` fails.
-- [x] CSV unit test: label in `acquisitionSource`, formula-escaped `acquisitionSourceOther`, empty cells for old listings.
-- [x] Public store page payload (RSC) contains neither field.
-- [x] Admin edit can change the source and save without `undefined` errors.
+### Analytics (GA4)
 
----
+Five events. The issue's 「6 個追蹤事件」 is read as a typo for these five (decided 2026-12-13).
 
-## Module `auth-action`
+All events go through `trackEvent()`. **No parameter is named `source`** (see `docs/analytics-events.md`).
 
-### Behaviour
+| Event           | When                                                                         | Parameters                                                                           |
+| --------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `quiz_start`    | 開始測驗 or 我也要測 clicked                                                 | `entry_point`: `intro` \| `shared_result`, `shared_type` (only from a shared result) |
+| `quiz_answer`   | An option is chosen (each question, including a changed answer after 上一題) | `question_number` (1–10)                                                             |
+| `quiz_complete` | Question 10 answered                                                         | `result_type`                                                                        |
+| `quiz_signup`   | Account created from the quiz form                                           | `result_type`                                                                        |
+| `quiz_share`    | Native share completed or text copied                                        | `result_type`, `method`: `native` \| `copy`                                          |
 
-`/auth/action` (under `app/(new)/`, page shell with `LaunchBanner` / `SiteNav` / `SiteFooter`, a centred `Card` like `/verify-email`). Firebase appends `mode`, `oobCode`, `apiKey`, `continueUrl`, `lang`.
+`sign_up` (`entry_point: quiz_shop_type`) and `verification_email_sent` also fire from `signup()` as today.
 
-- **`continueUrl` is never followed as given.** Take its path + query and run it through `safeRedirectPath()` on the current origin. Missing or unparsable → mode default below.
-- **`mode=verifyEmail`:** `applyActionCode(auth, oobCode)` on load, then `router.replace(next)` (default `/verify-email`). `/verify-email` already handles signed-in (reload, success, redirect) and signed-out (「請登入以繼續」) states and fires `email_verified`; this page fires no event of its own, so nothing is counted twice.
-- **`mode=resetPassword`:** `verifyPasswordResetCode` on load → form showing the email, new password + confirm (min 6 characters, same as signup) → `confirmPasswordReset` → `router.replace(next)` (default `/login?reset=done`, which already shows its banner).
-- **`mode=recoverEmail`:** `checkActionCode` → `applyActionCode` → 「信箱已還原為 {email}」 with a link to /login and a suggestion to reset the password.
-- **Errors** (`auth/expired-action-code`, `auth/invalid-action-code`, `auth/user-disabled`, missing params, unknown mode) → branded zh-TW error card. verifyEmail: link to `/verify-email` to resend. resetPassword: link to `/login` (忘記密碼). Others: link home.
-- `auth.languageCode = "zh-TW"` as elsewhere.
-- `robots: noindex`. Added to `ANALYTICS_BLOCKED_PATHS` so the `oobCode` in the URL never reaches GA4; the page it redirects to records the visit.
+**Google Ads**: the site has no Ads tag; Ads imports conversions from GA4 key events (see `docs/analytics-events.md`). After deploy, marketing marks `quiz_signup` as a key event in GA4 and imports it in Ads. This is a console step for the user and is listed in the PR. `result_type`, `question_number`, `method`, `shared_type` need registering as event-scoped custom dimensions.
 
-### Rollout (order matters)
+### Admin
 
-1. Merge and deploy; `/auth/action` is live but unused.
-2. **The user** sets Firebase Console → Authentication → Templates → 編輯範本 → 自訂動作網址 = `https://www.bezold.com.tw/auth/action`. The setting is per project, so it also applies to dev (dev emails' links point at prod `/auth/action`, which works because it is the same Firebase project).
-3. Emails sent before step 2 keep their firebaseapp.com links, which keep working.
+No change. Quiz signups appear in `/admin/buyer-profiles` like any buyer club member (類型 / 地區 / 預算 from the form, 來源 = 買家俱樂部). They cannot be told apart from popup signups there; GA4 `sign_up` with `entry_point: quiz_shop_type` counts them.
 
-Before step 2, test locally by taking a real email link and replacing `https://bezold.firebaseapp.com/__/auth/action` with `http://localhost:3000/auth/action`.
+## Tech Stack
 
-### Files
-
-`app/(new)/auth/action/page.tsx`, `app/(new)/auth/action/_components/AuthActionContent.tsx` (+ module CSS), possibly a small `lib/auth/action.ts` for continueUrl parsing (unit-tested in `tests/unit/`). `docs/` note on the console setting.
-
-### Success criteria
-
-- [x] Verification link (rewritten to localhost) verifies the account and lands on `/verify-email` → success → redirect target.
-- [ ] Same link opened in a signed-out browser lands on 「請登入以繼續」, and login then works as verified.
-- [x] Reset-password link sets a new password; login with it works; lands on `/login?reset=done`.
-- [x] Reused or expired link shows the error card, no crash.
-- [x] `continueUrl=https://evil.example/x` lands on `/x` on this site, never off-site; `//host` and `/\host` paths fall back to the default (unit test).
-- [ ] After the console change (user, post-deploy): a fresh signup's email link has no `firebaseapp.com`; GA4 Realtime shows no new `bezold.firebaseapp.com` referral from it.
-
----
-
-## Tech stack
-
-Next.js 14 App Router · TypeScript · Firebase JS SDK (`firebase/auth`: `applyActionCode`, `checkActionCode`, `verifyPasswordResetCode`, `confirmPasswordReset`; `firebase/analytics`: `setUserId`) · CSS Modules + Tailwind · GA4 Measurement Protocol. No new dependencies.
+Next.js 14 App Router · TypeScript · CSS Modules (paint) + Tailwind (layout) · Jotai not needed · Firebase client SDK (Auth, Firestore) · existing `signup()`, `trackEvent()`, `Dropdown`, `FormField`, `Button`/`Pill` primitives. **No new dependencies.**
 
 ## Commands
 
 ```bash
 nvm use
-npm run dev                 # localhost:3000
-npm run test:unit           # tests/unit (node --test)
-npm run test:rules          # emulators, Java 21
-npx eslint --no-eslintrc -c .eslintrc.json --ext .ts,.tsx app components constant types utils hooks lib firebase
+npm run dev                 # http://localhost:3000/quiz
+npm run test:unit           # tests/unit/quiz.test.ts among others
+npx eslint --no-eslintrc -c .eslintrc.json "app/(new)/quiz" utils constant lib types   # lint inside a worktree
 npx prettier --write <changed files>
 npm run build
 ```
 
-## Project structure
+## Project Structure
 
-- `components/` — `AnalyticsUserId.tsx` (site-wide, not route-specific).
-- `components/storeForm/` — the source field (shared by /sell and admin edit).
-- `constant/acquisitionSource.ts` — options table (static lookup → `constant/`).
-- `app/(new)/auth/action/` — the action page.
-- `lib/analytics/`, `lib/auth/` — pure helpers; unit-testable ones use relative imports only.
-- `tests/unit/`, `tests/rules/` — tests.
+```
+app/(new)/quiz/
+  page.tsx                         → server: generateMetadata (OG per ?r=), page shell
+  _components/
+    QuizApp/index.tsx              → client: view state machine, sessionStorage, events
+    QuizApp/QuizApp.module.css
+    QuizIntro.tsx (+ .module.css)
+    QuizQuestion.tsx (+ .module.css)
+    QuizResult.tsx (+ .module.css) → own result: bars, 優勢/地雷/問, share, buyer club block
+    QuizSharedResult.tsx (+ .module.css)
+    QuizCard.tsx (+ .module.css)   → the 「NO. 01 / 我是 X 老闆」 card around the illustration
+    ShopIllustration.tsx           → ported SVG (shopG/draw) as JSX, palette props
+    QuizBuyerClub.tsx              → signed-in /store-list link / BuyerClubForm wrapper
+app/(new)/_components/SiteNav.tsx  → 開店測驗 tab; scrollable phone row
+app/(new)/_components/BuyerClubForm/
+  index.tsx, BuyerClubForm.module.css   → extracted from BuyerClubPopup (form + VerifyStep)
+app/(new)/store/[storeId]/_components/BuyerClubPopup.tsx → renders BuyerClubForm
+constant/quiz.ts                   → QUESTIONS, RESULTS (verbatim copy), TYPE_ORDER, palettes
+utils/quiz.ts                      → scoreAnswers, pickWinner, percentages, parseResultType,
+                                     answerLabel, toBuyerPrefill, toStoreListParams (pure)
+public/quiz/og.png, og-night.png, og-slow.png, og-cash.png, og-craft.png, og-scale.png
+scripts/quiz-og/                   → OG template + render instructions
+tests/unit/quiz.test.ts
+docs/analytics-events.md           → quiz events, key event / Ads import note
+```
 
-## Code style
+`constant/quiz.ts` and `utils/quiz.ts` use relative imports so `node --test` can load them.
 
-Follows CLAUDE.md: CSS Modules for paint, Tailwind for layout, never both on one element; `cn()` for conditional classes; readable names (`event`, not `e`); prettier on every touched file. Example of the intended shape:
+## Code Style
+
+Follows CLAUDE.md: CSS Modules for paint and Tailwind for layout, never both on one element; `cn()` for conditional classes; tokens from `app/(new)/layout.module.css` (`--ink`, `--paper`, `--paper-2`, `--accent`, `--accent-2`, `--accent-3`, `--muted`, `--hand`, `--display`, `--mono`); readable names (`answerIndex`, never `v`); sub-components at the bottom of the parent file; prettier on every changed file.
 
 ```ts
-// * the Firebase uid is the only identifier GA4 ever gets
-export default function AnalyticsUserId() {
-  useEffect(() => {
-    const unsubscribe = onIdTokenChanged(auth, async (firebaseUser) => {
-      const client = await getAnalyticsClient();
-      if (!client) return;
-      setUserId(client, firebaseUser?.uid ?? null);
-    });
-    return unsubscribe;
-  }, []);
-  return null;
+// utils/quiz.ts
+import { QUESTIONS, TYPE_ORDER, type QuizType } from "../constant/quiz.ts";
+
+// * each option adds +1 to 0–2 types; question 9 (region) adds nothing
+export function scoreAnswers(answers: number[]): Record<QuizType, number> {
+  const scores = Object.fromEntries(
+    TYPE_ORDER.map((type) => [type, 0]),
+  ) as Record<QuizType, number>;
+  answers.forEach((optionIndex, questionIndex) => {
+    const option = QUESTIONS[questionIndex]?.options[optionIndex];
+    option?.types.forEach((type) => (scores[type] += 1));
+  });
+  return scores;
+}
+
+// * ties go to the earlier type in TYPE_ORDER (night > slow > cash > craft > scale)
+export function pickWinner(scores: Record<QuizType, number>): QuizType {
+  return TYPE_ORDER.reduce((best, type) =>
+    scores[type] > scores[best] ? type : best,
+  );
 }
 ```
 
-## Testing strategy
+## Testing Strategy
 
-- **Unit** (`npm run test:unit`): MP payload `user_id`; CSV columns; `continueUrl` → safe path.
-- **Rules** (`npm run test:rules`): the exact new /sell payloads succeed; bad values and owner edits fail.
-- **Manual in the browser** (localhost, `NEXT_PUBLIC_ENV_VERSION=dev`): /sell validation and write; admin edit; `/auth/action` all three modes with rewritten links; GA4 DebugView for `user_id`.
-- No component test runner exists; none added.
+- **Unit (`tests/unit/quiz.test.ts`, `node --test`)**: scoring (+1 per mapped type, question 9 adds nothing), every tie order, percentages incl. total 0, `parseResultType` (valid, invalid, array, missing), `toBuyerPrefill` and `toStoreListParams` for every 店型 and 預算 option. Also a guard that `constant/quiz.ts` has 10 questions, every type is reachable, and each type has a palette and copy.
+- **Rules**: none. The quiz adds no new client read or write; the signup payload is the popup's.
+- **Manual, in the browser** (`npm run dev`, dev collections):
+  - Full run to each of the 5 results (answer sets listed in the PR).
+  - Signup from the result page lands on 驗證信箱, the user doc has `fromBuyerClub: true` + `buyerProfile`, and the member shows in `/admin/buyer-profiles`.
+  - Repeat Email → login link → back on `result` with the `/store-list` link.
+  - Shared link view and 我也要測.
+  - 375 px with no horizontal scroll (`document.documentElement.scrollWidth <= 375`).
+  - Nav: at 375 px the phone row scrolls to 常見問題 and 開店測驗 is in view on `/quiz`; at 768 px the row scrolls or fits; at 1024 px and 1440 px the desktop row fits on one line beside the auth buttons, signed in and signed out.
+  - Store page popup unchanged (signup still works).
+  - GA4 DebugView shows all 5 quiz events with their parameters.
+- **OG**: `curl -s localhost:3000/quiz?r=<type> | grep og:` for all 6 variants. After deploy, check each link in a LINE/Threads preview (or Facebook Sharing Debugger).
+- **PR**: before/after screenshots per CLAUDE.md (new page: "after" only, desktop + 375 px; nav before/after at 375 px and 1024 px; store page popup before/after to show no change).
 
 ## Boundaries
 
-- **Always:** prettier + lint + unit + rules tests before each commit; mirror the exact client payload in rules tests; `""` never `undefined` for Firestore writes; check `.env.development` is dev before writing data.
-- **Ask first:** deploying rules (the user runs `npx firebase deploy --only firestore:rules,firestore:indexes,storage --project bezold`); anything in the Firebase or GA4 console; renaming GA4 item ids; pushing or opening the PR.
-- **Never:** send email, phone or name to GA4; follow `continueUrl` off-site; expose the source fields in public payloads; hit prod crons or prod data; `--force` on deploy; commit `.env*`.
+- **Always**: take question, result and scoring copy verbatim from the issue's prototype; keep the popup's behaviour and look unchanged while extracting `BuyerClubForm`; route quiz signups through `signup()`; send only the uid to GA4, never email, phone or name; prettier + lint + unit tests before each commit; wait for the user's review before committing.
+- **Ask first**: any copy change beyond the new lines listed above (shared-result line, submit label, signed-in link); adding a home-page entry or any nav change beyond the 開店測驗 tab and the scrollable phone row; adding dependencies (e.g. a satori/`next/og` CJK font); changing `firestore.rules`; changing what the admin list queries.
+- **Never**: store quiz answers or results in Firestore (decided: not needed); write to the user doc from a public API route without auth; put quiz data in a parameter named `source` on a GA4 event; edit rules or indexes in the Firebase console; commit OG capture scratch files beyond the 6 final PNGs; push or open the PR without the user's go-ahead.
 
-## Out of scope
+## Success Criteria
 
-- Renaming `purchase` item ids (`listing_fee` → `listing_500` etc.) and investigating the NT$3,500 `(unassigned imported)` test order (issue item 3 remainder).
-- Landing page anchors `/acceleration#basic…`, `/sell#bundle` (issue item 5).
-- Changing `authDomain`.
+- [x] `/quiz` shows the intro; 10 questions lead to the result the issue's scoring gives (unit-tested, and verified in the browser for all 5 types).
+- [x] `/quiz?r=<type>` shows that type's shared card and 我也要測 starts the quiz; invalid `r` shows the intro.
+- [x] At 375 px, every view has no horizontal scroll.
+- [x] Signing up from the result page creates a buyer club member (`fromBuyerClub: true`, `buyerProfile`), sends the verification email linking back to `/quiz?r=<type>`, and the member shows in `/admin/buyer-profiles`. _(checked live 2026-12-13 with a test address: mockUser doc, buyerProfile RESTAURANT / 0-50, verify link returns to `/quiz?r=cash`)_
+- [x] A repeat Email shows 「此電子信箱已被註冊」 with a login link that returns to the result. _(checked live; no sign_up or quiz_signup sent)_
+- [x] Each of the 6 URLs serves the right `og:title`, `og:description` and `og:image` (1200×630, < 300 KB).
+- [ ] `quiz_start`, `quiz_answer`, `quiz_complete`, `quiz_signup`, `quiz_share` appear in GA4 DebugView with the parameters above; `sign_up` carries `entry_point: quiz_shop_type`. _(all five plus sign_up `entry_point: quiz_shop_type` checked locally in `dataLayer`; DebugView after deploy)_
+- [ ] Store page buyer club popup behaves and looks as before. _(behaviour checked; the visual comparison with main comes with the PR's before/after screenshots)_
+- [x] The logo is the site's existing one (the page uses `SiteNav`).
+- [x] The nav shows 開店測驗 after 我要頂出 on every page, highlighted on `/quiz`; at 375 px the phone row scrolls sideways without the page scrolling, and at 1024 px the desktop row stays on one line.
+- [x] `npm run test:unit`, lint and `npm run build` pass.
 
-## Implementation notes (2026-12-12, `/build auto`)
+## Open Questions
 
-Where the build differs from the text above:
-
-- **Source validation** lives in `utils/acquisitionSource.ts` (unit-tested), not `formTypes.ts`, which the /my-listings edit form shares.
-- **Admin edit** uses antd `Select` / `Input` like the rest of that page; the storeForm field needs the `(new)` design tokens.
-- **`/auth/action`** uses `AuthNav` + a centred card like `/login` and `/verify-email`, not the full site shell.
-- **Also fixed:** `/api/stores/highlight` (public, no callers) returned whole store docs and now goes through `omitSellerContact()`; `getAnalyticsClient()` shares one init promise (two callers on page load threw `analytics/already-initialized`); `safeRedirectPath()` moved to `lib/auth/redirect.ts` and refuses `/\host`.
-- **Verified in the browser 2026-12-13** (signed in as the admin account, dev data): `user_id` on hits, /sell validation and write (test listing `mockStore/cMBvHvYSUz9V1YFWOxyn`), no source on the public page or API, admin edit. Verify link (real email, test account): `/auth/action` → `/verify-email` 「信箱驗證完成」 → `/store-list`, one `email_verified`, no `page_view` for `/auth/action`; the spent link shows the error card. Reset link (real email, test account): form shows the account, short and mismatched passwords are refused, saving lands on `/login?reset=done`, and the new password logs in.
-
-## Decisions (were open questions)
-
-1. `/auth/action` is in `ANALYTICS_BLOCKED_PATHS`: the `oobCode` token never reaches GA4; the page it redirects to records the visit.
-2. The privacy page is not changed: it already covers 分析使用行為, and only a pseudonymous uid is sent.
+None. Resolved 2026-12-13: nav tab 開店測驗 after 我要頂出 with a sideways-scrolling phone row; no quiz data stored; five events (the issue's 「6」 is a typo); the three new lines (「朋友測出來是 X，你呢？」, 「免費加入買家俱樂部 →」, 「看符合你的頂讓店 →」) are used as written.
