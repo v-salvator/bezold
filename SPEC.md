@@ -59,7 +59,7 @@ Build order: `ga-user-id` → `acquisition-source` → `auth-action` (the last n
 ### Success criteria
 
 - [ ] Signed in on localhost, GA4 DebugView shows `user_id` = uid on events after sign-in; after sign-out, new events have no `user_id`.
-- [ ] Unit test: `buildPurchasePayload({ userId: "u1", … }).user_id === "u1"`; omitted when `userId` is absent.
+- [x] Unit test: `buildPurchasePayload({ userId: "u1", … }).user_id === "u1"`; omitted when `userId` is absent.
 - [ ] Dev `purchase` validation log (`[ga4] purchase … validated`) shows no validation messages with `user_id` set.
 
 ---
@@ -112,8 +112,8 @@ acquisitionSourceOther?: string; // * free text when acquisitionSource is "other
 
 - [ ] /sell cannot submit without a source; 其他 cannot submit with empty text.
 - [ ] A submitted listing in `mockStore` has both fields; a non-`other` choice stores `acquisitionSourceOther: ""`.
-- [ ] Rules: `assertSucceeds` for the exact /sell payload with the new fields (physical and digital); `assertFails` for an unknown value and for 101-character other text; an owner update touching `acquisitionSource` fails.
-- [ ] CSV unit test: label in `acquisitionSource`, formula-escaped `acquisitionSourceOther`, empty cells for old listings.
+- [x] Rules: `assertSucceeds` for the exact /sell payload with the new fields (physical and digital); `assertFails` for an unknown value and for 101-character other text; an owner update touching `acquisitionSource` fails.
+- [x] CSV unit test: label in `acquisitionSource`, formula-escaped `acquisitionSourceOther`, empty cells for old listings.
 - [ ] Public store page payload (RSC) contains neither field.
 - [ ] Admin edit can change the source and save without `undefined` errors.
 
@@ -150,8 +150,8 @@ Before step 2, test locally by taking a real email link and replacing `https://b
 - [ ] Verification link (rewritten to localhost) verifies the account and lands on `/verify-email` → success → redirect target.
 - [ ] Same link opened in a signed-out browser lands on 「請登入以繼續」, and login then works as verified.
 - [ ] Reset-password link sets a new password; login with it works; lands on `/login?reset=done`.
-- [ ] Reused or expired link shows the error card, no crash.
-- [ ] `continueUrl=https://evil.example/x` lands on the default, not off-site (unit test).
+- [x] Reused or expired link shows the error card, no crash.
+- [x] `continueUrl=https://evil.example/x` lands on `/x` on this site, never off-site; `//host` and `/\host` paths fall back to the default (unit test).
 - [ ] After the console change (user, post-deploy): a fresh signup's email link has no `firebaseapp.com`; GA4 Realtime shows no new `bezold.firebaseapp.com` referral from it.
 
 ---
@@ -218,6 +218,16 @@ export default function AnalyticsUserId() {
 - Renaming `purchase` item ids (`listing_fee` → `listing_500` etc.) and investigating the NT$3,500 `(unassigned imported)` test order (issue item 3 remainder).
 - Landing page anchors `/acceleration#basic…`, `/sell#bundle` (issue item 5).
 - Changing `authDomain`.
+
+## Implementation notes (2026-12-12, `/build auto`)
+
+Where the build differs from the text above:
+
+- **Source validation** lives in `utils/acquisitionSource.ts` (unit-tested), not `formTypes.ts`, which the /my-listings edit form shares.
+- **Admin edit** uses antd `Select` / `Input` like the rest of that page; the storeForm field needs the `(new)` design tokens.
+- **`/auth/action`** uses `AuthNav` + a centred card like `/login` and `/verify-email`, not the full site shell.
+- **Also fixed:** `/api/stores/highlight` (public, no callers) returned whole store docs and now goes through `omitSellerContact()`; `getAnalyticsClient()` shares one init promise (two callers on page load threw `analytics/already-initialized`); `safeRedirectPath()` moved to `lib/auth/redirect.ts` and refuses `/\host`.
+- **Not verified in a browser** (needs a signed-in test account or a real email): signed-in `user_id`, the /sell question and write, admin edit, the RSC payload check, the verify / reset success paths. Listed under "pending" in `tasks/todo.md`.
 
 ## Decisions (were open questions)
 

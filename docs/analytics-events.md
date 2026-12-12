@@ -219,6 +219,37 @@ Payments made before plans existed have no `plan` and report as `listing`. To se
 
 ---
 
+## Firebase email links (`/auth/action`)
+
+Firebase's auth emails (verify email, reset password, recover email) used to
+link to `bezold.firebaseapp.com/__/auth/action`, whose 「繼續」 button sent
+the user back to bezold.com.tw. GA4 recorded that hop as a
+`bezold.firebaseapp.com / referral` and, in a new browser, as a brand-new user
+(issue #136). [`app/(new)/auth/action`](<../app/(new)/auth/action/page.tsx>)
+handles those links on our own domain instead:
+
+- `verifyEmail` applies the code and hands off to `/verify-email`, which fires
+  `email_verified` as before.
+- `resetPassword` shows our new-password form, then `/login?reset=done`.
+- `recoverEmail` restores the old address and links to `/login`.
+- Only the continue URL's path is followed (`nextPath()` in
+  [`lib/auth/action.ts`](../lib/auth/action.ts)), never another site.
+- The page is in `ANALYTICS_BLOCKED_PATHS`: its URL carries the one-time
+  `oobCode`.
+
+**Console setting (not code), only after the page is deployed:** Firebase
+Console → Authentication → Templates → edit any template → 自訂動作網址 →
+`https://bezold.com.tw/auth/action`. It applies to every template and to dev
+too (one Firebase project). Emails sent before the change keep their
+firebaseapp.com links, which keep working. To test locally before or after,
+replace `https://bezold.firebaseapp.com/__/auth/action` (or the custom URL's
+origin) in a real email link with `http://localhost:3000/auth/action`.
+
+`bezold.firebaseapp.com` also stays in GA4's 「不需要的參照連結網址」 for those
+older links.
+
+---
+
 ## Dev / prod separation
 
 Both environments share one measurement ID. Dev vs prod is separated **in GA4

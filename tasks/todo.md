@@ -209,13 +209,13 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `docs/analytics-events.md` (or a short note in `CLAUDE.md` → Environment): the custom action URL `https://bezold.com.tw/auth/action`, set in Firebase Console only after deploy
-- [ ] `SPEC.md` success criteria ticked or noted
-- [ ] Full `npm run build`, lint, `npm run test:unit`, `npm run test:rules`
+- [x] `docs/analytics-events.md` (or a short note in `CLAUDE.md` → Environment): the custom action URL `https://bezold.com.tw/auth/action`, set in Firebase Console only after deploy
+- [x] `SPEC.md` success criteria ticked or noted
+- [x] Full `npm run build`, lint, `npm run test:unit`, `npm run test:rules`
 
 **Verification:**
 
-- [ ] All commands green; user review → commit
+- [x] All commands green; user review → commit
 - [ ] On the user's go-ahead: push, open the PR with before/after screenshots (/sell field, new `/auth/action` page)
 
 **Dependencies:** T1–T8
