@@ -11,6 +11,8 @@ import {
   isCompleteAnswers,
   parseResultType,
   pickWinner,
+  quizResultUrl,
+  quizShareText,
   scoreAnswers,
   scorePercentages,
   toBuyerPrefill,
@@ -230,5 +232,34 @@ describe("toBuyerPrefill and toStoreListParams", () => {
   it("maps nothing without answers", () => {
     assert.deepEqual(toBuyerPrefill([]), { category: "", budgetKey: "" });
     assert.equal(toStoreListParams([]).toString(), "");
+  });
+});
+
+describe("quizShareText", () => {
+  it("names the result and its first 3 fit stores, as the prototype does", () => {
+    assert.equal(
+      quizShareText("night"),
+      "我是「深夜食堂型」老闆，最適合接居酒屋、熱炒、宵夜小吃。你適合接哪種店？來測測",
+    );
+  });
+
+  it("appends the link when given", () => {
+    assert.equal(
+      quizShareText("cash", "https://bezold.com.tw/quiz?r=cash"),
+      "我是「現金流戰士型」老闆，最適合接手搖飲、早餐店、便當自助餐。你適合接哪種店？來測測 https://bezold.com.tw/quiz?r=cash",
+    );
+  });
+});
+
+describe("quizResultUrl", () => {
+  it("builds the share link from the site URL", () => {
+    assert.equal(
+      quizResultUrl("slow", "https://bezold.com.tw"),
+      "https://bezold.com.tw/quiz?r=slow",
+    );
+    assert.equal(
+      quizResultUrl("slow", "https://www.bezold.com.tw/"),
+      "https://www.bezold.com.tw/quiz?r=slow",
+    );
   });
 });

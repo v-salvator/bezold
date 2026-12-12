@@ -149,9 +149,9 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] 「分享結果」: `navigator.share({ title, text, url })` where available, otherwise copy the prototype's share text with `${NEXT_PUBLIC_APP_URL}/quiz?r=<type>` and show 「已複製，貼到 Threads 或 LINE 吧。」
-- [ ] `quiz_share` with `result_type`, `method: native | copy`; none on `AbortError`
-- [ ] Clipboard failure shows the text so it can be copied by hand (as the prototype does)
+- [x] 「分享結果」: `navigator.share({ title, text, url })` where available, otherwise copy the prototype's share text with `${NEXT_PUBLIC_APP_URL}/quiz?r=<type>` and show 「已複製，貼到 Threads 或 LINE 吧。」
+- [x] `quiz_share` with `result_type`, `method: native | copy`; none on `AbortError`
+- [x] Clipboard failure shows the text so it can be copied by hand (as the prototype does)
 
 **Verification:** Browser on mobile emulation and desktop
 

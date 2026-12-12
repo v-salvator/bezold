@@ -2,6 +2,7 @@ import {
   QUIZ_BUDGET_KEY_BY_BUDGET,
   QUIZ_CATEGORY_BY_STORE_TYPE,
   QUIZ_QUESTIONS,
+  QUIZ_RESULTS,
   QUIZ_TYPES,
   type QuizAnswerKey,
   type QuizType,
@@ -116,4 +117,17 @@ export function toStoreListParams(answers: number[]): URLSearchParams {
     if (max !== Number.POSITIVE_INFINITY) params.set("amountMax", String(max));
   }
   return params;
+}
+
+// * the share link for a result; `siteUrl` is NEXT_PUBLIC_APP_URL
+export function quizResultUrl(resultType: QuizType, siteUrl: string): string {
+  return new URL(`/quiz?r=${resultType}`, siteUrl).toString();
+}
+
+// * the prototype's share text, with the result link in place of its bare
+// * domain; without a link (native share passes it separately) it ends at 來測測
+export function quizShareText(resultType: QuizType, url?: string): string {
+  const result = QUIZ_RESULTS[resultType];
+  const text = `我是「${result.name}」老闆，最適合接${result.fitStores.slice(0, 3).join("、")}。你適合接哪種店？來測測`;
+  return url ? `${text} ${url}` : text;
 }
