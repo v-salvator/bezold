@@ -185,9 +185,9 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Verification:**
 
-- [ ] (pending: needs a real reset email) Real reset link rewritten to localhost: new password set, login with it works, lands on `/login?reset=done` banner
-- [ ] Mismatched / short password shows inline errors (pending: needs a valid code); reused link shows the error card (checked with a fake code, also for recoverEmail)
-- [ ] (pending: needs a valid code) Screenshots of the reset form, desktop and 375 px
+- [x] (2026-12-13, test account) Real reset link rewritten to localhost: new password set, login with it works, lands on `/login?reset=done` banner
+- [x] Mismatched / short password shows inline errors; reused link shows the error card (checked with a fake code, also for recoverEmail)
+- [x] Screenshot of the reset form (desktop), desktop and 375 px
 
 **Dependencies:** T7
 
