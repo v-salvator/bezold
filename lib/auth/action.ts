@@ -1,5 +1,5 @@
-// * Reads the links in Firebase's auth emails once the project's custom action
-// * URL points at /auth/action (issue #136). Relative imports only: tests/unit
+// * Reads the action links in our verify / reset emails (./actionLink.ts
+// * rewrites Firebase's links onto /auth/action, issue #136). Relative imports only: tests/unit
 // * runs this file with plain `node --test`.
 import { safeRedirectPath } from "./redirect.ts";
 

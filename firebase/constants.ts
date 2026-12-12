@@ -22,4 +22,10 @@ export const COLLECTIONS = {
     process.env.NEXT_PUBLIC_ENV_VERSION === "dev"
       ? "mockPayment"
       : "prodPayment",
+  // * verify / reset email send counts, one doc per address and type, so the
+  // * public reset endpoint can't be used to flood an inbox — Admin SDK only
+  AUTH_EMAIL:
+    process.env.NEXT_PUBLIC_ENV_VERSION === "dev"
+      ? "mockAuthEmail"
+      : "prodAuthEmail",
 };
