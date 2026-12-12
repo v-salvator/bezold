@@ -1,95 +1,104 @@
-# Implementation Plan: 付費刊登來源追蹤 — GA4 user_id, 刊登來源問題, /auth/action (issue #136)
+# Implementation Plan: 開店人格測驗 /quiz (issue #134)
 
 Spec: [`SPEC.md`](../SPEC.md) · Tasks: [`tasks/todo.md`](todo.md)
 
+The previous plan (付費刊登來源追蹤, #136) has shipped; it lives in git history.
+
 ## Overview
 
-Three independent modules from the spec, one PR, built smallest first: `ga-user-id`, then `acquisition-source`, then `auth-action`. Each task leaves the site working; each module ends in a checkpoint the user reviews before the next one starts.
+One PR, built in five phases. Each task leaves the site working, and each phase ends in a checkpoint the user reviews before the next one starts:
 
-The branch is at `main` (`39424ba`, #135 merged), so no sync is needed before starting.
+1. **Quiz logic**: copy and scoring as pure, unit-tested code.
+2. **Quiz page**: `/quiz` with intro, questions, own result and shared result, without signup or share.
+3. **Buyer club**: the form moves out of the store page popup into a shared component, then the quiz uses it.
+4. **Share**: the share button, plus 6 OG images and metadata per `?r=`.
+5. **Nav and docs**: the 開店測驗 tab with a sideways-scrolling phone row, the analytics doc, and a full verification pass.
+
+**Sync first.** This branch is at `85d5027`. `origin/main` is at `50c30ed`, which adds #140 (verify and reset emails through Brevo). That change touches the signup and verification code the buyer club form uses, so the branch is fast-forwarded before any code is written.
 
 ## Architecture Decisions
 
-- **`user_id` from one site-wide listener.** A tiny `AnalyticsUserId` component next to `AnalyticsTracker` in the root layout, rather than wiring `setUserId` into `NavAuthStatus` or `SellForm`. Rationale: one place sets and clears it, every page gets it, and analytics stays out of UI components.
-- **Server `purchase` takes the uid from the payment, not the browser.** `payment.uid` is already on the doc, so `user_id` is right even when the checkout-client beacon was lost.
-- **Source question is a shared form field.** It lives in `components/storeForm/` because /sell and the admin edit page both render it; options and labels in `constant/acquisitionSource.ts` (static lookup → `constant/`).
-- **Rules keep the fields optional, the form makes them required.** Old cached clients mid-deploy and admin-made listings must still create; rules only validate values when present.
-- **`/auth/action` hands verifyEmail off to `/verify-email`.** That page already handles signed-in and signed-out states and fires `email_verified`, so the new page has no verification UI and no second event.
-- **`continueUrl` parsing is a pure helper** (`lib/auth/action.ts`, relative imports only) so the open-redirect guard is unit-tested.
+- **Copy and scoring live in plain TypeScript, not in components.** `constant/quiz.ts` holds the prototype's `Q` and `T` verbatim (questions, options with their types, results, palettes). `utils/quiz.ts` holds the pure functions. Both use relative imports so `node --test` covers them. Components only render.
+- **One client state machine, `QuizApp`.** It owns the view (`intro` / `question` / `result` / `sharedResult`), the answers and the `sessionStorage` copy. `page.tsx` stays a server component that reads `searchParams.r` for metadata and hands the parsed type to `QuizApp`. The URL changes only through `history.replaceState` to `?r=<type>`, so the router never remounts the page mid-quiz.
+- **Own result vs shared result is decided on the client.** The server can't see `sessionStorage`, so the first render for `?r=<type>` is the shared card. After mount, `QuizApp` switches to the own result if the saved answers score to that same type. The flash is avoided by rendering nothing in the result area until that check runs.
+- **The illustration is a React SVG component.** The prototype's `shopG()` / `draw()` build SVG strings; they become `ShopIllustration` with a `palette` prop and identical geometry. The OG template reuses the same palettes and copy from `constant/quiz.ts`.
+- **`BuyerClubForm` is extracted with callbacks, not state.** The popup keeps everything about being a popup: auto-open, daily cap, FAB, modal, aside copy, and its `keepOpenAfterSignup` guard. The form gets `source`, `redirectPath`, `initialValues`, copy overrides and three callbacks (`onSubmitStart`, `onSignedUp`, `onSubmitFailed`). With those, each host can stop its own auth listener from swapping the view mid-signup. Fields, validation, submit, the error map and `VerifyStep` move into the form unchanged. Its CSS classes move with it, and the popup keeps only its modal and FAB classes.
+- **The quiz's signed-in check copies the popup's pattern.** It waits for the first `onAuthStateChanged` before rendering the block, and uses a ref guard so that signing up from the form (which signs the visitor in) keeps showing the 驗證信箱 step instead of jumping to the signed-in link.
+- **The store-list link reuses HeroSplit's param logic.** `toStoreListParams()` in `utils/quiz.ts` maps the quiz answers to `category` / `amountMin` / `amountMax` the same way `BuyerForm.buildParams()` maps a budget key. It is unit-tested; HeroSplit is not touched.
+- **OG images are static files.** A small HTML template in `scripts/quiz-og/` is rendered at 1200×630 with agent-browser, and the 6 PNGs are committed to `public/quiz/`. No `next/og`, no font bundling, no new dependency.
+- **The phone nav row scrolls with Tailwind only.** `overflow-x-auto`, `flex-nowrap`, a fixed gap, hidden scrollbar (`[scrollbar-width:none]` and `[&::-webkit-scrollbar]:hidden`). A small client effect scrolls the active link into view. `SiteNav` stays a server component: the effect lives in a tiny client child.
 
 ## Dependency Graph
 
 ```
-ga-user-id
-  T1 MP payload user_id ──┐
-  T2 browser listener ────┴── Checkpoint A
-
-acquisition-source
-  T3 constant + types + rules (+ rules tests)
-    ├── T4 /sell field + payload + GA param
-    └── T5 public strip + CSV + admin edit ── Checkpoint B
-
-auth-action
-  T6 continueUrl helper + analytics block
-    └── T7 page shell + verifyEmail + errors
-          └── T8 resetPassword + recoverEmail ── Checkpoint C
-
-T9 docs pass + final verification
+T0 sync with origin/main
+ │
+ ├── T1 constant/quiz.ts + utils/quiz.ts + unit tests ──────────────┐
+ │     │                                                             │
+ │     ├── T2 ShopIllustration + QuizCard + /quiz intro             │
+ │     │     └── T3 question flow + own result + ?r= + events       │
+ │     │           └── T4 shared result view ── Checkpoint B        │
+ │     │                                                             │
+ ├── T5 extract BuyerClubForm (popup unchanged) ──┐                 │
+ │                                                ├── T6 quiz buyer club block ── Checkpoint C
+ │                                   T3 ──────────┘                 │
+ │                                                                   │
+ │                                   T3 ── T7 share button          │
+ │                                   T1 ── T8 OG images + metadata ── Checkpoint D
+ │
+ └── T9 nav tab + scrolling phone row (independent)
+                                     all ── T10 docs + full verification ── Checkpoint E
 ```
 
-The three modules share no files except `docs/analytics-events.md` (T2, T4) and `firebase/client.ts` (T6), so their order is free; smallest first keeps early review cheap.
+Checkpoint A follows T1 (logic only).
 
-## Task List
+## Phases
 
-### Phase 1: `ga-user-id`
+### Phase 1: Quiz logic
 
-- T1 — `buildPurchasePayload` gets `userId`; `sendListingFeePurchaseEvent` passes `payment.uid`. (S)
-- T2 — `components/AnalyticsUserId.tsx` in `app/layout.tsx`; docs "User ID" section. (S)
+T1 only. Everything the page renders comes from here, so mistakes in copy or scoring are caught by tests before any UI exists.
 
-### Checkpoint A
+**Checkpoint A**: unit tests pass, and the user spot-checks the copy in `constant/quiz.ts` against the prototype.
 
-- Unit tests pass; GA4 DebugView shows `user_id` after sign-in on localhost and none after sign-out; user review.
+### Phase 2: Quiz page
 
-### Phase 2: `acquisition-source`
+T2 → T3 → T4, one vertical slice each: a visible intro, then a working quiz to a result, then the shared view. Events `quiz_start`, `quiz_answer` and `quiz_complete` land in T3 with the flow that fires them.
 
-- T3 — Options constant, `Store`/`StoreDoc` fields, `sellFormKeys()` + value checks, rules tests. (M)
-- T4 — Field component, form state + validation, /sell payload, `acquisition_source` on `store_listing_submit`. (M)
-- T5 — `omitSellerContact()` strips both fields, CSV columns + unit test, admin edit field with conditional spreading. (M)
+**Checkpoint B**: in the browser, all 5 results are reachable, reload keeps the own result, `?r=` shows the shared card, an invalid `r` shows the intro, 375 px has no sideways scroll. The user compares the look with the prototype.
 
-### Checkpoint B
+### Phase 3: Buyer club
 
-- Rules + unit tests pass; a dev /sell submit (physical and digital) writes the fields; admin edit saves; CSV shows the label; public store payload has neither field; user review.
-- **User runs the rules deploy** after merge (see Risks).
+T5 is a pure refactor and is verified on its own, on a store page, before T6 builds on it.
 
-### Phase 3: `auth-action`
+**Checkpoint C**: the store page popup looks and behaves as before (open, validate, sign up, 驗證信箱 step). On `/quiz` a signup creates a buyer club member in `mockUser` with `buyerProfile`, the repeat-Email path returns to the result after login, and signed-in members see the `/store-list` link.
 
-- T6 — `lib/auth/action.ts` (`parseActionParams`, `nextPath(continueUrl, fallback)`) + unit tests; `/auth/action` added to `ANALYTICS_BLOCKED_PATHS`. (S)
-- T7 — `app/(new)/auth/action` page shell, verifyEmail mode, error card, `noindex`. (M)
-- T8 — resetPassword form and recoverEmail result. (M)
+### Phase 4: Share
 
-### Checkpoint C
+T7 (button) and T8 (images + metadata) are independent of each other.
 
-- With real email links rewritten to `localhost:3000/auth/action`: verify (signed in and signed out), reset password, reused link; user review.
+**Checkpoint D**: share works on mobile emulation and copies on desktop; `curl` shows the right OG tags for all 6 URLs; the user approves the 6 PNGs.
 
-### Phase 4: wrap-up
+### Phase 5: Nav and docs
 
-- T9 — Docs pass (analytics events, console setting for the action URL), full build/lint/tests, PR description with before/after screenshots for /sell and the new page. (S)
+T9 can be built at any time; it is last so its screenshots show the finished page. T10 is the full pass against the spec's success criteria.
+
+**Checkpoint E**: every success criterion in `SPEC.md` is checked off, and the user reviews before the PR.
 
 ## Risks and Mitigations
 
-| Risk                                                               | Impact                                                              | Mitigation                                                                                                                                                                                              |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rules deployed before the app (or after)                           | /sell create fails with `permission-denied`, or new fields rejected | Fields are optional in rules; deploy rules first, then merge — either order still creates. The user runs the deploy.                                                                                    |
-| Custom action URL set before `/auth/action` is live                | Every verification and reset link 404s                              | Rollout order in the spec: deploy, check the page, then the user changes the console.                                                                                                                   |
-| Dev action links go to prod `/auth/action` once the console is set | Dev testing lands on prod                                           | Same Firebase project, so it works; for local testing rewrite the host by hand.                                                                                                                         |
-| `setUserId` called before analytics is ready                       | `user_id` missing on early hits                                     | Listener awaits `getAnalyticsClient()`; documented as a known limit.                                                                                                                                    |
-| Email link scanners open `/auth/action` first                      | verifyEmail code spent by the scanner                               | Harmless for verifyEmail (address gets verified; the user's click shows the expired card with a link to `/verify-email`, which reads 已驗證). Reset only verifies the code on load, so it is not spent. |
-| `acquisitionSource` leaking into the RSC payload                   | Marketing data public                                               | Strip in `omitSellerContact()`; verify in the page source at Checkpoint B.                                                                                                                              |
+| Risk                                                                                                          | Impact | Mitigation                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Extracting the form breaks the popup (it closes on sign-in mid-signup, loses the 驗證信箱 step, wrong source) | High   | T5 is its own task with no quiz code; the popup keeps its `keepOpenAfterSignup` ref and passes callbacks; a full popup signup is run on a store page before T6. |
+| `?r=` page shows the shared card, then flips to the own result                                                | Medium | Hold the result area until the client check runs; covered in Checkpoint B.                                                                                      |
+| The 7-link desktop row doesn't fit at 1024 px                                                                 | Medium | Measure at 1024 px signed in and out in T9; shrink the gap below `xl` if needed, as the spec allows.                                                            |
+| OG PNGs render with fallback fonts or exceed 300 KB                                                           | Medium | Template waits for `document.fonts.ready`; check sizes, and compress (PNG palette) if over.                                                                     |
+| Ported SVG drifts from the prototype                                                                          | Low    | Port geometry 1:1 and compare side by side with the prototype served on :4310.                                                                                  |
+| Dev signups hit real addresses                                                                                | Low    | Confirm `.env.development` has `NEXT_PUBLIC_ENV_VERSION=dev` before any signup; use a throwaway address.                                                        |
 
-## Parallelization
+## Parallel vs Sequential
 
-One branch, one PR, sequential tasks. The modules are independent, but each is small and they touch `docs/analytics-events.md` in common, so parallel sessions would cost more in merging than they save.
+T1, T5 and T9 have no dependencies on each other and touch separate files. In this session they run in order; they could be split out if speed matters. Everything else is sequential through T3.
 
-## Open Questions
+## Out of scope (from the spec)
 
-None. The spec's two open questions were decided (analytics off on `/auth/action`; privacy page unchanged).
+Storing quiz data anywhere; a home-page entry; changes to `firestore.rules` or the admin list; new dependencies.
