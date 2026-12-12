@@ -183,16 +183,16 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] `navLinks` gets `{ label: "開店測驗", href: "/quiz" }` after 我要頂出
-- [ ] Phone/tablet row: sideways scroll, no wrap, no visible scrollbar, left-aligned with a fixed gap; the page never scrolls sideways
-- [ ] The active link is scrolled into view on load
-- [ ] Desktop row stays on one line at 1024 px, signed in and signed out (gap shrinks below `xl` if needed)
+- [x] `navLinks` gets `{ label: "開店測驗", href: "/quiz" }` after 我要頂出
+- [x] Phone/tablet row: sideways scroll, no wrap, no visible scrollbar, left-aligned with a fixed gap; the page never scrolls sideways
+- [x] The active link is scrolled into view on load
+- [x] Desktop row stays on one line at 1024 px, signed in and signed out (~64 px to spare, so the gap is unchanged)
 
 **Verification:** Browser at 375, 768, 1024, 1440 px on `/`, `/quiz`, `/faq`; `document.documentElement.scrollWidth` equals the viewport width
 
 **Dependencies:** T0
 
-**Files:** `app/(new)/_components/SiteNav.tsx`, a small client child for the scroll-into-view effect
+**Files:** `app/(new)/_components/SiteNav.tsx`, `app/(new)/_components/NavScrollRow.tsx`, `components/refactored/Link.tsx` (`aria-current="page"` on the active link)
 
 ### T10: Docs and full verification
 

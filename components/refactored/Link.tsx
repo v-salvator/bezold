@@ -10,7 +10,11 @@ export default function Link({
   active?: boolean;
 }) {
   return (
-    <a className={`${styles.link} ${active ? styles.active : ""}`} href={href}>
+    <a
+      className={`${styles.link} ${active ? styles.active : ""}`}
+      href={href}
+      aria-current={active ? "page" : undefined}
+    >
       {children}
     </a>
   );
