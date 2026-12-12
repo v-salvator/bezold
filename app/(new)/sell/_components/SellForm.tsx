@@ -20,6 +20,7 @@ import StoreFieldsSection from "@/components/storeForm/StoreFieldsSection";
 import DigitalFieldsSection from "@/components/storeForm/DigitalFieldsSection";
 import ContactFieldsSection from "@/components/storeForm/ContactFieldsSection";
 import VerificationImageUpload from "@/components/storeForm/VerificationImageUpload";
+import AcquisitionSourceField from "@/components/storeForm/AcquisitionSourceField";
 import {
   type StoreFields,
   type BossFields,
@@ -41,6 +42,12 @@ import {
   digitalAssetWriteFields,
 } from "@/utils/store";
 import { digitalAssetsLaunchLabels } from "@/utils/digitalAsset";
+import {
+  type AcquisitionSourceFields,
+  acquisitionSourceWriteFields,
+  emptyAcquisitionSourceFields,
+  validateAcquisitionSource,
+} from "@/utils/acquisitionSource";
 
 const LISTING_TYPE_OPTIONS: {
   value: ListingType;
@@ -68,6 +75,9 @@ export default function SellForm({
     emptyStoreFields(initialListingType),
   );
   const [boss, setBoss] = useState<BossFields>(emptyBossFields());
+  const [acquisition, setAcquisition] = useState<AcquisitionSourceFields>(
+    emptyAcquisitionSourceFields,
+  );
   const isDigital = store.listingType === LISTING_TYPE.DIGITAL;
 
   const [submitting, setSubmitting] = useState(false);
@@ -128,6 +138,12 @@ export default function SellForm({
       return;
     }
     const { priceValue } = result;
+    const acquisitionError = validateAcquisitionSource(acquisition);
+    if (acquisitionError) {
+      setError(acquisitionError);
+      return;
+    }
+    const acquisitionFields = acquisitionSourceWriteFields(acquisition);
 
     setError(null);
     setSubmitting(true);
@@ -155,6 +171,7 @@ export default function SellForm({
         user: authUser.uid,
         images: [],
         status: STORE_STATUS.PENDING,
+        ...acquisitionFields,
       };
       // * digital: exactly the keys firestore.rules sellFormKeys() allows —
       // * no location (""), no physical extras, screenshots come later
@@ -184,6 +201,7 @@ export default function SellForm({
         category: store.category || "unspecified",
         city: store.city || "unspecified",
         listing_type: store.listingType,
+        acquisition_source: acquisitionFields.acquisitionSource,
       });
       setCreatedStoreId(storeRef.id);
     } catch {
@@ -303,6 +321,8 @@ export default function SellForm({
         )}
 
         <ContactFieldsSection boss={boss} onChange={setBossField} />
+
+        <AcquisitionSourceField value={acquisition} onChange={setAcquisition} />
 
         {!isDigital && (
           <div className={styles.featuredCallout}>

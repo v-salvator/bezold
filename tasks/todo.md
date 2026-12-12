@@ -85,15 +85,15 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] New field component in `components/storeForm/` (select styled like the existing selects; text input appears for 其他)
-- [ ] `formTypes.ts`: state defaults `""`; validation — source required, other text required and ≤ 100 when `other`
-- [ ] `SellForm.tsx`: field rendered for physical and digital; payload adds `acquisitionSource` and trimmed `acquisitionSourceOther` (`""` unless `other`); `store_listing_submit` gets `acquisition_source`
-- [ ] `docs/analytics-events.md`: `acquisition_source` param documented
+- [x] New field component in `components/storeForm/` (select styled like the existing selects; text input appears for 其他)
+- [x] Validation — source required, other text required and ≤ 100 when `other` — lives in `utils/acquisitionSource.ts` (unit-tested, `tests/unit/acquisitionSource.test.ts`) instead of `formTypes.ts`, which the /my-listings edit form shares
+- [x] `SellForm.tsx`: field rendered for physical and digital; payload adds `acquisitionSource` and trimmed `acquisitionSourceOther` (`""` unless `other`); `store_listing_submit` gets `acquisition_source`
+- [x] `docs/analytics-events.md`: `acquisition_source` param documented
 
 **Verification:**
 
-- [ ] Localhost (dev data): submit blocked without a source and with empty 其他; a physical and a digital submit each write both fields to `mockStore`
-- [ ] Screenshot of the field, desktop and 375 px
+- [ ] (pending: needs a signed-in test account) Localhost (dev data): submit blocked without a source and with empty 其他; a physical and a digital submit each write both fields to `mockStore`
+- [ ] (pending: needs a signed-in test account) Screenshot of the field, desktop and 375 px
 
 **Dependencies:** T3
 
