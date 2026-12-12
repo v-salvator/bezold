@@ -127,11 +127,11 @@ Every task ends with: prettier on changed files, `npm run build`, lint (`npx esl
 
 **Acceptance criteria:**
 
-- [ ] Signed out: heading 「符合「{name}」的店，一上架就通知你」 + the prototype's lede with budget and region; `BuyerClubForm` with `source: "quiz_shop_type"`, `redirectPath: /quiz?r=<type>`, prefill from `toBuyerPrefill`, submit 「免費加入買家俱樂部 →」
-- [ ] After signup: the 驗證信箱 step stays (no jump to the signed-in view); `quiz_signup` with `result_type`
-- [ ] `auth/email-already-in-use`: 「此電子信箱已被註冊」 plus a 登入 link to `/login?redirect=<encoded /quiz?r=type>`
-- [ ] Signed in: 「看符合你的頂讓店 →」 to `/store-list?<toStoreListParams>`
-- [ ] Nothing renders in the block until auth resolves
+- [x] Signed out: heading 「符合「{name}」的店，一上架就通知你」 + the prototype's lede with budget and region; `BuyerClubForm` with `source: "quiz_shop_type"`, `redirectPath: /quiz?r=<type>`, prefill from `toBuyerPrefill`, submit 「免費加入買家俱樂部 →」
+- [ ] After signup: the 驗證信箱 step stays (no jump to the signed-in view); `quiz_signup` with `result_type` _(built; live check needs the user's OK — real Firebase Auth account + Brevo email)_
+- [ ] `auth/email-already-in-use`: 「此電子信箱已被註冊」 plus a 登入 link to `/login?redirect=<encoded /quiz?r=type>` _(built; live check needs the user's OK — real Firebase Auth account + Brevo email)_
+- [x] Signed in: 「看符合你的頂讓店 →」 to `/store-list?<toStoreListParams>`
+- [x] Nothing renders in the block until auth resolves
 
 **Verification:** Dev signup lands a `mockUser` doc with `fromBuyerClub: true`, `buyerProfile`; the member shows in `/admin/buyer-profiles`; repeat Email → login → back on the result with the link; the link's filters on `/store-list`
 

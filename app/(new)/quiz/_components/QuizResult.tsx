@@ -7,6 +7,7 @@ import {
   scorePercentages,
   toStoreListParams,
 } from "@/utils/quiz";
+import QuizBuyerClub from "./QuizBuyerClub";
 import shared from "./quiz.module.css";
 import styles from "./QuizResult.module.css";
 
@@ -44,6 +45,8 @@ export default function QuizResult({
           ))}
         </ul>
       </div>
+
+      <QuizBuyerClub resultType={resultType} answers={answers} />
 
       <div className={styles.actions}>
         <Button size="lg" variant="ghost" onClick={onRestart}>
