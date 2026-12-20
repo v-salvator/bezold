@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import NextLink from "next/link";
 import { Alert, DatePicker, Table, type TableProps } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import { useAdminAuth } from "@/hooks";
@@ -8,8 +9,11 @@ import type { ListingSourcesResponse } from "@/types";
 import { LISTING_PLAN, planAmount } from "@/constant/payment";
 import {
   type ListingSourceRange,
+  type ListingSourceReconcile,
   type SourceSummaryRow,
   defaultListingSourceRange,
+  inconsistentListings,
+  reconcile,
   summarizeListingSources,
 } from "@/utils/listingSources";
 
@@ -129,14 +133,21 @@ export default function ListingSourcesPage() {
     to: dateRange[1].format(DAY_FORMAT),
   };
 
-  const summary = useMemo(
-    () =>
-      summarizeListingSources(data?.listings ?? [], data?.payments ?? [], {
-        from: range.from,
-        to: range.to,
+  const { summary, check, inconsistent } = useMemo(() => {
+    const listings = data?.listings ?? [];
+    const payments = data?.payments ?? [];
+    const selected = { from: range.from, to: range.to };
+    return {
+      summary: summarizeListingSources(listings, payments, selected),
+      check: reconcile({
+        listings,
+        payments,
+        deletedStoreIds: data?.deletedStoreIds ?? [],
+        range: selected,
       }),
-    [data, range.from, range.to],
-  );
+      inconsistent: inconsistentListings(listings, payments, selected),
+    };
+  }, [data, range.from, range.to]);
 
   return (
     <div className="flex flex-col gap-[16px] p-[16px]">
@@ -173,6 +184,49 @@ export default function ListingSourcesPage() {
         依刊登建立日期統計（{range.from} 至 {range.to}
         ），不含草稿與免付款的刊登。
       </div>
+
+      {data && <Alert type="info" message={<ReconcileLine check={check} />} />}
+
+      {inconsistent.length > 0 && (
+        <Alert
+          type="warning"
+          message="這些刊登標示已付款，但找不到對應的付款紀錄，未計入統計："
+          description={
+            <ul className="m-0 pl-[20px]">
+              {inconsistent.map((listing) => (
+                <li key={listing.id}>
+                  <NextLink href={`/admin/store/edit/${listing.id}`}>
+                    {listing.storeName || listing.id}
+                  </NextLink>
+                </li>
+              ))}
+            </ul>
+          }
+        />
+      )}
     </div>
+  );
+}
+
+// * 實收 + refunds + duplicates still to refund + deleted listings = what
+// * ECPay should list, leaving out the parts that are 0
+function ReconcileLine({ check }: { check: ListingSourceReconcile }) {
+  const parts = [
+    `實收 ${formatMoney(check.revenue)}`,
+    check.refunded > 0 && `已退款 ${formatMoney(check.refunded)}`,
+    check.pendingDuplicates.amount > 0 &&
+      `重複付款待退款 ${formatMoney(check.pendingDuplicates.amount)}（${check.pendingDuplicates.count} 筆）`,
+    check.deletedListings.amount > 0 &&
+      `已刪除刊登的付款 ${formatMoney(check.deletedListings.amount)}（${check.deletedListings.count} 筆）`,
+  ].filter(Boolean);
+  return (
+    <span>
+      {parts.join(" ＋ ")} ＝ {formatMoney(check.gross)}
+      ，應等於綠界後台同期間的成功交易金額。
+      {check.refunded > 0 &&
+        `若綠界的金額已扣除退刷，請比對 ${formatMoney(check.grossLessRefunds)}。`}
+      {!check.startsAtFeeStart &&
+        "區間不是從 12/1 開始時，綠界依付款日期、本頁依刊登日期統計，金額可能對不上。"}
+    </span>
   );
 }

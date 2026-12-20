@@ -47,6 +47,18 @@ export const getRawStoreById = async (storeId: string) => {
   return snapshot.exists ? mapStoreDoc(snapshot) : null;
 };
 
+// * which of these store ids have no doc any more (deleted listings), in one
+// * batched read
+export const findMissingStoreIds = async (storeIds: string[]) => {
+  if (!storeIds.length) return [];
+  const snapshots = await db.getAll(
+    ...storeIds.map((storeId) => db.collection(COLLECTION).doc(storeId)),
+  );
+  return snapshots
+    .filter((snapshot) => !snapshot.exists)
+    .map((snapshot) => snapshot.id);
+};
+
 const mapDocsToStores = (
   snapshot: FirebaseFirestore.QuerySnapshot<FirebaseFirestore.DocumentData>,
 ): Store[] => snapshot.docs.map(mapStoreDoc);

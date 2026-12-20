@@ -4,6 +4,7 @@ import {
   findPaidPayments,
   findStoresCreatedSince,
 } from "@/firebase/serverUtils/payment";
+import { findMissingStoreIds } from "@/firebase/serverUtils/store";
 import { LISTING_FEE_START } from "@/constant/payment";
 import type { ListingSourcesResponse } from "@/types";
 import {
@@ -24,9 +25,20 @@ export async function GET(request: NextRequest) {
       findStoresCreatedSince(LISTING_FEE_START),
       findPaidPayments(),
     ]);
+    // * payments for listings outside the list: created before 12/1, or
+    // * deleted. Only the deleted ones go in the reconcile line.
+    const listedIds = new Set(stores.map((store) => store.id));
+    const otherStoreIds = Array.from(
+      new Set(
+        paidPayments
+          .map((payment) => payment.storeId)
+          .filter((storeId) => !listedIds.has(storeId)),
+      ),
+    );
     const body: ListingSourcesResponse = {
       listings: stores.map(toListingSourceListing),
       payments: paidPayments.map(toListingSourcePayment),
+      deletedStoreIds: await findMissingStoreIds(otherStoreIds),
     };
     return NextResponse.json(body, {
       headers: { "Cache-Control": "no-store" },

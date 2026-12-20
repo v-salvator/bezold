@@ -10,6 +10,8 @@ import {
   UNKNOWN_SOURCE,
   cohortListings,
   defaultListingSourceRange,
+  inconsistentListings,
+  reconcile,
   summarizeListingSources,
   taiwanDay,
   toListingSourceListing,
@@ -405,6 +407,134 @@ describe("defaultListingSourceRange", () => {
     assert.deepEqual(
       defaultListingSourceRange(new Date("2026-12-20T17:00:00.000Z")),
       { from: "2026-12-01", to: "2026-12-21" },
+    );
+  });
+});
+
+describe("reconcile", () => {
+  it("adds 實收, refunds, duplicates awaiting refund and deleted listings", () => {
+    const result = reconcile({
+      listings: [
+        paidListing("store-1", "payment-1"),
+        // * 免付款, then paid anyway: the whole payment is a duplicate
+        listing({ id: "store-2", listingFee: { status: "waived" } }),
+      ],
+      payments: [
+        payment({
+          duplicatePaid: ["BZSECOND", "BZTHIRD"],
+          refunds: {
+            BZ261206120000ABCDEF: { amount: 100, refundedOn: "2026-12-10" },
+            BZSECOND: { amount: 500, refundedOn: "2026-12-10" },
+          },
+        }),
+        payment({
+          id: "payment-2",
+          storeId: "store-2",
+          paidMerchantTradeNo: "BZWAIVED",
+          duplicatePaid: ["BZWAIVED"],
+        }),
+        payment({
+          id: "payment-gone",
+          storeId: "store-gone",
+          plan: "bundle",
+          amount: 3500,
+          paidMerchantTradeNo: "BZGONE",
+        }),
+      ],
+      deletedStoreIds: ["store-gone"],
+      range: RANGE,
+    });
+    assert.deepEqual(result, {
+      revenue: 400,
+      refunded: 600,
+      pendingDuplicates: { amount: 1000, count: 2 },
+      deletedListings: { amount: 3500, count: 1 },
+      gross: 5500,
+      grossLessRefunds: 4900,
+      startsAtFeeStart: true,
+    });
+  });
+
+  it("treats a paid payment that settled nothing as a duplicate", () => {
+    const result = reconcile({
+      listings: [paidListing("store-1", "payment-1")],
+      // * paid after another payment settled the listing, before
+      // * duplicatePaid existed on it
+      payments: [
+        payment(),
+        payment({ id: "payment-other", paidMerchantTradeNo: "BZOTHER" }),
+      ],
+      deletedStoreIds: [],
+      range: RANGE,
+    });
+    assert.deepEqual(result.pendingDuplicates, { amount: 500, count: 1 });
+    assert.equal(result.gross, 1000);
+  });
+
+  it("leaves out simulated payments and listings outside the range", () => {
+    const result = reconcile({
+      listings: [
+        listing({ id: "store-1" }),
+        listing({ id: "store-late", createTime: "2026-12-25T04:00:00Z" }),
+      ],
+      payments: [
+        payment({ simulatePaid: true, duplicatePaid: ["BZX"] }),
+        payment({ id: "payment-late", storeId: "store-late" }),
+        // * a payment for a listing from before 12/1: not in listings, not
+        // * deleted either
+        payment({ id: "payment-old", storeId: "store-old" }),
+      ],
+      deletedStoreIds: [],
+      range: RANGE,
+    });
+    assert.equal(result.gross, 0);
+  });
+
+  it("dates a deleted listing's payment by its own createTime", () => {
+    const result = reconcile({
+      listings: [],
+      payments: [
+        payment({
+          storeId: "store-gone",
+          createTime: "2026-12-25T04:00:00.000Z",
+        }),
+      ],
+      deletedStoreIds: ["store-gone"],
+      range: RANGE,
+    });
+    assert.deepEqual(result.deletedListings, { amount: 0, count: 0 });
+  });
+
+  it("knows when the range starts later than 12/1", () => {
+    const result = reconcile({
+      listings: [],
+      payments: [],
+      deletedStoreIds: [],
+      range: { from: "2026-12-10", to: "2026-12-20" },
+    });
+    assert.equal(result.startsAtFeeStart, false);
+  });
+});
+
+describe("inconsistentListings", () => {
+  it("lists paid listings whose payment is missing or for another listing", () => {
+    const result = inconsistentListings(
+      [
+        paidListing("store-1", "payment-1"),
+        paidListing("store-2", "payment-missing"),
+        paidListing("store-3", "payment-1"),
+        paidListing("store-4", "payment-4"),
+        listing({ id: "store-5" }),
+      ],
+      [
+        payment(),
+        payment({ id: "payment-4", storeId: "store-4", simulatePaid: true }),
+      ],
+      RANGE,
+    );
+    assert.deepEqual(
+      result.map((item) => item.id),
+      ["store-2", "store-3"],
     );
   });
 });

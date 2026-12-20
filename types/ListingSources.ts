@@ -45,4 +45,6 @@ export interface ListingSourcePayment {
 export interface ListingSourcesResponse {
   listings: ListingSourceListing[];
   payments: ListingSourcePayment[];
+  // * store ids of paid payments whose listing doc no longer exists
+  deletedStoreIds: string[];
 }

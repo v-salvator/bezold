@@ -75,27 +75,46 @@ const toIsoString = (value: unknown): string | undefined => {
     : undefined;
 };
 
+// * the range as times, never starting before LISTING_FEE_START
+const rangeBounds = (range: ListingSourceRange) => ({
+  start: Math.max(
+    taiwanDayStart(range.from).getTime(),
+    LISTING_FEE_START.getTime(),
+  ),
+  end: taiwanDayStart(range.to).getTime() + DAY_MS,
+});
+
+const isInRange = (
+  isoTime: string,
+  { start, end }: { start: number; end: number },
+) => {
+  const time = new Date(isoTime).getTime();
+  return time >= start && time < end;
+};
+
+// * non-draft listings created in the range, 免付款 ones included (their
+// * payments still count in the reconcile line)
+const listingsInRange = (
+  listings: ListingSourceListing[],
+  range: ListingSourceRange,
+) => {
+  const bounds = rangeBounds(range);
+  return listings.filter(
+    (listing) =>
+      isInRange(listing.createTime, bounds) &&
+      listing.status !== STORE_STATUS.DRAFT,
+  );
+};
+
 // * listings created in the range (never before LISTING_FEE_START), except
 // * admin drafts and 免付款 listings
 export const cohortListings = (
   listings: ListingSourceListing[],
   range: ListingSourceRange,
-) => {
-  const start = Math.max(
-    taiwanDayStart(range.from).getTime(),
-    LISTING_FEE_START.getTime(),
+) =>
+  listingsInRange(listings, range).filter(
+    (listing) => listing.listingFee?.status !== LISTING_FEE_STATUS.WAIVED,
   );
-  const end = taiwanDayStart(range.to).getTime() + DAY_MS;
-  return listings.filter((listing) => {
-    const created = new Date(listing.createTime).getTime();
-    return (
-      created >= start &&
-      created < end &&
-      listing.status !== STORE_STATUS.DRAFT &&
-      listing.listingFee?.status !== LISTING_FEE_STATUS.WAIVED
-    );
-  });
-};
 
 export const sourceBucketOf = (listing: ListingSourceListing) =>
   isAcquisitionSource(listing.acquisitionSource)
@@ -117,10 +136,7 @@ export const settledPaymentOf = (
 
 // * refunded on the order that settled the listing, never more than it took
 export const settledRefundOf = (payment: ListingSourcePayment) =>
-  Math.min(
-    payment.refunds[payment.paidMerchantTradeNo]?.amount ?? 0,
-    payment.amount,
-  );
+  orderRefundOf(payment, payment.paidMerchantTradeNo);
 
 const emptyRow = (key: string, label: string): SourceSummaryRow => ({
   key,
@@ -181,6 +197,121 @@ export const summarizeListingSources = (
     row.share = ratio(row.revenue, total.revenue);
   }
   return { rows, total };
+};
+
+export interface ListingSourceReconcile {
+  revenue: number; // * 實收
+  refunded: number; // * every refund recorded on an order in scope
+  pendingDuplicates: { amount: number; count: number };
+  deletedListings: { amount: number; count: number }; // * less refunds
+  gross: number; // * what ECPay should list as 成功交易
+  grossLessRefunds: number; // * the same, if ECPay subtracts 退刷
+  startsAtFeeStart: boolean; // * ECPay's figure only matches from 12/1
+}
+
+// * a payment's orders that took money: its paid order and every duplicate
+const ordersOf = (payment: ListingSourcePayment) =>
+  Array.from(
+    new Set(
+      [payment.paidMerchantTradeNo, ...payment.duplicatePaid].filter(Boolean),
+    ),
+  );
+
+const orderRefundOf = (payment: ListingSourcePayment, order: string) =>
+  Math.min(payment.refunds[order]?.amount ?? 0, payment.amount);
+
+// * the line that checks the page against ECPay: 實收 + refunds + duplicates
+// * still to refund + payments on deleted listings = 成功交易
+export const reconcile = ({
+  listings,
+  payments,
+  deletedStoreIds,
+  range,
+}: {
+  listings: ListingSourceListing[];
+  payments: ListingSourcePayment[];
+  deletedStoreIds: string[];
+  range: ListingSourceRange;
+}): ListingSourceReconcile => {
+  const summary = summarizeListingSources(listings, payments, range);
+  const paymentsById = new Map(
+    payments.map((payment) => [payment.id, payment]),
+  );
+  const listingsById = new Map(
+    listingsInRange(listings, range).map((listing) => [listing.id, listing]),
+  );
+  const deleted = new Set(deletedStoreIds);
+  const bounds = rangeBounds(range);
+
+  let refunded = summary.total.refunded;
+  const pendingDuplicates = { amount: 0, count: 0 };
+  const deletedListings = { amount: 0, count: 0 };
+
+  for (const payment of payments) {
+    if (payment.simulatePaid) continue;
+    const listing = listingsById.get(payment.storeId);
+
+    if (listing) {
+      const settled =
+        settledPaymentOf(listing, paymentsById)?.id === payment.id;
+      for (const order of ordersOf(payment)) {
+        // * the settled order is in the summary already
+        if (settled && order === payment.paidMerchantTradeNo) continue;
+        const orderRefund = orderRefundOf(payment, order);
+        refunded += orderRefund;
+        if (payment.amount > orderRefund) {
+          pendingDuplicates.amount += payment.amount - orderRefund;
+          pendingDuplicates.count += 1;
+        }
+      }
+      continue;
+    }
+
+    if (deleted.has(payment.storeId) && isInRange(payment.createTime, bounds)) {
+      for (const order of ordersOf(payment)) {
+        const orderRefund = orderRefundOf(payment, order);
+        refunded += orderRefund;
+        if (payment.amount > orderRefund) {
+          deletedListings.amount += payment.amount - orderRefund;
+          deletedListings.count += 1;
+        }
+      }
+    }
+  }
+
+  const gross =
+    summary.total.revenue +
+    refunded +
+    pendingDuplicates.amount +
+    deletedListings.amount;
+  return {
+    revenue: summary.total.revenue,
+    refunded,
+    pendingDuplicates,
+    deletedListings,
+    gross,
+    grossLessRefunds: gross - refunded,
+    startsAtFeeStart: rangeBounds(range).start <= LISTING_FEE_START.getTime(),
+  };
+};
+
+// * cohort listings tagged paid that no paid payment backs up (missing, or
+// * one for another listing). Simulated payments are expected in dev and are
+// * left out without a warning.
+export const inconsistentListings = (
+  listings: ListingSourceListing[],
+  payments: ListingSourcePayment[],
+  range: ListingSourceRange,
+) => {
+  const paymentsById = new Map(
+    payments.map((payment) => [payment.id, payment]),
+  );
+  return cohortListings(listings, range).filter((listing) => {
+    if (listing.listingFee?.status !== LISTING_FEE_STATUS.PAID) return false;
+    const payment = paymentsById.get(listing.listingFee.paymentId ?? "");
+    if (payment?.simulatePaid) return false;
+    return !payment || payment.storeId !== listing.id;
+  });
 };
 
 // * the API's listing row: never userInfo, the seller uid or contact fields

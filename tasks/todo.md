@@ -95,14 +95,14 @@ Then the user's review and a local commit. Nothing is pushed until the user says
 
 **Acceptance criteria:**
 
-- [ ] `reconcile()` returns 實收, 已退款 (settled + duplicate orders), 待退款 duplicates with their count, deleted-listing payments with their count (dated by payment `createTime`), and both totals. Duplicates of waived listings count; simulated payments don't.
-- [ ] The page renders the spec's sentence, leaving out zero parts, and adds the "range doesn't start at 12/1" caveat when it applies
-- [ ] `inconsistentListings()` lists paid-tagged listings whose payment is missing or not paid; the page shows them in a warning `Alert` with links to admin edit. Simulated ones get no alert.
+- [x] `reconcile()` returns 實收, 已退款 (settled + duplicate orders), 待退款 duplicates with their count, deleted-listing payments with their count (dated by payment `createTime`), and both totals. Duplicates of waived listings count; simulated payments don't.
+- [x] The page renders the spec's sentence, leaving out zero parts, and adds the "range doesn't start at 12/1" caveat when it applies
+- [x] `inconsistentListings()` lists paid-tagged listings whose payment is missing or not paid; the page shows them in a warning `Alert` with links to admin edit. Simulated ones get no alert.
 
 **Verification:**
 
-- [ ] Unit tests: `duplicatePaid` × amount, a payment that settled nothing (listing already paid / waived), a refunded duplicate, a missing store, both totals, the inconsistency cases
-- [ ] Dev server: the line shows and adds up for the default range
+- [x] Unit tests: `duplicatePaid` × amount, a payment that settled nothing (listing already paid / waived), a refunded duplicate, a missing store, both totals, the inconsistency cases
+- [x] Dev server: the line shows and adds up for the default range
 
 **Dependencies:** Task 2
 
