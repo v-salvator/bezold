@@ -6,6 +6,7 @@ import {
   type StoreStatus,
   type StoreTag,
 } from "@/types";
+import type { ListingFeeState } from "@/utils/payment";
 
 // Ant Design Tag colours / labels for the admin store list and its drawer.
 export const STATUS_COLOR: Record<StoreStatus, string> = {
@@ -32,6 +33,40 @@ export const TAG_COLOR: Record<StoreTag, string> = {
   [STORE_TAG.RECOMMENDED]: "geekblue",
   [STORE_TAG.DETAILED_DATA]: "purple",
 };
+
+// * Store List 付款 tag
+export const LISTING_FEE_TAG: Record<
+  ListingFeeState,
+  { label: string; color: string }
+> = {
+  unpaid: { label: "未付款", color: "red" },
+  awaiting_payment: { label: "待繳費", color: "gold" },
+  paid: { label: "已付款", color: "green" },
+  waived: { label: "免付款", color: "blue" },
+  exempt: { label: "12/1 前", color: "default" },
+};
+
+// * the 付款 column's ascending sort: what still needs a payment comes first
+export const LISTING_FEE_SORT_ORDER: ListingFeeState[] = [
+  "unpaid",
+  "awaiting_payment",
+  "paid",
+  "waived",
+  "exempt",
+];
+
+export type ListingFeeFilter = ListingFeeState | "all";
+
+export const LISTING_FEE_FILTER_OPTIONS: {
+  label: string;
+  value: ListingFeeFilter;
+}[] = [
+  { label: "所有付款", value: "all" },
+  ...LISTING_FEE_SORT_ORDER.map((state) => ({
+    label: LISTING_FEE_TAG[state].label,
+    value: state,
+  })),
+];
 
 export type ListingFilter = ListingType | "all";
 

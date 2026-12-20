@@ -63,6 +63,19 @@ export const findPaymentsForStore = async (storeId: string) => {
     .map(mapPayment);
 };
 
+// * every paid payment, for 刊登來源. createTime is kept (mapPayment drops it):
+// * a payment whose listing was deleted is dated by it. Single-field equality,
+// * no composite index.
+export const findPaidPayments = async () => {
+  const snapshot = await payments()
+    .where("status", "==", PAYMENT_STATUS.PAID)
+    .get();
+  return snapshot.docs.map((doc) => ({
+    ...mapPayment(doc),
+    createTime: doc.get("createTime")?.toDate?.() as Date | undefined,
+  }));
+};
+
 export const findLatestPaymentForStore = async (storeId: string) =>
   (await findPaymentsForStore(storeId))[0] ?? null;
 

@@ -1,238 +1,289 @@
-# Spec: 開店人格測驗 /quiz — 導流買家俱樂部 (issue #134)
+# Spec: 後台「刊登來源」頁 ＋ 退款紀錄 (issue #144)
 
-Status: approved (2026-12-13). Ships as **one PR**. Tracks [v-salvator/bezold#134](https://github.com/v-salvator/bezold/issues/134).
+Status: approved (2026-12-20). Two modules, **one PR each**. Tracks [v-salvator/bezold#144](https://github.com/v-salvator/bezold/issues/144). Target from the issue: the report live before 2026-12-22.
 
 The previous spec (付費刊登來源追蹤, #136) has shipped (#138–#140); it lives in git history.
 
 ## Objective
 
-Marketing wants a shareable 「你適合接哪種店？」 quiz on bezold.com.tw. People reach it from Threads / IG / LINE share links, get one of 5 開店人格 results, and the result page invites them to join the **buyer club**. The buyer club form is prefilled from the quiz's budget and store-type answers; the member's buyer profile (類型 / 預算 / 地區) is what admin matches with 頂讓店.
+Since #138, every new listing stores the seller's answer to 「您從哪裡知道 Bezold？」 (`acquisitionSource` / `acquisitionSourceOther`). Marketing can only read it in the full store CSV, and has to join it with payments by hand. They need one admin page that shows, per channel, how many listings were submitted, how many paid, and how much money came in, so they can set ad budgets.
 
-The prototype in the issue fixes the questions, the 5 results, the scoring and the look. **Copy and scoring are taken over verbatim.** The page is rebuilt with the site's own components. The SVG shop illustration is ported as is.
+Refunds are done by hand (in the ECPay backend for cards, by bank transfer for ATM / 超商), and Firestore never hears about them, so 實收 would count refunded money. Admins need to record each refund so the report can subtract it.
 
-### Decisions taken in this session
+### Capability map
 
-- **Signup = the full buyer club signup.** The result page shows the same form as the store page's buyer club popup (稱呼, 類型, 預算, 地區, 電話/LINE, Email, 密碼, terms). It creates a Firebase account through `signup()` exactly as the popup does. The prototype's email-only form is **not** built.
-- **No quiz data is stored** — not on new signups, not for existing members. There is no `quizResult` field, no 「把結果存到我的帳號」 button and no admin column. Which result people get is measured in GA4 (`quiz_complete`, `quiz_signup` with `result_type`). This drops the issue's 「後台看得到…結果類型」 acceptance item; the PR says so and the issue author is told.
-- **Share images = 6 static PNGs** (intro + 5 results), rendered once and committed under `public/quiz/`.
-- **Nav tab 「開店測驗」 after 我要頂出** (issue item 7, pulled into this PR). The phone row scrolls sideways so the seventh tab fits. No home-page entry.
+| Module id         | Responsibility                                                                                               | Depends on |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ | ---------- |
+| `listing-sources` | The 刊登來源 report page, its API and CSV. Reads `PaymentDoc.refunds` (absent = no refund).                  | —          |
+| `payment-refunds` | Record, correct and delete a refund per ECPay order from the Store List drawer; writes `PaymentDoc.refunds`. | —          |
+
+Both share one data shape, `PaymentDoc.refunds`, defined below and added to `types/Payment.ts` in the first PR. Neither calls the other.
+
+Build order: `listing-sources` → `payment-refunds`. The report ships first to meet 12/22. Until `payment-refunds` ships no refund is recorded, so the report shows gross figures; refunds made before then are entered once it lands.
 
 ### User stories
 
-- **Visitor from a share link** (`/quiz?r=night`): I first see that 深夜食堂型 card, then 「我也要測」 starts the quiz.
-- **Quiz taker:** I answer 10 questions in about 2 minutes, see my result with 開店成分 %, and can share it or copy the share text.
-- **Quiz taker who wants matches:** I join the buyer club from the result page. My budget and store type from the quiz are prefilled where they map cleanly, and I land on the 「驗證信箱」 step as in the popup.
-- **Existing member:** I see a link to browse 頂讓店 instead of a signup form. A repeat Email gets a login link, not a dead end.
-- **Marketing:** GA4 receives `quiz_start`, `quiz_answer`, `quiz_complete`, `quiz_signup` and `quiz_share`. `quiz_signup` can be marked as a key event and imported to Google Ads.
+- **Marketing:** I open 刊登來源 and see, for each source, submitted listings, paid listings, 付費率, how many bought each plan, 退款, 實收, 平均客單價 and its share of 實收, with a total row.
+- **Marketing:** I see every paid listing with its source (the seller's own text for 其他), plan, amount, refund, payment method and ECPay trade number, and can download it as CSV.
+- **Owner:** for 12/1 to today, I can check the page against the ECPay backend's successful transactions.
+- **Marketing:** after phoning sellers and filling in a missing source in the admin edit page (it already has the 來源 field), the listing moves from 未填 to that source on reload.
+- **Admin:** after refunding a seller (a rejected 加速包, a double payment), I open the listing in Store List, record the amount, date and a note, and the report and the 待退款 line update.
 
-## Behaviour
+### Decisions (confirmed 2026-12-20)
 
-### Route and views
+| Question             | Decision                                                                                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Test orders          | No prod test orders exist. Only payments with `simulatePaid: true` (dev only; prod notify rejects them) are left out. No team-email list, no new field.                        |
+| ECPay reconciliation | 實收 leaves out duplicate payments and refunds. Under the totals, a reconcile line adds them back, so the total can be checked against ECPay.                                  |
+| Date range           | Filters by **listing created date** (a cohort). Paid counts are the cohort's listings that paid, whenever they paid. Default: `LISTING_FEE_START` (12/1) → today, Taiwan days. |
+| 送出刊登數           | Listings created on or after `LISTING_FEE_START`, any status except `draft`, not waived. Rejected and unpaid listings stay in.                                                 |
+| Refunds              | **Record them** (`payment-refunds`). Record-only: the money still moves by hand, nothing calls ECPay.                                                                          |
+| Backfilled sources   | **Not marked.** A source filled in by marketing is stored like a seller's answer.                                                                                              |
 
-`/quiz` is a page under `app/(new)/quiz/`, with the standard page shell (`LaunchBanner`, `SiteNav activeLink="開店測驗"`, `SiteFooter`). One client component switches between four views. The URL only changes through `?r=`:
+## Shared data: `PaymentDoc.refunds`
 
-| View           | Shown when                                                                              | Contents                                                                                                                                                                                                    |
-| -------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `intro`        | `/quiz` with no valid `r`                                                               | Prototype intro: card with the 頂讓中 shop, title, lead, 開始測驗, meta chips, 3 steps                                                                                                                      |
-| `question`     | after 開始測驗 / 我也要測                                                               | One question at a time, progress `n / 10`, options as buttons, 上一題. Choosing an option moves to the next question                                                                                        |
-| `result`       | after question 10, or on reload / return from login when a saved own result matches `r` | Card, name, tag, description, fit chips, 開店成分 % bars, 優勢 / 地雷 / 接店前先問, share, **buyer club block**, 重新測驗                                                                                   |
-| `sharedResult` | `/quiz?r=<type>` with a valid type and no saved own result for that type                | Card, name, tag, description and fit chips of that type. **No** % bars and no signup. CTA 「我也要測 →」 → `question` view. Copy: 「朋友測出來是 X，你呢？」 (new line, the only copy not in the prototype) |
+```ts
+// * a refund done by hand (ECPay 退刷, or a bank transfer for ATM / 超商),
+// * recorded by an admin. One per ECPay order; recording again replaces it.
+export interface PaymentRefund<TimeType = Timestamp> {
+  amount: number; // * NT$, 1 … payment.amount
+  refundedOn: string; // * YYYY-MM-DD, Taiwan day the money went back
+  note: string; // * "" when none, ≤ 200 characters
+  recordedBy: string; // * admin uid
+  recordedAt: TimeType;
+}
 
-- An invalid `r` (`/quiz?r=foo`) falls back to `intro`.
-- On reaching `result`, the URL is replaced (no new history entry) with `/quiz?r=<type>`. The own result is kept in `sessionStorage` (`quizLastResult`: answers only, scores are recomputed). Reload, and return from `/login`, then show `result` again instead of `sharedResult`.
-- 重新測驗 clears the saved result and goes to `intro` (`/quiz`).
+export interface PaymentDoc {
+  // …existing fields
+  // * keyed by MerchantTradeNo: the paid order or one in duplicatePaid
+  refunds?: Record<string, PaymentRefund>;
+}
+```
 
-### Scoring (from the issue, unchanged)
+- A refund belongs to one ECPay order (a MerchantTradeNo), because duplicates are separate orders of the same payment doc.
+- Only orders that took money can carry one: `paidMerchantTradeNo` and each entry of `duplicatePaid`.
+- `payments` stays Admin SDK only: `firestore.rules` already denies clients, so no rules change.
 
-- 10 questions. Each option maps to 0–2 types, and each type gets +1.
-- Questions 7, 8 and 9 also record `budget`, `store_type` and `region` (the option's label). Question 9 (region) scores nothing.
-- The winner is the highest score. Ties go by `night > slow > cash > craft > scale`.
-- 開店成分 % for each type = `Math.round(score / total × 100)`, as in the prototype. Total 0 is treated as 1. The % may not add up to 100. Kept as in the prototype.
+---
 
-### Buyer club block on the result page
+## Module `listing-sources`
 
-The buyer club form is **extracted** from `BuyerClubPopup.tsx` into a shared `BuyerClubForm` (fields, validation, submit, the 驗證信箱 step). The popup keeps its modal, aside, FAB and auto-open logic and renders `BuyerClubForm` inside. There is no visible change on store pages.
+### Definitions
 
-On `/quiz`, `BuyerClubForm` gets:
+All of these live in one pure module, `utils/listingSources.ts`, so the unit tests pin them.
 
-- **Heading copy** from the prototype: `符合「{name}」的店，一上架就通知你` plus its lede with the quiz's budget and region. The submit label is 「免費加入買家俱樂部 →」 (new copy; the popup's 「…並查看聯絡方式」 does not fit here).
-- **`source: "quiz_shop_type"`**: GA4 `sign_up` `entry_point` and the verification email's source. `fromBuyerClub: true`.
-- **`redirectPath: /quiz?r=<type>`**: the verification link brings the member back to their result.
-- **Prefill** from the quiz. The visitor can change it. Only exact mappings are prefilled; anything else stays empty for the visitor to pick:
+- **Cohort listing.** A store with `createTime` inside the range, `createTime >= LISTING_FEE_START`, `status !== "draft"`, and `listingFee?.status !== "waived"`. Missing `status` counts as pending (as everywhere else).
+- **Source bucket.** `acquisitionSource` when it is one of `ACQUISITION_SOURCES`; otherwise **未填** (listings from 12/1–12/13, before the question shipped, and admin-created ones). One row per source in `ACQUISITION_SOURCES` order, then 未填, then 合計. Rows with 0 submitted are still shown, so the table never changes shape.
+- **Settled order.** For a cohort listing with `listingFee.status === "paid"`: the payment `payments/{listingFee.paymentId}` when it exists, has `status === "paid"` and `simulatePaid !== true`; its order is `paidMerchantTradeNo`.
+- **退款 of a listing.** `refunds[paidMerchantTradeNo].amount`, else 0.
+- **Paid listing.** A cohort listing with a settled order whose 退款 is less than its `amount`. A fully refunded listing still counts as submitted, but not as paid.
+- **實收 of a paid listing.** `payment.amount` (not `planAmount()`) minus its 退款.
+- **Plan.** `payment.plan`; absent means `listing`. 單刊登 = `listing` (NT$500), 刊登＋熱門加速包 = `bundle` (NT$3,500). The columns count paid listings; a partly refunded bundle still counts as a bundle.
+- **付費率** = paid ÷ submitted. **平均客單價** = 實收 ÷ paid. **占比** = this row's 實收 ÷ total 實收. Each shows 「—」 when its divisor is 0.
+- **Duplicate order.** Each MerchantTradeNo in a paid payment's `duplicatePaid` is one extra charge of `payment.amount`. It never counts as 實收. This covers a second order on a paid payment, and a payment that paid after the listing was already paid or waived (its own trade number is in `duplicatePaid`, and it is not `listingFee.paymentId`). Counted for listings created in the range, waived ones included. **待退款** = its amount minus any refund recorded on it; the refunded part goes to 已退款.
+- **Payment without a listing.** A paid, non-simulated payment whose store doc no longer exists (stores can be deleted through `DELETE /api/stores/[storeId]`). Its orders, less any refunds, go in the reconcile line, dated by the payment's `createTime`.
 
-  | Quiz answer                      | Prefill                         |
-  | -------------------------------- | ------------------------------- |
-  | 店型 餐飲 / 飲品 / 烘焙甜點      | 類型 = 餐飲 (`RESTAURANT`)      |
-  | 店型 零售或服務                  | — (spans 百貨 / 其他)           |
-  | 預算 50 萬以下                   | 預算 = 低於 50萬 (`0-50`)       |
-  | 預算 300 萬以上                  | 預算 = 高於 200萬 (`200-`)      |
-  | 預算 50 到 150 萬, 150 到 300 萬 | — (each spans two ranges)       |
-  | 地區 (any)                       | — (a region spans several 縣市) |
+### Page
 
-- **Nothing else is written.** The user doc is exactly what the popup writes today; `signup()` is unchanged apart from being called with the quiz's `source` and `redirectPath`. The issue's payload (`result_type`, `scores`, `answers`, …) is **not** stored.
+`/admin/store/sources`, sidebar item 「刊登來源」 under Store Management, after Sold Feedback. Menu key `store-sources` (what `useAdminMenuKey` derives from the path). Admin-gated like the rest of `/admin`.
 
-**Signed-in visitor** (any member): no form and nothing is saved. The block shows 「看符合你的頂讓店 →」, a link to `/store-list` (prefilled with `category` / `amountMin` / `amountMax` when the quiz answers map exactly, per the table above).
+**Top:** a `DatePicker.RangePicker` (default 12/1 → today, no dates before `LISTING_FEE_START` selectable) and a 「匯出 CSV」 button.
 
-**Repeat Email** (signed out, `auth/email-already-in-use`): the form shows the existing 「此電子信箱已被註冊」 plus a 登入 link to `/login?redirect=<encoded /quiz?r=type>`. The saved `sessionStorage` result brings the member back to their `result` view, now with the signed-in link above. No error is logged or thrown beyond that message.
+**Summary table** (Ant `Table`, no paging), one row per source bucket, plus a bold 合計 row:
 
-### Nav tab
+| 來源 | 送出刊登數 | 付費刊登數 | 付費率 | 單刊登 NT$500 | 刊登＋加速包 NT$3,500 | 退款 | 實收金額 | 平均客單價 | 占比 |
+| ---- | ---------- | ---------- | ------ | ------------- | --------------------- | ---- | -------- | ---------- | ---- |
 
-`navLinks` in `app/(new)/_components/SiteNav.tsx` gets `{ label: "開店測驗", href: "/quiz" }` after 我要頂出, so the order is 我要找店 · 數位資產 · 我要頂出 · **開店測驗** · 頂讓指南 · 部落格 · 常見問題. The label is 4 characters like the other tabs; the issue's full name 「開店人格測驗」 stays the page title.
+退款 is what was refunded on the bucket's settled orders (duplicates are not in it).
 
-- **Desktop row (≥ lg)**: unchanged layout, one more link. It must still fit beside the logo and the auth buttons at 1024 px; if it doesn't, the row's gap shrinks below xl rather than wrapping.
-- **Phone / tablet row (< lg)**: seven links don't fit at 375 px (six already fill it). The row becomes a sideways-scrolling strip: no wrapping, no visible scrollbar, links start at the left with a fixed gap instead of `justify-between`. The page itself never scrolls sideways. On load, the active tab is scrolled into view, so on `/quiz` 開店測驗 is visible.
-- This changes the nav on every page, so the PR's before/after screenshots include the nav at 375 px and 1024 px on one existing page.
+**Reconcile line**, under the summary:
 
-### Share
+> 實收 NT$A ＋ 已退款 NT$R ＋ 重複付款待退款 NT$X（N 筆）＋ 已刪除刊登的付款 NT$Y（M 筆）＝ NT$B，應等於綠界後台同期間的成功交易金額。若綠界的金額已扣除退刷，請比對 NT$(B − R)。
 
-- 「分享結果」 calls `navigator.share({ title, text, url })` where available (mobile). Otherwise it copies the prototype's share text with the full URL `https://bezold.com.tw/quiz?r=<type>` (built from `NEXT_PUBLIC_APP_URL`) to the clipboard and shows 「已複製，貼到 Threads 或 LINE 吧。」.
-- A share the visitor cancels (`AbortError`) sends no event.
+已退款 R covers refunds on settled and duplicate orders. Parts that are 0 are left out of the sentence. The "same period" check only holds when the range starts at 12/1: ECPay lists by payment date, the page by listing date. The line says so when the range starts later.
 
-### Share metadata (OG)
+**Detail table**, one row per cohort listing with a settled order (fully refunded ones included, tagged 已退款), newest payment first, paged at 50:
 
-`generateMetadata({ searchParams })` in `app/(new)/quiz/page.tsx`:
+| 付款時間 | 店名 | 來源 | 方案 | 金額 | 退款 | 實收 | 付款方式 | 綠界交易編號 |
+| -------- | ---- | ---- | ---- | ---- | ---- | ---- | -------- | ------------ |
 
-| URL                 | `og:title` / `<title>`               | `og:image`            |
-| ------------------- | ------------------------------------ | --------------------- |
-| `/quiz`             | 你適合接哪種店？開店人格測驗｜Bezold | `/quiz/og.png`        |
-| `/quiz?r=<type>`    | 我是「{name}」老闆｜你適合接哪種店？ | `/quiz/og-<type>.png` |
-| `/quiz?r=<invalid>` | as `/quiz`                           | `/quiz/og.png`        |
+- 付款時間: `payment.paymentDate` (ECPay's own Taiwan-time string, so it matches the ECPay backend), falling back to `listingFee.paidAt`.
+- 店名 links to `/admin/store/edit/{storeId}`.
+- 來源: the label; 其他 shows 「其他：{acquisitionSourceOther}」; missing shows 未填.
+- 退款: 「NT$r · YYYY-MM-DD」, or 「—」.
+- 付款方式: `paymentTypeLabel(payment.paymentType)`.
+- 綠界交易編號: `payment.tradeNo`.
+- The 來源 column has Ant `filters`, one per bucket.
 
-- Description = that result's `tag` (or the intro lead). Canonical is always `/quiz`, so search engines index one page.
-- Images: 1200×630 PNG, under 300 KB each (LINE / WhatsApp limit), rendered from the result card (shop illustration + 「我是「X」老闆」 + tag + BEZOLD.COM.TW).
-- They are made once by `scripts/quiz-og/` (an HTML template using the same palettes and copy, screenshotted with agent-browser). The PNGs are committed and the script is kept for re-rendering after copy changes.
+**CSV**: built in the browser from the detail rows in the current date range (all sources, whatever the column filter shows). UTF-8 BOM, CRLF, Chinese headers matching the table (退款 split into amount and date), plus `storeId` and `MerchantTradeNo`. Seller-typed text (店名, 其他) goes through the same formula guard as the store CSV. File name `bezold-listing-sources-YYYYMMDD.csv` (Taiwan date).
 
-### Analytics (GA4)
+**States**: loading spinner; an error `Alert` if the API fails; an `Alert` listing any listing whose `listingFee` says paid but whose payment doc is missing or not paid, so it can be fixed (left out of the counts). Simulated payments are left out without an alert: they are expected in dev.
 
-Five events. The issue's 「6 個追蹤事件」 is read as a typo for these five (decided 2026-12-13).
+### Data flow
 
-All events go through `trackEvent()`. **No parameter is named `source`** (see `docs/analytics-events.md`).
+- `GET /api/admin/listing-sources` (`verifyAdminToken`, `dynamic = "force-dynamic"`) reads with the Admin SDK:
+  - stores with `createTime >= LISTING_FEE_START` (`findStoresCreatedSince`, a single-field range; no new index);
+  - payments with `status == "paid"` (single-field equality; no new index).
+- It returns only what the page needs. Per listing: `id`, `storeName`, `createTime`, `status`, `acquisitionSource`, `acquisitionSourceOther`, `listingFee` (status, paymentId, paidAt, plan). Per payment: `id`, `storeId`, `plan`, `amount`, `paymentType`, `paymentDate`, `tradeNo`, `paidMerchantTradeNo`, `duplicatePaid`, `simulatePaid`, `createTime`, and `refunds` as `{ amount, refundedOn }` per order. **Never** `userInfo`, email, phone, LINE, the seller uid, or a refund's note or `recordedBy`.
+- The page filters by date and computes everything with `utils/listingSources.ts`, so changing the range needs no refetch.
+- Read-only: no Firestore writes, no `firestore.rules` change, no index change.
 
-| Event           | When                                                                         | Parameters                                                                           |
-| --------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `quiz_start`    | 開始測驗 or 我也要測 clicked                                                 | `entry_point`: `intro` \| `shared_result`, `shared_type` (only from a shared result) |
-| `quiz_answer`   | An option is chosen (each question, including a changed answer after 上一題) | `question_number` (1–10)                                                             |
-| `quiz_complete` | Question 10 answered                                                         | `result_type`                                                                        |
-| `quiz_signup`   | Account created from the quiz form                                           | `result_type`                                                                        |
-| `quiz_share`    | Native share completed or text copied                                        | `result_type`, `method`: `native` \| `copy`                                          |
+### Files
 
-`sign_up` (`entry_point: quiz_shop_type`) and `verification_email_sent` also fire from `signup()` as today.
+| File                                           | Change                                                                                                                                                                             |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `types/Payment.ts`                             | `PaymentRefund`, `PaymentDoc.refunds` (the shared shape).                                                                                                                          |
+| `types/ListingSources.ts` (new)                | Response types shared by the route and the page.                                                                                                                                   |
+| `utils/listingSources.ts` (new)                | Pure: cohort filter, `summarizeListingSources()`, `paidListingRows()`, `reconcile()`, `toListingSourcesCsv()`, `listingSourcesFileName()`. Relative imports only.                  |
+| `tests/unit/listingSources.test.ts` (new)      | The definitions above, case by case.                                                                                                                                               |
+| `utils/storeCsv.ts`                            | Export the existing cell formatting, escaping and formula guard (one small exported helper) so the new CSV reuses them, not a copy. Store CSV output unchanged (its tests pin it). |
+| `firebase/serverUtils/payment.ts`              | `findPaidPayments()`: payments with `status == "paid"`.                                                                                                                            |
+| `app/api/admin/listing-sources/route.ts` (new) | Admin-gated GET; maps to the response shape above.                                                                                                                                 |
+| `app/admin/store/sources/page.tsx` (new)       | The page. Ant components only, no CSS module needed.                                                                                                                               |
+| `components/AdminSidebar.tsx`                  | 「刊登來源」 item + route.                                                                                                                                                         |
 
-**Google Ads**: the site has no Ads tag; Ads imports conversions from GA4 key events (see `docs/analytics-events.md`). After deploy, marketing marks `quiz_signup` as a key event in GA4 and imports it in Ads. This is a console step for the user and is listed in the PR. `result_type`, `question_number`, `method`, `shared_type` need registering as event-scoped custom dimensions.
+### Success criteria
 
-### Admin
+1. 「刊登來源」 appears under Store Management and opens `/admin/store/sources`, highlighted in the sidebar; non-admins cannot load it or its API.
+2. The summary has one row per source in `ACQUISITION_SOURCES` order, then 未填 and 合計, with all ten columns computed as in Definitions.
+3. Drafts, waived listings, listings created before 12/1, and simulated payments never count; duplicates and refunds never count as 實收; a fully refunded listing is submitted but not paid.
+4. The detail table lists exactly the cohort listings with a settled order, with the nine columns above, 其他 text visible, and links to admin edit.
+5. 「匯出 CSV」 downloads the detail rows of the range and opens cleanly in Excel with Chinese text.
+6. The reconcile line adds 實收, 已退款, 待退款 and deleted-listing payments, and shows both totals (with and without 已退款).
+7. Changing the date range updates both tables and the reconcile line without a refetch.
+8. A source filled in later through admin edit moves that listing out of 未填 on reload.
+9. After deploy (the user checks): for 12/1 → today, one of the two reconcile totals equals the ECPay backend's successful transactions.
 
-No change. Quiz signups appear in `/admin/buyer-profiles` like any buyer club member (類型 / 地區 / 預算 from the form, 來源 = 買家俱樂部). They cannot be told apart from popup signups there; GA4 `sign_up` with `entry_point: quiz_shop_type` counts them.
+---
+
+## Module `payment-refunds`
+
+### Behaviour
+
+- **Where.** In the Store List drawer's 刊登費 section (`ListingFeeSection`), a new row 「付款紀錄」 lists the listing's paid orders. Each one shows its MerchantTradeNo, amount, a 重複付款 tag for duplicates, and either 「已退款 NT$r · YYYY-MM-DD · note」 or nothing. The row appears only when the listing has at least one paid order.
+- **Record.** 「記錄退款」 on an order with no refund opens a modal:
+  - 退款金額: `InputNumber`, default the order's full amount, 1 … amount;
+  - 退款日期: `DatePicker`, default today, no future days;
+  - 備註: `TextArea`, optional, ≤ 200 characters (e.g. 「退件，退加速包 3,000」).
+  - On save: a success message, and the row updates without closing the drawer.
+- **Correct.** 「修改」 opens the same modal filled in; saving replaces the record.
+- **Delete.** 「刪除」 asks for confirmation (「刪除這筆退款紀錄？綠界或銀行的退款不會因此改變。」) and removes the record.
+- **Nothing else changes.** No change to the listing's status, `listingFee`, `acceleration`, emails, or GA4. Recording a refund does not move money, and moving money does not record a refund.
+- **Reject copy.** The existing 「退件前請確認退款」 confirm adds: 「退款後請在刊登費區塊記錄退款。」
+
+### API
+
+`/api/admin/payments/refunds`, all three gated with `verifyAdminToken`, `dynamic = "force-dynamic"`:
+
+- `GET ?storeId=…` → the store's paid orders: `{ paymentId, merchantTradeNo, amount, duplicate: boolean, paymentDate, refund?: { amount, refundedOn, note } }[]`, read with `findPaymentsForStore`, simulated payments left out.
+- `POST { paymentId, merchantTradeNo, amount, refundedOn, note }` → records or replaces that order's refund, in a transaction, with `recordedBy` = the admin uid and `recordedAt` = server time. 400 with a code when `validateRefund` fails; 404 for an unknown payment.
+- `DELETE { paymentId, merchantTradeNo }` → removes that order's refund (`FieldValue.delete()` on `refunds.<merchantTradeNo>`); 404 if there was none.
+- Every write logs one JSON line, like the store export audit: `{ event: "admin_payment_refund", action, adminUid, paymentId, merchantTradeNo, amount }`. Never the note.
+
+`validateRefund()` (pure, in `utils/paymentRefund.ts`) returns the first error or null:
+
+| Code             | When                                                             |
+| ---------------- | ---------------------------------------------------------------- |
+| `not_paid`       | the payment's status is not `paid`, or it is simulated           |
+| `unknown_order`  | `merchantTradeNo` is neither `paidMerchantTradeNo` nor duplicate |
+| `invalid_amount` | not an integer, < 1, or > `payment.amount`                       |
+| `invalid_date`   | not a real `YYYY-MM-DD`, before the payment, or after today      |
+| `note_too_long`  | note longer than 200 characters                                  |
+
+Our MerchantTradeNos are `BZ` + digits + `TRADE_NO_ALPHABET` characters (`newMerchantTradeNo` in `lib/ecpay/aio.ts`), with no dots or slashes, so they are safe as a field-path key. `validateRefund` only accepts one already on the payment anyway.
+
+### Files
+
+| File                                             | Change                                                                       |
+| ------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `utils/paymentRefund.ts` (new)                   | Pure: `paidOrders(payment)`, `validateRefund()`. Relative imports only.      |
+| `tests/unit/paymentRefund.test.ts` (new)         | Every error code, both order kinds, full and partial amounts.                |
+| `firebase/serverUtils/payment.ts`                | `recordRefund()`, `deleteRefund()` (transactions).                           |
+| `app/api/admin/payments/refunds/route.ts` (new)  | GET / POST / DELETE above.                                                   |
+| `app/admin/store/_components/ListingFeeInfo.tsx` | 付款紀錄 row, refund modal (as a sub-component at the bottom of the file).   |
+| `app/admin/store/list/page.tsx`                  | Fetch the drawer listing's orders; wire record / edit / delete; reject copy. |
+
+### Success criteria
+
+1. A paid listing's drawer lists its paid orders, duplicates tagged; a listing with no paid order shows no 付款紀錄 row.
+2. Recording, correcting and deleting a refund works from the drawer and survives a reload; each write leaves one audit log line.
+3. The API refuses every case in the `validateRefund` table with its code, and refuses non-admins.
+4. After a refund is recorded, 刊登來源 shows it: a full refund of a settled order drops the listing from 付費刊登數; a partial one lowers 實收; a refunded duplicate moves from 待退款 to 已退款.
+5. The listing's status, `listingFee` and `acceleration` are unchanged by any refund action.
+
+---
 
 ## Tech Stack
 
-Next.js 14 App Router · TypeScript · CSS Modules (paint) + Tailwind (layout) · Jotai not needed · Firebase client SDK (Auth, Firestore) · existing `signup()`, `trackEvent()`, `Dropdown`, `FormField`, `Button`/`Pill` primitives. **No new dependencies.**
+Existing only: Next.js 14 App Router, TypeScript, Ant Design 5 (`Table`, `DatePicker`, `Alert`, `Button`, `Modal`, `InputNumber`), dayjs, Firebase Admin SDK. No new dependencies.
 
 ## Commands
 
 ```bash
-nvm use
-npm run dev                 # http://localhost:3000/quiz
-npm run test:unit           # tests/unit/quiz.test.ts among others
-npx eslint --no-eslintrc -c .eslintrc.json "app/(new)/quiz" utils constant lib types   # lint inside a worktree
+nvm use                                       # Node 24
+npm run test:unit                             # includes listingSources and paymentRefund tests
+npx eslint --no-eslintrc -c .eslintrc.json app components utils firebase lib   # lint inside a worktree
 npx prettier --write <changed files>
 npm run build
+npm run dev                                   # check against mock data (.env.development: ENV_VERSION=dev)
 ```
-
-## Project Structure
-
-```
-app/(new)/quiz/
-  page.tsx                         → server: generateMetadata (OG per ?r=), page shell
-  _components/
-    QuizApp/index.tsx              → client: view state machine, sessionStorage, events
-    QuizApp/QuizApp.module.css
-    QuizIntro.tsx (+ .module.css)
-    QuizQuestion.tsx (+ .module.css)
-    QuizResult.tsx (+ .module.css) → own result: bars, 優勢/地雷/問, share, buyer club block
-    QuizSharedResult.tsx (+ .module.css)
-    QuizCard.tsx (+ .module.css)   → the 「NO. 01 / 我是 X 老闆」 card around the illustration
-    ShopIllustration.tsx           → ported SVG (shopG/draw) as JSX, palette props
-    QuizBuyerClub.tsx              → signed-in /store-list link / BuyerClubForm wrapper
-app/(new)/_components/SiteNav.tsx  → 開店測驗 tab; scrollable phone row
-app/(new)/_components/BuyerClubForm/
-  index.tsx, BuyerClubForm.module.css   → extracted from BuyerClubPopup (form + VerifyStep)
-app/(new)/store/[storeId]/_components/BuyerClubPopup.tsx → renders BuyerClubForm
-constant/quiz.ts                   → QUESTIONS, RESULTS (verbatim copy), TYPE_ORDER, palettes
-utils/quiz.ts                      → scoreAnswers, pickWinner, percentages, parseResultType,
-                                     answerLabel, toBuyerPrefill, toStoreListParams (pure)
-public/quiz/og.png, og-night.png, og-slow.png, og-cash.png, og-craft.png, og-scale.png
-scripts/quiz-og/                   → OG template + render instructions
-tests/unit/quiz.test.ts
-docs/analytics-events.md           → quiz events, key event / Ads import note
-```
-
-`constant/quiz.ts` and `utils/quiz.ts` use relative imports so `node --test` can load them.
 
 ## Code Style
 
-Follows CLAUDE.md: CSS Modules for paint and Tailwind for layout, never both on one element; `cn()` for conditional classes; tokens from `app/(new)/layout.module.css` (`--ink`, `--paper`, `--paper-2`, `--accent`, `--accent-2`, `--accent-3`, `--muted`, `--hand`, `--display`, `--mono`); readable names (`answerIndex`, never `v`); sub-components at the bottom of the parent file; prettier on every changed file.
+Follow the existing pure-util style (`utils/soldFeedback.ts`, `utils/payment.ts`): relative runtime imports, readable names, `// *` comments for the why.
 
 ```ts
-// utils/quiz.ts
-import { QUESTIONS, TYPE_ORDER, type QuizType } from "../constant/quiz.ts";
+// * no runtime `@/` imports here — tests/unit runs this file with plain
+// * `node --test`, which cannot resolve the alias. Type-only imports are fine.
+import { ACQUISITION_SOURCES } from "../constant/acquisitionSource.ts";
+import { LISTING_PLAN } from "../constant/payment.ts";
 
-// * each option adds +1 to 0–2 types; question 9 (region) adds nothing
-export function scoreAnswers(answers: number[]): Record<QuizType, number> {
-  const scores = Object.fromEntries(
-    TYPE_ORDER.map((type) => [type, 0]),
-  ) as Record<QuizType, number>;
-  answers.forEach((optionIndex, questionIndex) => {
-    const option = QUESTIONS[questionIndex]?.options[optionIndex];
-    option?.types.forEach((type) => (scores[type] += 1));
-  });
-  return scores;
-}
-
-// * ties go to the earlier type in TYPE_ORDER (night > slow > cash > craft > scale)
-export function pickWinner(scores: Record<QuizType, number>): QuizType {
-  return TYPE_ORDER.reduce((best, type) =>
-    scores[type] > scores[best] ? type : best,
-  );
-}
+// * 實收 is the settled order's own amount, less what was refunded by hand
+export const netAmount = (payment: ListingSourcePayment) =>
+  payment.amount -
+  (payment.refunds?.[payment.paidMerchantTradeNo ?? ""]?.amount ?? 0);
 ```
+
+Never single-letter names; `cn()` if any conditional classes appear; prettier on every changed file.
 
 ## Testing Strategy
 
-- **Unit (`tests/unit/quiz.test.ts`, `node --test`)**: scoring (+1 per mapped type, question 9 adds nothing), every tie order, percentages incl. total 0, `parseResultType` (valid, invalid, array, missing), `toBuyerPrefill` and `toStoreListParams` for every 店型 and 預算 option. Also a guard that `constant/quiz.ts` has 10 questions, every type is reachable, and each type has a palette and copy.
-- **Rules**: none. The quiz adds no new client read or write; the signup payload is the popup's.
-- **Manual, in the browser** (`npm run dev`, dev collections):
-  - Full run to each of the 5 results (answer sets listed in the PR).
-  - Signup from the result page lands on 驗證信箱, the user doc has `fromBuyerClub: true` + `buyerProfile`, and the member shows in `/admin/buyer-profiles`.
-  - Repeat Email → login link → back on `result` with the `/store-list` link.
-  - Shared link view and 我也要測.
-  - 375 px with no horizontal scroll (`document.documentElement.scrollWidth <= 375`).
-  - Nav: at 375 px the phone row scrolls to 常見問題 and 開店測驗 is in view on `/quiz`; at 768 px the row scrolls or fits; at 1024 px and 1440 px the desktop row fits on one line beside the auth buttons, signed in and signed out.
-  - Store page popup unchanged (signup still works).
-  - GA4 DebugView shows all 5 quiz events with their parameters.
-- **OG**: `curl -s localhost:3000/quiz?r=<type> | grep og:` for all 6 variants. After deploy, check each link in a LINE/Threads preview (or Facebook Sharing Debugger).
-- **PR**: before/after screenshots per CLAUDE.md (new page: "after" only, desktop + 375 px; nav before/after at 375 px and 1024 px; store page popup before/after to show no change).
+- **Unit (`node --test`), the main proof.**
+  - `tests/unit/listingSources.test.ts`:
+    - cohort: drafts, waived, pre-12/1 and out-of-range listings are left out; missing status counts; range edges use Taiwan days (a listing at 12/1 00:00 Taipei is in, 11/30 23:59 is out);
+    - buckets: each known source, unknown or missing → 未填; zero rows still present; 合計 = sum of rows;
+    - paid: needs `listingFee.paymentId` to match a paid, non-simulated payment; a second paid payment on the same listing is a duplicate, not 實收;
+    - amounts from `payment.amount`; plan absent = 單刊登; bundle counted in its column;
+    - refunds: full refund → submitted but not paid; partial → paid, 實收 net, still in its plan column; refund on a duplicate → 已退款, not 待退款;
+    - 付費率 / 平均客單價 / 占比, and 「—」 for a 0 divisor;
+    - reconcile: `duplicatePaid` × amount; a payment for a waived listing; a payment whose store is gone; both totals;
+    - CSV: BOM, CRLF, Chinese headers, 其他 text, refund columns, formula-guarded 店名, file name date in Taiwan time.
+  - `tests/unit/paymentRefund.test.ts`: `paidOrders` (paid order + duplicates, none for unpaid or simulated) and every `validateRefund` code.
+- **Store CSV**: `tests/unit/storeCsv.test.ts` keeps passing unchanged after the helper is exported.
+- **No rules test**: the browser SDK reads and writes nothing new; `payments` stays Admin SDK only.
+- **Manual (dev, mock collections)**: pay test listings with ECPay's stage test card, not the stage backend's 模擬付款 (those are `simulatePaid` and never count). Then:
+  - 刊登來源: check one row of each kind by hand (a paid listing, a bundle, a 其他, a 未填, a waived one left out); download the CSV and open it in Excel / Numbers; a non-admin token gets 401/403.
+  - Refunds (second PR): record a partial refund on a bundle, a full refund on a 單刊登, edit one, delete one; after each, reload 刊登來源 and check the numbers; check the listing's status and 刊登費 tag did not change.
+- **Owner check after deploy (prod, the user)**: 12/1 → today, one of the reconcile totals equals the ECPay backend's successful-transaction total for the same days.
 
 ## Boundaries
 
-- **Always**: take question, result and scoring copy verbatim from the issue's prototype; keep the popup's behaviour and look unchanged while extracting `BuyerClubForm`; route quiz signups through `signup()`; send only the uid to GA4, never email, phone or name; prettier + lint + unit tests before each commit; wait for the user's review before committing.
-- **Ask first**: any copy change beyond the new lines listed above (shared-result line, submit label, signed-in link); adding a home-page entry or any nav change beyond the 開店測驗 tab and the scrollable phone row; adding dependencies (e.g. a satori/`next/og` CJK font); changing `firestore.rules`; changing what the admin list queries.
-- **Never**: store quiz answers or results in Firestore (decided: not needed); write to the user doc from a public API route without auth; put quiz data in a parameter named `source` on a GA4 event; edit rules or indexes in the Firebase console; commit OG capture scratch files beyond the 6 final PNGs; push or open the PR without the user's go-ahead.
+- **Always:** use `COLLECTIONS.*`; gate every route with `verifyAdminToken`; strip seller contact from responses; reuse `LISTING_FEE_START`, `ACQUISITION_SOURCES`, `paymentTypeLabel` and the store CSV helpers rather than copying them; run unit tests, lint and prettier before handing over.
+- **Ask first:** any Firestore write or field beyond `PaymentDoc.refunds`; a new composite index; changing how payments are applied, how the store CSV looks, or the listing's state on refund; a GA4 `refund` event; reading prod data.
+- **Never:** call an ECPay refund or DoAction API; put seller email, phone, LINE or uid in a response or CSV; edit rules or indexes in the Firebase console; change `firestore.rules`; commit before the user has reviewed.
 
-## Success Criteria
+## Both PRs pass
 
-- [x] `/quiz` shows the intro; 10 questions lead to the result the issue's scoring gives (unit-tested, and verified in the browser for all 5 types).
-- [x] `/quiz?r=<type>` shows that type's shared card and 我也要測 starts the quiz; invalid `r` shows the intro.
-- [x] At 375 px, every view has no horizontal scroll.
-- [x] Signing up from the result page creates a buyer club member (`fromBuyerClub: true`, `buyerProfile`), sends the verification email linking back to `/quiz?r=<type>`, and the member shows in `/admin/buyer-profiles`. _(checked live 2026-12-13 with a test address: mockUser doc, buyerProfile RESTAURANT / 0-50, verify link returns to `/quiz?r=cash`)_
-- [x] A repeat Email shows 「此電子信箱已被註冊」 with a login link that returns to the result. _(checked live; no sign_up or quiz_signup sent)_
-- [x] Each of the 6 URLs serves the right `og:title`, `og:description` and `og:image` (1200×630, < 300 KB).
-- [ ] `quiz_start`, `quiz_answer`, `quiz_complete`, `quiz_signup`, `quiz_share` appear in GA4 DebugView with the parameters above; `sign_up` carries `entry_point: quiz_shop_type`. _(all five plus sign_up `entry_point: quiz_shop_type` checked locally in `dataLayer`; DebugView after deploy)_
-- [ ] Store page buyer club popup behaves and looks as before. _(behaviour checked; the visual comparison with main comes with the PR's before/after screenshots)_
-- [x] The logo is the site's existing one (the page uses `SiteNav`).
-- [x] The nav shows 開店測驗 after 我要頂出 on every page, highlighted on `/quiz`; at 375 px the phone row scrolls sideways without the page scrolling, and at 1024 px the desktop row stays on one line.
-- [x] `npm run test:unit`, lint and `npm run build` pass.
+`npm run test:unit`, lint and `npm run build`.
+
+## Known limits (documented, not fixed)
+
+- **Refunds are only as good as the records.** A refund nobody records still counts as 實收.
+- **Refunds on deleted listings can't be recorded.** The drawer needs the listing; their payments stay in the reconcile line at full amount.
+- **Backfilled sources look like seller answers** (decided: not marked).
+- **Admin-created listings count as submitted.** A listing made in Store Create or Batch Stores has no source and no `listingFee`, so until an admin waives it (needed before approval) it counts under 未填 as submitted and unpaid.
+- **Cohort vs. payment date.** For a range that starts after 12/1, a listing created before the range but paid inside it is not counted, so ECPay's figure for those days can differ.
 
 ## Open Questions
 
-None. Resolved 2026-12-13: nav tab 開店測驗 after 我要頂出 with a sideways-scrolling phone row; no quiz data stored; five events (the issue's 「6」 is a typo); the three new lines (「朋友測出來是 X，你呢？」, 「免費加入買家俱樂部 →」, 「看符合你的頂讓店 →」) are used as written.
+None.

@@ -13,7 +13,8 @@ const LINE_BREAK = "\r\n";
 
 const FORMULA_PREFIXES = ["=", "+", "-", "@", "\t", "\r"];
 
-type CellValue = string | number | boolean | Date | string[] | null | undefined;
+export type CellValue =
+  string | number | boolean | Date | string[] | null | undefined;
 
 interface StoreCsvColumn {
   key: string;
@@ -125,21 +126,36 @@ const guardFormula = (value: string) =>
 const escapeCell = (value: string) =>
   /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 
-// * UTF-8 BOM so Excel opens the Chinese text correctly; CRLF line breaks
-export function toStoreCsv(
-  stores: Store[],
-  { appUrl }: { appUrl: string },
+// * one CSV file: UTF-8 BOM so Excel opens the Chinese text correctly, CRLF
+// * line breaks. Columns marked in `freeText` hold seller-typed text and get
+// * the formula guard.
+export function toCsv(
+  header: string[],
+  rows: CellValue[][],
+  freeText: boolean[] = [],
 ): string {
-  const header = STORE_CSV_COLUMNS.map((column) => column.key);
-  const rows = stores.map((store) =>
-    STORE_CSV_COLUMNS.map((column) => {
-      const cell = formatCell(column.value(store, appUrl));
-      return escapeCell(column.freeText ? guardFormula(cell) : cell);
+  const cells = rows.map((row) =>
+    row.map((value, index) => {
+      const cell = formatCell(value);
+      return escapeCell(freeText[index] ? guardFormula(cell) : cell);
     }),
   );
   return (
     BOM +
-    [header, ...rows].map((row) => row.join(",")).join(LINE_BREAK) +
+    [header, ...cells].map((row) => row.join(",")).join(LINE_BREAK) +
     LINE_BREAK
+  );
+}
+
+export function toStoreCsv(
+  stores: Store[],
+  { appUrl }: { appUrl: string },
+): string {
+  return toCsv(
+    STORE_CSV_COLUMNS.map((column) => column.key),
+    stores.map((store) =>
+      STORE_CSV_COLUMNS.map((column) => column.value(store, appUrl)),
+    ),
+    STORE_CSV_COLUMNS.map((column) => column.freeText === true),
   );
 }

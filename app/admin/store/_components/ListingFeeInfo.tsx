@@ -3,23 +3,15 @@ import { Alert, Button as AntButton, Descriptions, Tag } from "antd";
 import dayjs from "dayjs";
 import type { Store } from "@/types";
 import { planAmount } from "@/constant/payment";
+import { LISTING_FEE_TAG } from "@/constant/adminStore";
 import {
   ACCELERATION_STATE,
   LISTING_FEE_STATE,
-  type ListingFeeState,
   accelerationLabel,
   accelerationWindow,
   listingFeeState,
   paymentTypeLabel,
 } from "@/utils/payment";
-
-const FEE_TAG: Record<ListingFeeState, { label: string; color: string }> = {
-  [LISTING_FEE_STATE.UNPAID]: { label: "未付款", color: "red" },
-  [LISTING_FEE_STATE.AWAITING_PAYMENT]: { label: "待繳費", color: "gold" },
-  [LISTING_FEE_STATE.PAID]: { label: "已付款", color: "green" },
-  [LISTING_FEE_STATE.WAIVED]: { label: "免付款", color: "blue" },
-  [LISTING_FEE_STATE.EXEMPT]: { label: "12/1 前", color: "default" },
-};
 
 const ACCELERATION_TAG_COLOR = {
   [ACCELERATION_STATE.WAITING]: "orange",
@@ -44,7 +36,7 @@ export function AccelerationTag({ store }: { store: Store }) {
 
 /** Store List 付款 column. */
 export function ListingFeeCell({ store }: { store: Store }) {
-  const { label, color } = FEE_TAG[listingFeeState(store)];
+  const { label, color } = LISTING_FEE_TAG[listingFeeState(store)];
   return (
     <span className="inline-flex flex-wrap gap-y-[4px]">
       <Tag color={color}>{label}</Tag>
