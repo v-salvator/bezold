@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { REFUND_NOTE_MAX_LENGTH } from "../../constant/payment.ts";
 import {
-  REFUND_NOTE_MAX_LENGTH,
   paidOrders,
   validateRefund,
   type RefundablePayment,

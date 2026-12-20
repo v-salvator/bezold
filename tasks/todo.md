@@ -178,16 +178,16 @@ Starts from `main` once PR 1 is merged.
 
 **Acceptance criteria:**
 
-- [ ] `GET /api/admin/payments/refunds?storeId=` returns `paidOrders` for the store's payments. `POST` validates with `validateRefund`, then writes `refunds.<merchantTradeNo>` in a transaction (`recordRefund()`), with `recordedBy` = admin uid and `recordedAt` = server time. Errors are 400 with a code, or 404 for an unknown payment, and each write logs one `admin_payment_refund` JSON line (no note).
-- [ ] The drawer's 刊登費 section shows a 「付款紀錄」 row (only when there are paid orders): trade number, amount, 重複付款 tag, the refund if any, and 「記錄退款」. The modal has amount (default full, max amount), date (default today, no future) and note (≤ 200).
-- [ ] Saving updates the row without closing the drawer; the listing's status, `listingFee` and `acceleration` are untouched
+- [x] `GET /api/admin/payments/refunds?storeId=` returns `paidOrders` for the store's payments. `POST` validates with `validateRefund`, then writes `refunds.<merchantTradeNo>` in a transaction (`recordRefund()`), with `recordedBy` = admin uid and `recordedAt` = server time. Errors are 400 with a code, or 404 for an unknown payment, and each write logs one `admin_payment_refund` JSON line (no note).
+- [x] The drawer's 刊登費 section shows a 「付款紀錄」 row (only when there are paid orders): trade number, amount, 重複付款 tag, the refund if any, and 「記錄退款」. The modal has amount (default full, max amount), date (default today, no future) and note (≤ 200).
+- [x] Saving updates the row without closing the drawer; the listing's status, `listingFee` and `acceleration` are untouched
 
 **Verification:**
 
-- [ ] Dev server: record a partial refund on a bundle; reload; it's still there; 刊登來源 shows 實收 lowered and the bundle still counted
-- [ ] Record a full refund on a 單刊登 → 刊登來源 drops it from 付費刊登數 and tags its detail row 已退款
-- [ ] The listing's 付款 tag and status are unchanged; a bad amount shows the API's error message
-- [ ] Build and lint pass
+- [x] Dev server: record a partial refund on a bundle; reload; it's still there; 刊登來源 shows 實收 lowered and the bundle still counted
+- [x] Record a full refund on a 單刊登 → 刊登來源 drops it from 付費刊登數 and tags its detail row 已退款
+- [x] The listing's 付款 tag and status are unchanged; a bad amount shows the API's error message
+- [x] Build and lint pass
 
 **Dependencies:** Task 5
 

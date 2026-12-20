@@ -1,20 +1,8 @@
 // * no runtime `@/` imports here — tests/unit runs this file with plain
 // * `node --test`, which cannot resolve the alias. Type-only imports are fine.
-import { PAYMENT_STATUS } from "../constant/payment.ts";
+import { PAYMENT_STATUS, REFUND_NOTE_MAX_LENGTH } from "../constant/payment.ts";
 import { taiwanDay } from "./listingSources.ts";
-import type { Payment } from "@/types";
-
-export const REFUND_NOTE_MAX_LENGTH = 200;
-
-export const REFUND_ERRORS = {
-  not_paid: "這筆付款不是已付款狀態，不能記錄退款",
-  unknown_order: "找不到這筆綠界訂單",
-  invalid_amount: "退款金額需為 1 到訂單金額之間的整數",
-  invalid_date: "退款日期需介於付款日與今天之間",
-  note_too_long: `備註最多 ${REFUND_NOTE_MAX_LENGTH} 字`,
-} as const;
-
-export type RefundError = keyof typeof REFUND_ERRORS;
+import type { Payment, RefundError } from "@/types";
 
 export type RefundablePayment = Pick<
   Payment,
@@ -39,6 +27,12 @@ export interface PaidOrder {
   amount: number;
   duplicate: boolean;
   refund?: OrderRefund;
+}
+
+// * GET /api/admin/payments/refunds: a listing's paid order and its payment
+export interface PaymentOrderRow extends PaidOrder {
+  paymentId: string;
+  paymentDate: string; // * yyyy/MM/dd HH:mm:ss, Taiwan time; "" if unknown
 }
 
 // * the orders a refund can be recorded on, the paid one first. Simulated
