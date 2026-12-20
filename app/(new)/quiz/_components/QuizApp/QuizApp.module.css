@@ -1,0 +1,37 @@
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: calc(100svh - var(--header-height));
+
+  @media (max-width: 860px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* * the card stays in view while the questions and results scroll */
+.side {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(20px, 4vw, 48px);
+  border-right: 1.5px solid var(--ink);
+  background: var(--paper-2);
+
+  @media (max-width: 860px) {
+    position: relative;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1.5px solid var(--ink);
+  }
+}
+
+.main {
+  width: 100%;
+  max-width: 680px;
+  padding: clamp(28px, 5vw, 64px) max(5vw, 16px);
+  font-size: 16px;
+  line-height: 1.65;
+}

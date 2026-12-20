@@ -1,0 +1,121 @@
+.stepRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+
+  /* * the shared eyebrow sits in this row, so no bottom margin */
+  & > p {
+    margin: 0;
+  }
+}
+
+.backButton {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+}
+
+.progress {
+  height: 12px;
+  margin: 8px 0 28px;
+  border: 1.5px solid var(--ink);
+  border-radius: 99px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  background: var(--accent-3);
+  border-right: 1.5px solid var(--ink);
+  transition: width 0.35s;
+}
+
+.question {
+  margin: 0 0 24px;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(28px, 3.6vw, 38px);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.options {
+  display: grid;
+  gap: 12px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  font-size: 17px;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s,
+    background 0.12s;
+
+  &:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2px dashed var(--accent);
+    outline-offset: 3px;
+  }
+
+  &.selected {
+    background: #fbf0cc;
+    box-shadow: 3px 3px 0 var(--ink);
+
+    & .letter {
+      background: var(--accent);
+      color: #fff;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.letter {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 13px var(--mono);
+}
+
+.hint {
+  margin: 16px 0 0;
+  font: 400 12px/1.6 var(--mono);
+  color: var(--muted);
+}

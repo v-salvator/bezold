@@ -1,0 +1,159 @@
+.chipsRow {
+  margin: 0 0 28px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 6px;
+}
+
+.small {
+  margin: 10px 0 0;
+  font: 400 12px/1.6 var(--mono);
+  color: var(--muted);
+}
+
+.section {
+  margin-top: 22px;
+  padding: 22px 0;
+  border-top: 1.5px solid var(--ink);
+
+  & p {
+    margin: 0;
+    color: var(--ink-2);
+  }
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+
+  & b {
+    flex: none;
+    display: grid;
+    place-items: center;
+    min-width: 30px;
+    height: 26px;
+    padding: 0 6px;
+    border-radius: 3px;
+    background: var(--ink);
+    color: var(--paper);
+    font: 600 12px var(--mono);
+  }
+
+  & h3 {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 900;
+    font-size: 24px;
+    line-height: 1.12;
+  }
+}
+
+.reality {
+  padding: 18px 20px;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  background: #fbf0cc;
+  box-shadow: 3px 3px 0 var(--ink);
+
+  & p {
+    margin: 0;
+    color: var(--ink);
+  }
+}
+
+.realityTag {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 2px 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+  font: 600 12px var(--mono);
+  letter-spacing: 1px;
+}
+
+.asks {
+  margin: 0;
+  padding-left: 1.3em;
+  color: var(--ink-2);
+
+  & li {
+    margin: 6px 0;
+  }
+}
+
+.mix {
+  display: grid;
+  gap: 10px;
+}
+
+.mixRow {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr) 3.2em;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+
+  &.winner {
+    font-weight: 700;
+
+    & .track i {
+      background: var(--accent);
+    }
+  }
+}
+
+.track {
+  height: 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 99px;
+  background: #fff;
+  overflow: hidden;
+
+  & i {
+    display: block;
+    height: 100%;
+    background: var(--paper-3);
+  }
+}
+
+.percent {
+  text-align: right;
+  font: 600 13px var(--mono);
+  white-space: nowrap;
+}
+
+/* * the section's paragraph rule sets margin 0; this one needs room below */
+.section .browseNote {
+  margin-bottom: 16px;
+}
+
+.browseLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 24px;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+  font: 700 17px var(--hand);
+  text-decoration: none;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s;
+
+  &:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+}

@@ -66,6 +66,11 @@ Known limits:
 | `editor_pick_cta_click`        | On the 編輯精選 page, user clicks the final CTA "前往我的刊登"                                                                                                                                                         | `cta_location` (`"final"`)                                                                                                                                                          | [`EpFinalCta.tsx`](<../app/(new)/policy/editor-pick/_components/EpFinalCta.tsx>)                   |
 | `buyer_club_popup_impression`  | The buyer club popup opens, however it was opened                                                                                                                                                                      | `entry_point`                                                                                                                                                                       | [`BuyerClubPopup.tsx`](<../app/(new)/store/[storeId]/_components/BuyerClubPopup.tsx>)              |
 | `buyer_club_popup_dismiss`     | The popup is closed without signing up                                                                                                                                                                                 | `entry_point`                                                                                                                                                                       | [`BuyerClubPopup.tsx`](<../app/(new)/store/[storeId]/_components/BuyerClubPopup.tsx>)              |
+| `quiz_start`                   | 開始測驗 (intro) or 我也要測 (someone else's shared result) on `/quiz`                                                                                                                                                 | `entry_point` (`intro` / `shared_result`), `shared_type` (only from a shared result)                                                                                                | [`QuizApp`](<../app/(new)/quiz/_components/QuizApp/index.tsx>)                                     |
+| `quiz_answer`                  | An option is chosen on `/quiz` (each question; again after 上一題)                                                                                                                                                     | `question_number` (1–10)                                                                                                                                                            | [`QuizApp`](<../app/(new)/quiz/_components/QuizApp/index.tsx>)                                     |
+| `quiz_complete`                | Question 10 is answered and the result shows                                                                                                                                                                           | `result_type` (`night` / `slow` / `cash` / `craft` / `scale`)                                                                                                                       | [`QuizApp`](<../app/(new)/quiz/_components/QuizApp/index.tsx>)                                     |
+| `quiz_signup`                  | A buyer club account is **successfully created** from the `/quiz` result page                                                                                                                                          | `result_type`                                                                                                                                                                       | [`QuizBuyerClub.tsx`](<../app/(new)/quiz/_components/QuizBuyerClub.tsx>)                           |
+| `quiz_share`                   | The result is shared: the native share sheet completed, or the share text was copied (a closed share sheet sends nothing)                                                                                              | `result_type`, `method` (`native` / `copy`)                                                                                                                                         | [`QuizResult.tsx`](<../app/(new)/quiz/_components/QuizResult.tsx>)                                 |
 | `contact_gate_view`            | A logged-out visitor sees the locked seller contact block (once per page view)                                                                                                                                         | `store_id`                                                                                                                                                                          | [`SellerContactGate.tsx`](<../app/(new)/store/[storeId]/_components/SellerContactGate.tsx>)        |
 | `contact_gate_click`           | One of the three locks on the seller contact block is clicked                                                                                                                                                          | `store_id`, `trigger`                                                                                                                                                               | [`SellerContactGate.tsx`](<../app/(new)/store/[storeId]/_components/SellerContactGate.tsx>)        |
 | `seller_contact_phone`         | A **signed-in** member taps 「撥打賣家電話」 (unlocked)                                                                                                                                                                | `store_id`                                                                                                                                                                          | [`SellerContactGate.tsx`](<../app/(new)/store/[storeId]/_components/SellerContactGate.tsx>)        |
@@ -105,6 +110,23 @@ The same three `contact_gate_*` values are the `trigger` on
 as `entry_point` — so the funnel view → click → sign_up can be read per entry point.
 
 ---
+
+### 開店人格測驗 (`/quiz`)
+
+The funnel is `quiz_start` → `quiz_answer` (drop-off per `question_number`) →
+`quiz_complete` → `quiz_signup` / `quiz_share`, each broken down by
+`result_type`. A signup from the quiz also fires the usual `sign_up` and
+`verification_email_sent`, both with `entry_point: quiz_shop_type`. No quiz answers are stored anywhere: GA4 is the only
+record of which results people get.
+
+- **The result also counts as a page view.** Reaching a result replaces the
+  URL with `/quiz?r=<type>` (and 再測一次 / 我也要測 replace it with `/quiz`).
+  `AnalyticsTracker` sees the URL change and sends a `page_view` for it, so
+  `/quiz?r=<type>` page views ≈ results shown, alongside visits from shared
+  links. Read quiz traffic from the events, not from `/quiz` page views.
+- **Shared links** open `/quiz?r=<type>`. A visitor coming from one has no
+  `quiz_start` until they press 我也要測, which sends
+  `entry_point: shared_result` with the `shared_type` they arrived on.
 
 ### Email verification — `verification_email_sent` / `email_verified`
 
@@ -278,17 +300,20 @@ only). No code or env changes are required for this.
 
 ## GA4 console setup (not code)
 
-- **Key events (重要活動):** mark `sign_up`, `store_listing_submit` and
-  `purchase` as key events (Admin → Key events) so they count as conversions.
+- **Key events (重要活動):** mark `sign_up`, `store_listing_submit`,
+  `purchase` and `quiz_signup` as key events (Admin → Key events) so they
+  count as conversions.
 - **Measurement Protocol secret:** Admin → Data streams → (web stream) →
   Measurement Protocol API secrets → Create. Put it in Vercel Production as
   `GA4_MP_API_SECRET` and redeploy.
 - **Google Ads:** link the Ads account (Admin → Product links → Google Ads
   links), then in Google Ads → Goals → Conversions → New → Import → Google
-  Analytics 4, import `purchase`. Keep Ads auto-tagging on. The site has no
-  Google Ads tag; Ads gets the 刊登費 conversion from GA4.
+  Analytics 4, import `purchase` and `quiz_signup`. Keep Ads auto-tagging
+  on. The site has no Google Ads tag; Ads gets the 刊登費 and quiz signup
+  conversions from GA4.
 - **Custom dimensions:** to break reports down by `cta_location`, `plan`,
-  `category`, or `city`, register each as an event-scoped custom dimension
+  `category`, `city`, or the quiz's `result_type`, `question_number`,
+  `method` and `shared_type`, register each as an event-scoped custom dimension
   (Admin → Custom definitions). Events still record without this; the params
   just won't be available as report dimensions until registered.
 - **Reporting identity:** Admin → Data display → Reporting identity →
