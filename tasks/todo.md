@@ -156,13 +156,13 @@ Starts from `main` once PR 1 is merged.
 
 **Acceptance criteria:**
 
-- [ ] `paidOrders(payment)` returns the paid order and each `duplicatePaid` order, with `{ merchantTradeNo, amount, duplicate, refund? }`. It returns nothing for unpaid or simulated payments.
-- [ ] `validateRefund()` returns the spec's codes in order: `not_paid`, `unknown_order`, `invalid_amount`, `invalid_date` (bad, before the payment, or after today in Taiwan time), `note_too_long`; null when valid
+- [x] `paidOrders(payment)` returns the paid order and each `duplicatePaid` order, with `{ merchantTradeNo, amount, duplicate, refund? }`. It returns nothing for unpaid or simulated payments.
+- [x] `validateRefund()` returns the spec's codes in order: `not_paid`, `unknown_order`, `invalid_amount`, `invalid_date` (bad, before the payment, or after today in Taiwan time), `note_too_long`; null when valid
 
 **Verification:**
 
-- [ ] `tests/unit/paymentRefund.test.ts` covers every code, full and partial amounts, both order kinds, and a today/tomorrow edge in Taiwan time
-- [ ] `npm run test:unit` passes
+- [x] `tests/unit/paymentRefund.test.ts` covers every code, full and partial amounts, both order kinds, and a today/tomorrow edge in Taiwan time
+- [x] `npm run test:unit` passes
 
 **Dependencies:** Checkpoint PR 1 (needs the `PaymentRefund` type)
 
