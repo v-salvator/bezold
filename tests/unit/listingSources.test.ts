@@ -11,6 +11,9 @@ import {
   cohortListings,
   defaultListingSourceRange,
   inconsistentListings,
+  listingSourcesFileName,
+  paidListingRows,
+  toListingSourcesCsv,
   reconcile,
   summarizeListingSources,
   taiwanDay,
@@ -535,6 +538,106 @@ describe("inconsistentListings", () => {
     assert.deepEqual(
       result.map((item) => item.id),
       ["store-2", "store-3"],
+    );
+  });
+});
+
+describe("paidListingRows", () => {
+  it("lists settled listings newest payment first, refunded ones included", () => {
+    const rows = paidListingRows(
+      [
+        paidListing("store-1", "payment-1", {
+          acquisitionSource: "other",
+          acquisitionSourceOther: "路過看到",
+        }),
+        paidListing("store-2", "payment-2", { acquisitionSource: "" }),
+        paidListing("store-3", "payment-3", {
+          listingFee: {
+            status: "paid",
+            paymentId: "payment-3",
+            paidAt: "2026-12-06T05:00:00Z",
+          },
+        }),
+        listing({ id: "store-4" }),
+      ],
+      [
+        payment(),
+        payment({
+          id: "payment-2",
+          storeId: "store-2",
+          plan: "bundle",
+          amount: 3500,
+          paymentDate: "2026/12/08 09:30:00",
+          refunds: {
+            BZ261206120000ABCDEF: { amount: 3500, refundedOn: "2026-12-11" },
+          },
+        }),
+        // * no ECPay paymentDate: falls back to listingFee.paidAt
+        payment({ id: "payment-3", storeId: "store-3", paymentDate: "" }),
+      ],
+      RANGE,
+    );
+    assert.deepEqual(
+      rows.map((row) => [row.storeId, row.paidTime]),
+      [
+        ["store-2", "2026/12/08 09:30:00"],
+        ["store-3", "2026-12-06 13:00"],
+        ["store-1", "2026/12/06 12:00:00"],
+      ],
+    );
+    const [refunded, , other] = rows;
+    assert.equal(other.sourceLabel, "其他：路過看到");
+    assert.equal(other.planLabel, "單刊登");
+    assert.equal(other.paymentTypeLabel, "信用卡");
+    assert.equal(refunded.sourceKey, UNKNOWN_SOURCE);
+    assert.equal(refunded.sourceLabel, "未填");
+    assert.equal(refunded.planLabel, "刊登＋加速包");
+    assert.deepEqual(refunded.refund, {
+      amount: 3500,
+      refundedOn: "2026-12-11",
+    });
+    assert.equal(refunded.revenue, 0);
+    assert.equal(refunded.fullyRefunded, true);
+  });
+});
+
+describe("toListingSourcesCsv", () => {
+  it("writes a BOM, CRLF, Chinese headers and guarded seller text", () => {
+    const rows = paidListingRows(
+      [
+        paidListing("store-1", "payment-1", {
+          storeName: "=HYPERLINK(1)",
+          acquisitionSource: "other",
+          acquisitionSourceOther: "朋友, 路過",
+        }),
+      ],
+      [
+        payment({
+          refunds: {
+            BZ261206120000ABCDEF: { amount: 100, refundedOn: "2026-12-10" },
+          },
+        }),
+      ],
+      RANGE,
+    );
+    const csv = toListingSourcesCsv(rows);
+    assert.ok(csv.startsWith("\uFEFF"));
+    const lines = csv.slice(1).split("\r\n");
+    assert.equal(
+      lines[0],
+      "付款時間,storeId,店名,來源,方案,金額,退款金額,退款日期,實收,付款方式,綠界交易編號,MerchantTradeNo",
+    );
+    assert.equal(
+      lines[1],
+      `2026/12/06 12:00:00,store-1,'=HYPERLINK(1),"其他：朋友, 路過",單刊登,500,100,2026-12-10,400,信用卡,2612061200001,BZ261206120000ABCDEF`,
+    );
+    assert.equal(lines[2], "");
+  });
+
+  it("names the file by the Taiwan date", () => {
+    assert.equal(
+      listingSourcesFileName(new Date("2026-12-20T17:00:00.000Z")),
+      "bezold-listing-sources-20261221.csv",
     );
   });
 });

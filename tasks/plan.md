@@ -68,7 +68,7 @@ Details, acceptance criteria and verification are in [`tasks/todo.md`](todo.md).
 - [x] Task 1: Report core — types and pure summary logic, with tests
 - [x] Task 2: Admin sees the summary table at /admin/store/sources
 - [x] Task 3: Reconcile line and paid-without-payment alert
-- [ ] Task 4: Detail table and CSV export
+- [x] Task 4: Detail table and CSV export
 
 ### Checkpoint: PR 1
 

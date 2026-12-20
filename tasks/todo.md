@@ -118,15 +118,15 @@ Then the user's review and a local commit. Nothing is pushed until the user says
 
 **Acceptance criteria:**
 
-- [ ] `paidListingRows()` returns rows newest payment first. 付款時間 is `paymentDate`, falling back to `paidAt`. 來源 shows 「其他：…」 for 其他 and 未填 when missing. Fully refunded rows are tagged 已退款.
-- [ ] The detail table has the spec's nine columns, paged at 50, with 店名 linking to `/admin/store/edit/{id}` and 來源 column filters
-- [ ] 「匯出 CSV」 downloads `bezold-listing-sources-YYYYMMDD.csv` for the whole range (ignoring the column filter). It has a BOM, CRLF, Chinese headers, refund amount and date, `storeId` and `MerchantTradeNo`, and formula-guarded 店名 / 其他.
-- [ ] `utils/storeCsv.ts` exports the shared cell helper, and `toStoreCsv` output is unchanged
+- [x] `paidListingRows()` returns rows newest payment first. 付款時間 is `paymentDate`, falling back to `paidAt`. 來源 shows 「其他：…」 for 其他 and 未填 when missing. Fully refunded rows are tagged 已退款.
+- [x] The detail table has the spec's nine columns, paged at 50, with 店名 linking to `/admin/store/edit/{id}` and 來源 column filters
+- [x] 「匯出 CSV」 downloads `bezold-listing-sources-YYYYMMDD.csv` for the whole range (ignoring the column filter). It has a BOM, CRLF, Chinese headers, refund amount and date, `storeId` and `MerchantTradeNo`, and formula-guarded 店名 / 其他.
+- [x] `utils/storeCsv.ts` exports the shared cell helper, and `toStoreCsv` output is unchanged
 
 **Verification:**
 
-- [ ] Unit tests: row order and fallbacks, CSV bytes (BOM, CRLF, headers, guard), file name in Taiwan time; `tests/unit/storeCsv.test.ts` still passes untouched
-- [ ] Dev server: the CSV opens in Numbers / Excel with readable Chinese; a 其他 row shows its text
+- [x] Unit tests: row order and fallbacks, CSV bytes (BOM, CRLF, headers, guard), file name in Taiwan time; `tests/unit/storeCsv.test.ts` still passes untouched
+- [x] Dev server: the CSV opens in Numbers / Excel with readable Chinese; a 其他 row shows its text
 
 **Dependencies:** Task 3
 

@@ -3,6 +3,8 @@
 // * `node --test`, which cannot resolve the alias. Type-only imports are fine.
 import {
   ACQUISITION_SOURCES,
+  ACQUISITION_SOURCE_OTHER,
+  acquisitionSourceLabel,
   isAcquisitionSource,
 } from "../constant/acquisitionSource.ts";
 import {
@@ -11,9 +13,12 @@ import {
   LISTING_PLAN,
 } from "../constant/payment.ts";
 import { STORE_STATUS } from "../types/StoreStatus.ts";
+import { paymentTypeLabel } from "./payment.ts";
+import { formatTaipeiTime, toCsv } from "./storeCsv.ts";
 import type {
   ListingSourceListing,
   ListingSourcePayment,
+  ListingSourceRefund,
   Payment,
   Store,
 } from "@/types";
@@ -313,6 +318,131 @@ export const inconsistentListings = (
     return !payment || payment.storeId !== listing.id;
   });
 };
+
+export interface PaidListingRow {
+  storeId: string;
+  storeName: string;
+  paidTime: string; // * as ECPay wrote it, else listingFee.paidAt in Taipei
+  sortTime: number;
+  sourceKey: string;
+  sourceLabel: string; // * 「其他：…」 with the seller's text, or 未填
+  planLabel: string;
+  amount: number;
+  refund: ListingSourceRefund | null; // * on the settled order
+  revenue: number;
+  fullyRefunded: boolean;
+  paymentTypeLabel: string;
+  tradeNo: string;
+  merchantTradeNo: string;
+}
+
+const PLAN_LABEL = {
+  [LISTING_PLAN.LISTING]: "單刊登",
+  [LISTING_PLAN.BUNDLE]: "刊登＋加速包",
+};
+
+// * ECPay's yyyy/MM/dd HH:mm:ss, Taiwan time → epoch ms (NaN if malformed)
+const ecpayTime = (paymentDate: string) =>
+  new Date(
+    `${paymentDate.replaceAll("/", "-").replace(" ", "T")}+08:00`,
+  ).getTime();
+
+const sourceLabelOf = (listing: ListingSourceListing) => {
+  if (!isAcquisitionSource(listing.acquisitionSource)) {
+    return UNKNOWN_SOURCE_LABEL;
+  }
+  const label = acquisitionSourceLabel(listing.acquisitionSource);
+  return listing.acquisitionSource === ACQUISITION_SOURCE_OTHER &&
+    listing.acquisitionSourceOther
+    ? `${label}：${listing.acquisitionSourceOther}`
+    : label;
+};
+
+// * the detail table: every cohort listing with a settled order (fully
+// * refunded ones too), newest payment first
+export const paidListingRows = (
+  listings: ListingSourceListing[],
+  payments: ListingSourcePayment[],
+  range: ListingSourceRange,
+): PaidListingRow[] => {
+  const paymentsById = new Map(
+    payments.map((payment) => [payment.id, payment]),
+  );
+  const rows: PaidListingRow[] = [];
+  for (const listing of cohortListings(listings, range)) {
+    const payment = settledPaymentOf(listing, paymentsById);
+    if (!payment) continue;
+    const refundAmount = settledRefundOf(payment);
+    const recorded = payment.refunds[payment.paidMerchantTradeNo];
+    const paidAt = listing.listingFee?.paidAt
+      ? new Date(listing.listingFee.paidAt)
+      : undefined;
+    const fromEcpay = payment.paymentDate
+      ? ecpayTime(payment.paymentDate)
+      : NaN;
+    rows.push({
+      storeId: listing.id,
+      storeName: listing.storeName,
+      paidTime: payment.paymentDate || formatTaipeiTime(paidAt),
+      sortTime: Number.isNaN(fromEcpay) ? (paidAt?.getTime() ?? 0) : fromEcpay,
+      sourceKey: sourceBucketOf(listing),
+      sourceLabel: sourceLabelOf(listing),
+      planLabel: PLAN_LABEL[payment.plan ?? LISTING_PLAN.LISTING],
+      amount: payment.amount,
+      refund: recorded
+        ? { amount: refundAmount, refundedOn: recorded.refundedOn }
+        : null,
+      revenue: payment.amount - refundAmount,
+      fullyRefunded: refundAmount >= payment.amount,
+      paymentTypeLabel: paymentTypeLabel(payment.paymentType),
+      tradeNo: payment.tradeNo,
+      merchantTradeNo: payment.paidMerchantTradeNo,
+    });
+  }
+  return rows.sort((left, right) => right.sortTime - left.sortTime);
+};
+
+const CSV_HEADER = [
+  "付款時間",
+  "storeId",
+  "店名",
+  "來源",
+  "方案",
+  "金額",
+  "退款金額",
+  "退款日期",
+  "實收",
+  "付款方式",
+  "綠界交易編號",
+  "MerchantTradeNo",
+];
+// * 店名 and 來源 carry seller-typed text
+const CSV_FREE_TEXT = CSV_HEADER.map(
+  (column) => column === "店名" || column === "來源",
+);
+
+export const toListingSourcesCsv = (rows: PaidListingRow[]) =>
+  toCsv(
+    CSV_HEADER,
+    rows.map((row) => [
+      row.paidTime,
+      row.storeId,
+      row.storeName,
+      row.sourceLabel,
+      row.planLabel,
+      row.amount,
+      row.refund?.amount ?? "",
+      row.refund?.refundedOn ?? "",
+      row.revenue,
+      row.paymentTypeLabel,
+      row.tradeNo,
+      row.merchantTradeNo,
+    ]),
+    CSV_FREE_TEXT,
+  );
+
+export const listingSourcesFileName = (now: Date) =>
+  `bezold-listing-sources-${taiwanDay(now).replaceAll("-", "")}.csv`;
 
 // * the API's listing row: never userInfo, the seller uid or contact fields
 export const toListingSourceListing = (store: Store): ListingSourceListing => {

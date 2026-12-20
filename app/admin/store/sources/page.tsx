@@ -1,20 +1,33 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import NextLink from "next/link";
-import { Alert, DatePicker, Table, type TableProps } from "antd";
+import {
+  Alert,
+  Button as AntButton,
+  DatePicker,
+  Table,
+  Tag,
+  type TableProps,
+} from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import { useAdminAuth } from "@/hooks";
 import { authedFetch } from "@/lib/authedFetch";
 import type { ListingSourcesResponse } from "@/types";
 import { LISTING_PLAN, planAmount } from "@/constant/payment";
+import { ACQUISITION_SOURCES } from "@/constant/acquisitionSource";
 import {
   type ListingSourceRange,
   type ListingSourceReconcile,
+  type PaidListingRow,
   type SourceSummaryRow,
+  UNKNOWN_SOURCE,
   defaultListingSourceRange,
   inconsistentListings,
+  listingSourcesFileName,
+  paidListingRows,
   reconcile,
   summarizeListingSources,
+  toListingSourcesCsv,
 } from "@/utils/listingSources";
 
 const DAY_FORMAT = "YYYY-MM-DD";
@@ -93,6 +106,105 @@ const SUMMARY_COLUMNS: TableProps<SourceSummaryRow>["columns"] = [
   },
 ];
 
+const SOURCE_FILTERS = [
+  ...ACQUISITION_SOURCES.map((source) => ({
+    text: source.label,
+    value: source.value,
+  })),
+  { text: "未填", value: UNKNOWN_SOURCE },
+];
+
+const DETAIL_COLUMNS: TableProps<PaidListingRow>["columns"] = [
+  {
+    title: header("付款時間"),
+    dataIndex: "paidTime",
+    key: "paidTime",
+    render: (paidTime: string) => (
+      <span className="whitespace-nowrap">{paidTime || EMPTY}</span>
+    ),
+  },
+  {
+    title: header("店名"),
+    key: "storeName",
+    render: (_, row) => (
+      <NextLink href={`/admin/store/edit/${row.storeId}`}>
+        {row.storeName || row.storeId}
+      </NextLink>
+    ),
+  },
+  {
+    title: header("來源"),
+    dataIndex: "sourceLabel",
+    key: "source",
+    filters: SOURCE_FILTERS,
+    onFilter: (value, row) => row.sourceKey === value,
+  },
+  {
+    title: header("方案"),
+    dataIndex: "planLabel",
+    key: "plan",
+    render: (planLabel: string) => (
+      <span className="whitespace-nowrap">{planLabel}</span>
+    ),
+  },
+  {
+    title: header("金額"),
+    key: "amount",
+    align: "right",
+    render: (_, row) => formatMoney(row.amount),
+  },
+  {
+    title: header("退款"),
+    key: "refund",
+    align: "right",
+    render: (_, row) =>
+      row.refund ? (
+        <span className="whitespace-nowrap">
+          {formatMoney(row.refund.amount)} · {row.refund.refundedOn}
+        </span>
+      ) : (
+        EMPTY
+      ),
+  },
+  {
+    title: header("實收"),
+    key: "revenue",
+    align: "right",
+    render: (_, row) => (
+      <span className="whitespace-nowrap">
+        {row.fullyRefunded && <Tag>已退款</Tag>}
+        {formatMoney(row.revenue)}
+      </span>
+    ),
+  },
+  {
+    title: header("付款方式"),
+    dataIndex: "paymentTypeLabel",
+    key: "paymentType",
+    render: (label: string) => label || EMPTY,
+  },
+  {
+    title: header("綠界交易編號"),
+    dataIndex: "tradeNo",
+    key: "tradeNo",
+    render: (tradeNo: string) => tradeNo || EMPTY,
+  },
+];
+
+// * the CSV is built here from the rows already on the page
+const downloadCsv = (rows: PaidListingRow[]) => {
+  const blob = new Blob([toListingSourcesCsv(rows)], {
+    type: "text/csv;charset=utf-8",
+  });
+  const downloadUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = downloadUrl;
+  anchor.download = listingSourcesFileName(new Date());
+  anchor.click();
+  // * revoke on the next tick so the browser has picked the download up
+  setTimeout(() => URL.revokeObjectURL(downloadUrl));
+};
+
 export default function ListingSourcesPage() {
   const { idToken } = useAdminAuth();
   const [data, setData] = useState<ListingSourcesResponse | null>(null);
@@ -133,7 +245,7 @@ export default function ListingSourcesPage() {
     to: dateRange[1].format(DAY_FORMAT),
   };
 
-  const { summary, check, inconsistent } = useMemo(() => {
+  const { summary, check, inconsistent, details } = useMemo(() => {
     const listings = data?.listings ?? [];
     const payments = data?.payments ?? [];
     const selected = { from: range.from, to: range.to };
@@ -146,6 +258,7 @@ export default function ListingSourcesPage() {
         range: selected,
       }),
       inconsistent: inconsistentListings(listings, payments, selected),
+      details: paidListingRows(listings, payments, selected),
     };
   }, [data, range.from, range.to]);
 
@@ -153,17 +266,25 @@ export default function ListingSourcesPage() {
     <div className="flex flex-col gap-[16px] p-[16px]">
       <div className="flex flex-wrap items-center justify-between gap-[12px]">
         <h2 className="m-0 text-[20px] font-semibold">刊登來源</h2>
-        <DatePicker.RangePicker
-          value={dateRange}
-          allowClear={false}
-          onChange={(value) => {
-            if (value?.[0] && value[1]) setDateRange([value[0], value[1]]);
-          }}
-          disabledDate={(day) =>
-            day.isBefore(dayjs(defaultRange.from), "day") ||
-            day.isAfter(dayjs(), "day")
-          }
-        />
+        <div className="flex flex-wrap items-center gap-[8px]">
+          <DatePicker.RangePicker
+            value={dateRange}
+            allowClear={false}
+            onChange={(value) => {
+              if (value?.[0] && value[1]) setDateRange([value[0], value[1]]);
+            }}
+            disabledDate={(day) =>
+              day.isBefore(dayjs(defaultRange.from), "day") ||
+              day.isAfter(dayjs(), "day")
+            }
+          />
+          <AntButton
+            disabled={!data || details.length === 0}
+            onClick={() => downloadCsv(details)}
+          >
+            匯出 CSV
+          </AntButton>
+        </div>
       </div>
 
       {failed && <Alert type="error" message="刊登來源載入失敗，請重新整理" />}
@@ -204,6 +325,19 @@ export default function ListingSourcesPage() {
           }
         />
       )}
+
+      <h3 className="m-0 text-[16px] font-semibold">
+        付費刊登明細（{details.length} 筆）
+      </h3>
+      <Table
+        size="small"
+        rowKey="storeId"
+        loading={loading}
+        columns={DETAIL_COLUMNS}
+        dataSource={details}
+        pagination={{ pageSize: 50, hideOnSinglePage: true }}
+        scroll={{ x: 960 }}
+      />
     </div>
   );
 }
