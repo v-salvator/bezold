@@ -1,4 +1,5 @@
 import { ACCELERATION_PLANS } from "./acceleration.ts";
+import type { RefundError } from "@/types";
 
 // * 刊登費 — one payment per listing, for listings created from the start date
 export const LISTING_FEE_AMOUNT = 500;
@@ -134,3 +135,14 @@ export const PAYMENT_TYPE_LABELS: [prefix: string, label: string][] = [
   ["TWQR", "TWQR 行動支付"],
   ["WeiXin", "微信支付"],
 ];
+
+// * 退款紀錄 (record-only, #144)
+export const REFUND_NOTE_MAX_LENGTH = 200;
+
+export const REFUND_ERROR_MESSAGES: Record<RefundError, string> = {
+  not_paid: "這筆付款不是已付款狀態，不能記錄退款",
+  unknown_order: "找不到這筆綠界訂單",
+  invalid_amount: "退款金額需為 1 到訂單金額之間的整數",
+  invalid_date: "退款日期需介於付款日與今天之間",
+  note_too_long: `備註最多 ${REFUND_NOTE_MAX_LENGTH} 字`,
+};

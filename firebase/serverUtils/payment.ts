@@ -13,10 +13,12 @@ import type {
   ListingPlan,
   Payment,
   PaymentDoc,
+  RefundError,
   Store,
   StoreDoc,
 } from "@/types";
 import { checkoutPlanAction, paidResultAction } from "@/utils/payment";
+import { validateRefund, type RefundInput } from "@/utils/paymentRefund";
 import type { CheckoutClient } from "@/lib/analytics/measurementProtocol";
 
 import { mapStoreDoc } from "./store";
@@ -384,6 +386,65 @@ export const releasePurchaseEventClaim = async (paymentId: string) =>
   payments()
     .doc(paymentId)
     .update({ purchaseEventSentAt: FieldValue.delete() });
+
+// * record or replace the refund on one paid order (issue #144). Record-only:
+// * the money goes back by hand in ECPay or by bank transfer, and nothing else
+// * on the payment or the listing changes.
+export const recordRefund = async ({
+  paymentId,
+  input,
+  adminUid,
+  now,
+}: {
+  paymentId: string;
+  input: RefundInput & { merchantTradeNo: string };
+  adminUid: string;
+  now: Date;
+}): Promise<RefundError | "not_found" | null> =>
+  db.runTransaction(async (transaction) => {
+    const reference = payments().doc(paymentId);
+    const snapshot = await transaction.get(reference);
+    if (!snapshot.exists) return "not_found";
+    const error = validateRefund(snapshot.data() as PaymentDoc, input, now);
+    if (error) return error;
+    // * a FieldPath, so the key is never read as a nested path
+    transaction.update(
+      reference,
+      new FieldPath("refunds", input.merchantTradeNo),
+      {
+        amount: input.amount,
+        refundedOn: input.refundedOn,
+        note: input.note,
+        recordedBy: adminUid,
+        recordedAt: FieldValue.serverTimestamp(),
+      },
+      "updateTime",
+      FieldValue.serverTimestamp(),
+    );
+    return null;
+  });
+
+// * remove one order's refund record; the removed amount, for the audit line
+export const deleteRefund = async (
+  paymentId: string,
+  merchantTradeNo: string,
+): Promise<{ amount: number } | "not_found"> =>
+  db.runTransaction(async (transaction) => {
+    const reference = payments().doc(paymentId);
+    const snapshot = await transaction.get(reference);
+    const refund = (snapshot.data() as PaymentDoc | undefined)?.refunds?.[
+      merchantTradeNo
+    ];
+    if (!refund) return "not_found";
+    transaction.update(
+      reference,
+      new FieldPath("refunds", merchantTradeNo),
+      FieldValue.delete(),
+      "updateTime",
+      FieldValue.serverTimestamp(),
+    );
+    return { amount: refund.amount };
+  });
 
 const stores = () => db.collection(COLLECTIONS.STORE);
 

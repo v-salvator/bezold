@@ -62,6 +62,14 @@ export interface PaymentRefund<TimeType = Timestamp> {
   recordedAt: TimeType;
 }
 
+// * why validateRefund refused a refund; the API answers 400 with it
+export type RefundError =
+  | "not_paid"
+  | "unknown_order"
+  | "invalid_amount"
+  | "invalid_date"
+  | "note_too_long";
+
 // * payments/{paymentId} — Admin SDK only. One doc per listing checkout; each
 // * visit to /pay/{paymentId} adds a MerchantTradeNo (ECPay refuses reuse).
 export interface PaymentDoc {

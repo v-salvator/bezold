@@ -156,13 +156,13 @@ Starts from `main` once PR 1 is merged.
 
 **Acceptance criteria:**
 
-- [ ] `paidOrders(payment)` returns the paid order and each `duplicatePaid` order, with `{ merchantTradeNo, amount, duplicate, refund? }`. It returns nothing for unpaid or simulated payments.
-- [ ] `validateRefund()` returns the spec's codes in order: `not_paid`, `unknown_order`, `invalid_amount`, `invalid_date` (bad, before the payment, or after today in Taiwan time), `note_too_long`; null when valid
+- [x] `paidOrders(payment)` returns the paid order and each `duplicatePaid` order, with `{ merchantTradeNo, amount, duplicate, refund? }`. It returns nothing for unpaid or simulated payments.
+- [x] `validateRefund()` returns the spec's codes in order: `not_paid`, `unknown_order`, `invalid_amount`, `invalid_date` (bad, before the payment, or after today in Taiwan time), `note_too_long`; null when valid
 
 **Verification:**
 
-- [ ] `tests/unit/paymentRefund.test.ts` covers every code, full and partial amounts, both order kinds, and a today/tomorrow edge in Taiwan time
-- [ ] `npm run test:unit` passes
+- [x] `tests/unit/paymentRefund.test.ts` covers every code, full and partial amounts, both order kinds, and a today/tomorrow edge in Taiwan time
+- [x] `npm run test:unit` passes
 
 **Dependencies:** Checkpoint PR 1 (needs the `PaymentRefund` type)
 
@@ -178,16 +178,16 @@ Starts from `main` once PR 1 is merged.
 
 **Acceptance criteria:**
 
-- [ ] `GET /api/admin/payments/refunds?storeId=` returns `paidOrders` for the store's payments. `POST` validates with `validateRefund`, then writes `refunds.<merchantTradeNo>` in a transaction (`recordRefund()`), with `recordedBy` = admin uid and `recordedAt` = server time. Errors are 400 with a code, or 404 for an unknown payment, and each write logs one `admin_payment_refund` JSON line (no note).
-- [ ] The drawer's 刊登費 section shows a 「付款紀錄」 row (only when there are paid orders): trade number, amount, 重複付款 tag, the refund if any, and 「記錄退款」. The modal has amount (default full, max amount), date (default today, no future) and note (≤ 200).
-- [ ] Saving updates the row without closing the drawer; the listing's status, `listingFee` and `acceleration` are untouched
+- [x] `GET /api/admin/payments/refunds?storeId=` returns `paidOrders` for the store's payments. `POST` validates with `validateRefund`, then writes `refunds.<merchantTradeNo>` in a transaction (`recordRefund()`), with `recordedBy` = admin uid and `recordedAt` = server time. Errors are 400 with a code, or 404 for an unknown payment, and each write logs one `admin_payment_refund` JSON line (no note).
+- [x] The drawer's 刊登費 section shows a 「付款紀錄」 row (only when there are paid orders): trade number, amount, 重複付款 tag, the refund if any, and 「記錄退款」. The modal has amount (default full, max amount), date (default today, no future) and note (≤ 200).
+- [x] Saving updates the row without closing the drawer; the listing's status, `listingFee` and `acceleration` are untouched
 
 **Verification:**
 
-- [ ] Dev server: record a partial refund on a bundle; reload; it's still there; 刊登來源 shows 實收 lowered and the bundle still counted
-- [ ] Record a full refund on a 單刊登 → 刊登來源 drops it from 付費刊登數 and tags its detail row 已退款
-- [ ] The listing's 付款 tag and status are unchanged; a bad amount shows the API's error message
-- [ ] Build and lint pass
+- [x] Dev server: record a partial refund on a bundle; reload; it's still there; 刊登來源 shows 實收 lowered and the bundle still counted
+- [x] Record a full refund on a 單刊登 → 刊登來源 drops it from 付費刊登數 and tags its detail row 已退款
+- [x] The listing's 付款 tag and status are unchanged; a bad amount shows the API's error message
+- [x] Build and lint pass
 
 **Dependencies:** Task 5
 
@@ -203,14 +203,14 @@ Starts from `main` once PR 1 is merged.
 
 **Acceptance criteria:**
 
-- [ ] 「修改」 opens the modal filled in; saving replaces the record (same POST)
-- [ ] 「刪除」 confirms with the spec's text, then `DELETE` removes `refunds.<merchantTradeNo>` (`deleteRefund()`, transaction). It's a 404 if there's nothing to delete, and it's logged.
-- [ ] The 「退件前請確認退款」 confirm adds 「退款後請在刊登費區塊記錄退款。」
+- [x] 「修改」 opens the modal filled in; saving replaces the record (same POST)
+- [x] 「刪除」 confirms with the spec's text, then `DELETE` removes `refunds.<merchantTradeNo>` (`deleteRefund()`, transaction). It's a 404 if there's nothing to delete, and it's logged.
+- [x] The 「退件前請確認退款」 confirm adds 「退款後請在刊登費區塊記錄退款。」
 
 **Verification:**
 
-- [ ] Dev server: edit then delete the Task 6 refunds; 刊登來源 returns to the Task 6 starting numbers; a refunded duplicate (if mock data has one) moves between 待退款 and 已退款
-- [ ] Build and lint pass
+- [x] Dev server: edit then delete the Task 6 refunds; 刊登來源 returns to the Task 6 starting numbers; a refunded duplicate (if mock data has one) moves between 待退款 and 已退款
+- [x] Build and lint pass
 
 **Dependencies:** Task 6
 

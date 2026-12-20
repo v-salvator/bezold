@@ -12,6 +12,7 @@ import {
   listingFeeState,
   paymentTypeLabel,
 } from "@/utils/payment";
+import { PaymentRecords } from "./PaymentRecords";
 
 const ACCELERATION_TAG_COLOR = {
   [ACCELERATION_STATE.WAITING]: "orange",
@@ -136,6 +137,13 @@ export function ListingFeeSection({
               ]
             : []),
         ]}
+      />
+
+      <PaymentRecords
+        storeId={store.id}
+        settledPaymentId={
+          state === LISTING_FEE_STATE.PAID ? fee?.paymentId : undefined
+        }
       />
 
       {owed && (
