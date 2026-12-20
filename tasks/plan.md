@@ -64,8 +64,8 @@ Details, acceptance criteria and verification are in [`tasks/todo.md`](todo.md).
 
 ### PR 1 — `listing-sources`
 
-- [ ] Task 0: Sync with main, install, commit the 付款 sort/filter
-- [ ] Task 1: Report core — types and pure summary logic, with tests
+- [x] Task 0: Sync with main, install, commit the 付款 sort/filter
+- [x] Task 1: Report core — types and pure summary logic, with tests
 - [ ] Task 2: Admin sees the summary table at /admin/store/sources
 - [ ] Task 3: Reconcile line and paid-without-payment alert
 - [ ] Task 4: Detail table and CSV export

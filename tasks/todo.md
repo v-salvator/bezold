@@ -22,14 +22,14 @@ Then the user's review and a local commit. Nothing is pushed until the user says
 
 **Acceptance criteria:**
 
-- [ ] The Store List 付款 sort/filter (`app/admin/store/list/page.tsx`, `constant/adminStore.ts`, `app/admin/store/_components/ListingFeeInfo.tsx`) is one commit of its own, after the user's review (it was checked in the browser on 2026-12-20)
-- [ ] `origin/main` is merged in; `tasks/*` conflicts resolved to this branch's versions; SPEC.md is the approved #144 spec
-- [ ] `npm ci` ran in the worktree, and `npm run build` passes on the untouched base
+- [x] The Store List 付款 sort/filter (`app/admin/store/list/page.tsx`, `constant/adminStore.ts`, `app/admin/store/_components/ListingFeeInfo.tsx`) is one commit of its own, after the user's review (it was checked in the browser on 2026-12-20)
+- [x] `origin/main` is merged in; `tasks/*` conflicts resolved to this branch's versions; SPEC.md is the approved #144 spec
+- [x] `npm ci` ran in the worktree, and `npm run build` passes on the untouched base
 
 **Verification:**
 
-- [ ] `git status` is clean; against `origin/main` the branch holds only SPEC.md, `tasks/*` and the 付款 commit
-- [ ] `npm run test:unit` and `npm run build` pass
+- [x] `git status` is clean; against `origin/main` the branch holds only SPEC.md, `tasks/*` and the 付款 commit
+- [x] `npm run test:unit` and `npm run build` pass
 
 **Dependencies:** None · **Files:** none in the app · **Scope:** XS
 
@@ -41,20 +41,20 @@ Then the user's review and a local commit. Nothing is pushed until the user says
 
 **Acceptance criteria:**
 
-- [ ] `types/Payment.ts` has `PaymentRefund` and `PaymentDoc.refunds` exactly as in the spec
-- [ ] `utils/listingSources.ts` exports `toListingSourceListing()`, `toListingSourcePayment()`, `cohortListings(listings, range)` and `summarizeListingSources()`. The summary returns one row per `ACQUISITION_SOURCES` entry, then 未填, then 合計, with all ten columns. Runtime imports are relative only.
-- [ ] Refunds are already handled: full refund → submitted, not paid; partial → 實收 net, still in its plan column
+- [x] `types/Payment.ts` has `PaymentRefund` and `PaymentDoc.refunds` exactly as in the spec
+- [x] `utils/listingSources.ts` exports `toListingSourceListing()`, `toListingSourcePayment()`, `cohortListings(listings, range)` and `summarizeListingSources()`. The summary returns one row per `ACQUISITION_SOURCES` entry, then 未填, then 合計, with all ten columns. Runtime imports are relative only.
+- [x] Refunds are already handled: full refund → submitted, not paid; partial → 實收 net, still in its plan column
 
 **Verification:**
 
-- [ ] `tests/unit/listingSources.test.ts` covers:
+- [x] `tests/unit/listingSources.test.ts` covers:
   - cohort edges (drafts, waived, pre-12/1, Taiwan-day range edges, missing status);
   - buckets (each source, unknown or missing → 未填, zero rows, 合計 = sum);
   - paid matching (`listingFee.paymentId`, non-simulated; a second paid payment isn't 實收);
   - `amount` over `planAmount`, plan absent = 單刊登, full and partial refunds;
   - 付費率 / 平均客單價 / 占比 with 「—」 for a 0 divisor;
   - the trimmers drop `userInfo`, `user` and refund `note` / `recordedBy`.
-- [ ] `npm run test:unit` passes
+- [x] `npm run test:unit` passes
 
 **Dependencies:** Task 0
 

@@ -1,0 +1,392 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import type {
+  ListingSourceListing,
+  ListingSourcePayment,
+  Payment,
+  Store,
+} from "@/types";
+import {
+  UNKNOWN_SOURCE,
+  cohortListings,
+  summarizeListingSources,
+  toListingSourceListing,
+  toListingSourcePayment,
+} from "../../utils/listingSources.ts";
+
+// * the default range: LISTING_FEE_START (12/1, no override in tests) → 12/20
+const RANGE = { from: "2026-12-01", to: "2026-12-20" };
+
+const listing = (
+  overrides: Partial<ListingSourceListing> = {},
+): ListingSourceListing => ({
+  id: "store-1",
+  storeName: "西屯早午餐店",
+  createTime: "2026-12-05T04:00:00.000Z",
+  status: "pending",
+  acquisitionSource: "google_ads",
+  acquisitionSourceOther: "",
+  ...overrides,
+});
+
+const paidListing = (
+  id: string,
+  paymentId: string,
+  overrides: Partial<ListingSourceListing> = {},
+): ListingSourceListing =>
+  listing({
+    id,
+    listingFee: { status: "paid", paymentId, paidAt: "2026-12-06T04:00:00Z" },
+    ...overrides,
+  });
+
+const payment = (
+  overrides: Partial<ListingSourcePayment> = {},
+): ListingSourcePayment => ({
+  id: "payment-1",
+  storeId: "store-1",
+  amount: 500,
+  paymentType: "Credit_CreditCard",
+  paymentDate: "2026/12/06 12:00:00",
+  tradeNo: "2612061200001",
+  paidMerchantTradeNo: "BZ261206120000ABCDEF",
+  duplicatePaid: [],
+  simulatePaid: false,
+  createTime: "2026-12-06T03:59:00.000Z",
+  refunds: {},
+  ...overrides,
+});
+
+const rowOf = (
+  result: ReturnType<typeof summarizeListingSources>,
+  key: string,
+) => {
+  const row = result.rows.find((candidate) => candidate.key === key);
+  assert.ok(row, `no row ${key}`);
+  return row;
+};
+
+describe("cohortListings", () => {
+  it("keeps listings created inside the range, by Taiwan day", () => {
+    const inside = [
+      listing({ id: "first-minute", createTime: "2026-11-30T16:00:00.000Z" }),
+      listing({ id: "last-minute", createTime: "2026-12-20T15:59:59.000Z" }),
+    ];
+    const outside = [
+      listing({ id: "before-start", createTime: "2026-11-30T15:59:59.000Z" }),
+      listing({ id: "after-end", createTime: "2026-12-20T16:00:00.000Z" }),
+    ];
+    assert.deepEqual(
+      cohortListings([...inside, ...outside], RANGE).map((item) => item.id),
+      ["first-minute", "last-minute"],
+    );
+  });
+
+  it("never reaches before LISTING_FEE_START, whatever the range says", () => {
+    const early = listing({ createTime: "2026-11-20T04:00:00.000Z" });
+    assert.deepEqual(
+      cohortListings([early], { from: "2026-11-01", to: "2026-12-20" }),
+      [],
+    );
+  });
+
+  it("leaves out drafts and waived listings, keeps rejected and sold", () => {
+    const kept = ["pending", "approved", "rejected", "sold"].map((status) =>
+      listing({ id: status, status: status as ListingSourceListing["status"] }),
+    );
+    const draft = listing({ id: "draft", status: "draft" });
+    const waived = listing({
+      id: "waived",
+      listingFee: { status: "waived" },
+    });
+    assert.deepEqual(
+      cohortListings([...kept, draft, waived], RANGE).map((item) => item.id),
+      ["pending", "approved", "rejected", "sold"],
+    );
+  });
+});
+
+describe("summarizeListingSources", () => {
+  it("has one row per source in order, then 未填, with zero rows kept", () => {
+    const result = summarizeListingSources([], [], RANGE);
+    assert.deepEqual(
+      result.rows.map((row) => row.key),
+      [
+        "google_search",
+        "google_ads",
+        "threads",
+        "facebook",
+        "friend",
+        "ai_tool",
+        "other",
+        UNKNOWN_SOURCE,
+      ],
+    );
+    assert.equal(rowOf(result, UNKNOWN_SOURCE).label, "未填");
+    assert.equal(result.total.submitted, 0);
+    assert.equal(result.total.paidRate, null);
+    assert.equal(result.total.averageOrder, null);
+    assert.equal(result.total.share, null);
+  });
+
+  it("puts a missing or unknown source in 未填", () => {
+    const result = summarizeListingSources(
+      [
+        listing({ id: "missing", acquisitionSource: "" }),
+        listing({ id: "unknown", acquisitionSource: "tiktok" }),
+      ],
+      [],
+      RANGE,
+    );
+    assert.equal(rowOf(result, UNKNOWN_SOURCE).submitted, 2);
+  });
+
+  it("counts a listing as paid only through its own settled payment", () => {
+    const result = summarizeListingSources(
+      [
+        paidListing("store-1", "payment-1"),
+        // * says paid, but its payment is missing
+        paidListing("store-2", "payment-missing"),
+        // * paid through a simulated payment (dev only)
+        paidListing("store-3", "payment-3"),
+        // * unpaid
+        listing({ id: "store-4" }),
+      ],
+      [
+        payment(),
+        payment({ id: "payment-3", storeId: "store-3", simulatePaid: true }),
+        // * a second payment for store-1: a duplicate, not 實收
+        payment({ id: "payment-extra", duplicatePaid: ["BZX"] }),
+      ],
+      RANGE,
+    );
+    const row = rowOf(result, "google_ads");
+    assert.equal(row.submitted, 4);
+    assert.equal(row.paid, 1);
+    assert.equal(row.revenue, 500);
+  });
+
+  it("takes the money from payment.amount and the plan from payment.plan", () => {
+    const result = summarizeListingSources(
+      [
+        paidListing("store-1", "payment-1"),
+        paidListing("store-2", "payment-2"),
+      ],
+      [
+        // * no plan: paid before plans existed → 單刊登
+        payment({ amount: 480 }),
+        payment({
+          id: "payment-2",
+          storeId: "store-2",
+          plan: "bundle",
+          amount: 3500,
+        }),
+      ],
+      RANGE,
+    );
+    const row = rowOf(result, "google_ads");
+    assert.equal(row.listingPlanCount, 1);
+    assert.equal(row.bundleCount, 1);
+    assert.equal(row.revenue, 3980);
+  });
+
+  it("keeps a fully refunded listing as submitted but not paid", () => {
+    const result = summarizeListingSources(
+      [paidListing("store-1", "payment-1")],
+      [
+        payment({
+          refunds: {
+            BZ261206120000ABCDEF: { amount: 500, refundedOn: "2026-12-10" },
+          },
+        }),
+      ],
+      RANGE,
+    );
+    const row = rowOf(result, "google_ads");
+    assert.equal(row.submitted, 1);
+    assert.equal(row.paid, 0);
+    assert.equal(row.listingPlanCount, 0);
+    assert.equal(row.refunded, 500);
+    assert.equal(row.revenue, 0);
+  });
+
+  it("nets a partial refund and keeps the plan", () => {
+    const result = summarizeListingSources(
+      [paidListing("store-1", "payment-1")],
+      [
+        payment({
+          plan: "bundle",
+          amount: 3500,
+          refunds: {
+            BZ261206120000ABCDEF: { amount: 3000, refundedOn: "2026-12-10" },
+          },
+        }),
+      ],
+      RANGE,
+    );
+    const row = rowOf(result, "google_ads");
+    assert.equal(row.paid, 1);
+    assert.equal(row.bundleCount, 1);
+    assert.equal(row.refunded, 3000);
+    assert.equal(row.revenue, 500);
+  });
+
+  it("ignores a refund recorded on a duplicate order", () => {
+    const result = summarizeListingSources(
+      [paidListing("store-1", "payment-1")],
+      [
+        payment({
+          duplicatePaid: ["BZDUPLICATE"],
+          refunds: { BZDUPLICATE: { amount: 500, refundedOn: "2026-12-10" } },
+        }),
+      ],
+      RANGE,
+    );
+    const row = rowOf(result, "google_ads");
+    assert.equal(row.refunded, 0);
+    assert.equal(row.revenue, 500);
+  });
+
+  it("works out 付費率, 平均客單價 and 占比, and 合計 adds up", () => {
+    const result = summarizeListingSources(
+      [
+        paidListing("store-1", "payment-1"),
+        listing({ id: "store-2" }),
+        paidListing("store-3", "payment-3", { acquisitionSource: "threads" }),
+      ],
+      [
+        payment(),
+        payment({
+          id: "payment-3",
+          storeId: "store-3",
+          plan: "bundle",
+          amount: 3500,
+        }),
+      ],
+      RANGE,
+    );
+    const ads = rowOf(result, "google_ads");
+    assert.equal(ads.paidRate, 0.5);
+    assert.equal(ads.averageOrder, 500);
+    assert.equal(ads.share, 500 / 4000);
+    assert.equal(rowOf(result, "facebook").paidRate, null);
+    assert.equal(rowOf(result, "facebook").share, 0);
+    assert.deepEqual(
+      {
+        submitted: result.total.submitted,
+        paid: result.total.paid,
+        revenue: result.total.revenue,
+        share: result.total.share,
+        averageOrder: result.total.averageOrder,
+      },
+      { submitted: 3, paid: 2, revenue: 4000, share: 1, averageOrder: 2000 },
+    );
+  });
+
+  it("only counts listings of the range", () => {
+    const result = summarizeListingSources(
+      [
+        paidListing("store-1", "payment-1"),
+        paidListing("store-2", "payment-2", {
+          createTime: "2026-12-25T04:00:00.000Z",
+        }),
+      ],
+      [payment(), payment({ id: "payment-2", storeId: "store-2" })],
+      RANGE,
+    );
+    assert.equal(result.total.submitted, 1);
+    assert.equal(result.total.revenue, 500);
+  });
+});
+
+describe("toListingSourceListing", () => {
+  it("keeps the report's fields and drops seller contact", () => {
+    const store = {
+      id: "store-1",
+      storeName: "西屯早午餐店",
+      createTime: new Date("2026-12-05T04:00:00.000Z"),
+      updateTime: new Date("2026-12-05T04:00:00.000Z"),
+      user: "seller-uid",
+      userInfo: { email: "seller@example.com", phone: "0912345678" },
+      acquisitionSource: "other",
+      acquisitionSourceOther: "路過看到",
+      listingFee: {
+        status: "paid",
+        paymentId: "payment-1",
+        paidAt: new Date("2026-12-06T04:00:00.000Z"),
+        paymentType: "Credit_CreditCard",
+        plan: "bundle",
+      },
+    } as unknown as Store;
+    assert.deepEqual(toListingSourceListing(store), {
+      id: "store-1",
+      storeName: "西屯早午餐店",
+      createTime: "2026-12-05T04:00:00.000Z",
+      status: "pending",
+      acquisitionSource: "other",
+      acquisitionSourceOther: "路過看到",
+      listingFee: {
+        status: "paid",
+        paymentId: "payment-1",
+        paidAt: "2026-12-06T04:00:00.000Z",
+        plan: "bundle",
+      },
+    });
+  });
+
+  it("fills a listing from before the question with empty strings", () => {
+    const store = {
+      id: "store-1",
+      storeName: "",
+      status: "approved",
+      createTime: new Date("2026-12-05T04:00:00.000Z"),
+    } as unknown as Store;
+    const trimmed = toListingSourceListing(store);
+    assert.equal(trimmed.acquisitionSource, "");
+    assert.equal(trimmed.acquisitionSourceOther, "");
+    assert.equal(trimmed.status, "approved");
+    assert.equal("listingFee" in trimmed, false);
+  });
+});
+
+describe("toListingSourcePayment", () => {
+  it("keeps refund amounts and dates, never the note or who recorded it", () => {
+    const paid = {
+      id: "payment-1",
+      purpose: "listing_fee",
+      storeId: "store-1",
+      uid: "seller-uid",
+      amount: 500,
+      status: "paid",
+      merchantTradeNos: ["BZA"],
+      paidMerchantTradeNo: "BZA",
+      tradeNo: "2612061200001",
+      paymentType: "Credit_CreditCard",
+      paymentDate: "2026/12/06 12:00:00",
+      checkoutClients: { BZA: { clientId: "123.456" } },
+      refunds: {
+        BZA: {
+          amount: 500,
+          refundedOn: "2026-12-10",
+          note: "退件",
+          recordedBy: "admin-uid",
+          recordedAt: new Date(),
+        },
+      },
+      createTime: new Date("2026-12-06T03:59:00.000Z"),
+    } as unknown as Payment & { createTime: Date };
+    assert.deepEqual(toListingSourcePayment(paid), {
+      id: "payment-1",
+      storeId: "store-1",
+      amount: 500,
+      paymentType: "Credit_CreditCard",
+      paymentDate: "2026/12/06 12:00:00",
+      tradeNo: "2612061200001",
+      paidMerchantTradeNo: "BZA",
+      duplicatePaid: [],
+      simulatePaid: false,
+      createTime: "2026-12-06T03:59:00.000Z",
+      refunds: { BZA: { amount: 500, refundedOn: "2026-12-10" } },
+    });
+  });
+});

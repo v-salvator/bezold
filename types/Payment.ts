@@ -52,6 +52,16 @@ export interface ListingFeeReminder<TimeType = Date> {
   lastError?: string; // * e.g. no_email
 }
 
+// * a refund done by hand (ECPay 退刷, or a bank transfer for ATM / 超商),
+// * recorded by an admin. One per ECPay order; recording again replaces it.
+export interface PaymentRefund<TimeType = Timestamp> {
+  amount: number; // * NT$, 1 … payment.amount
+  refundedOn: string; // * YYYY-MM-DD, Taiwan day the money went back
+  note: string; // * "" when none, ≤ 200 characters
+  recordedBy: string; // * admin uid
+  recordedAt: TimeType;
+}
+
 // * payments/{paymentId} — Admin SDK only. One doc per listing checkout; each
 // * visit to /pay/{paymentId} adds a MerchantTradeNo (ECPay refuses reuse).
 export interface PaymentDoc {
@@ -77,6 +87,8 @@ export interface PaymentDoc {
   // * server-side GA4 purchase is credited to the seller's visit
   checkoutClients?: Record<string, CheckoutClient>;
   purchaseEventSentAt?: Timestamp;
+  // * keyed by MerchantTradeNo: the paid order or one in duplicatePaid
+  refunds?: Record<string, PaymentRefund>;
   createTime: Timestamp;
   updateTime: Timestamp;
 }
