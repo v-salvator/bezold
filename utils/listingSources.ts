@@ -52,6 +52,21 @@ export interface ListingSourceSummary {
 
 const taiwanDayStart = (day: string) => new Date(`${day}T00:00:00+08:00`);
 
+const TAIWAN_DAY_FORMAT = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Taipei",
+});
+
+// * YYYY-MM-DD of the Taiwan calendar day the moment falls on
+export const taiwanDay = (date: Date) => TAIWAN_DAY_FORMAT.format(date);
+
+// * the page's default: since 刊登費 started, through today
+export const defaultListingSourceRange = (
+  now = new Date(),
+): ListingSourceRange => ({
+  from: taiwanDay(LISTING_FEE_START),
+  to: taiwanDay(now),
+});
+
 const toIsoString = (value: unknown): string | undefined => {
   if (value instanceof Date) return value.toISOString();
   const withToDate = value as { toDate?: () => Date } | undefined;

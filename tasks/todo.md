@@ -70,16 +70,16 @@ Then the user's review and a local commit. Nothing is pushed until the user says
 
 **Acceptance criteria:**
 
-- [ ] `findPaidPayments()` returns payments with `status == "paid"` and keeps `createTime` as a `Date`. `GET /api/admin/listing-sources` is gated by `verifyAdminToken`, `force-dynamic`, and returns `{ listings, payments }` built only through the Task 1 trimmers.
-- [ ] 「刊登來源」 sits under Store Management after Sold Feedback, opens `/admin/store/sources` and is highlighted there
-- [ ] The page has a RangePicker (default `LISTING_FEE_START` → today, earlier days disabled), the summary table with a bold 合計 row, a loading state and an error `Alert`. Changing the range recalculates without refetching.
+- [x] `findPaidPayments()` returns payments with `status == "paid"` and keeps `createTime` as a `Date`. `GET /api/admin/listing-sources` is gated by `verifyAdminToken`, `force-dynamic`, and returns `{ listings, payments }` built only through the Task 1 trimmers.
+- [x] 「刊登來源」 sits under Store Management after Sold Feedback, opens `/admin/store/sources` and is highlighted there
+- [x] The page has a RangePicker (default `LISTING_FEE_START` → today, earlier days disabled), the summary table with a bold 合計 row, a loading state and an error `Alert`. Changing the range recalculates without refetching.
 
 **Verification:**
 
-- [ ] Dev server (mock data): signed in as admin, the table renders and one bucket's numbers match a hand count
-- [ ] Without a token, or with a non-admin one, the API returns 401/403
-- [ ] Risk check: count mock paid payments by `simulatePaid` (dev-only read). If none are non-simulated, ask the user to pay one 單刊登 and one bundle with the stage test card before Task 4.
-- [ ] Build and lint pass
+- [x] Dev server (mock data): signed in as admin, the table renders and one bucket's numbers match a hand count
+- [x] Without a token, or with a non-admin one, the API returns 401/403
+- [x] Risk check: count mock paid payments by `simulatePaid` (dev-only read). If none are non-simulated, ask the user to pay one 單刊登 and one bundle with the stage test card before Task 4.
+- [x] Build and lint pass
 
 **Dependencies:** Task 1
 

@@ -22,6 +22,7 @@ const buildItems = (newInquiryCount: number): MenuItem[] => [
       { key: "store-batch", label: "Batch Stores" },
       { key: "store-analytics", label: "Store Analytics" },
       { key: "store-feedback", label: "Sold Feedback" },
+      { key: "store-sources", label: "刊登來源" },
     ],
   },
   {
@@ -94,6 +95,9 @@ export default function AdminSidebar() {
         break;
       case "store-feedback":
         router.push("/admin/store/feedback");
+        break;
+      case "store-sources":
+        router.push("/admin/store/sources");
         break;
       case "user-list":
         router.push("/admin/users");

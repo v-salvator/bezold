@@ -9,7 +9,9 @@ import type {
 import {
   UNKNOWN_SOURCE,
   cohortListings,
+  defaultListingSourceRange,
   summarizeListingSources,
+  taiwanDay,
   toListingSourceListing,
   toListingSourcePayment,
 } from "../../utils/listingSources.ts";
@@ -388,5 +390,21 @@ describe("toListingSourcePayment", () => {
       createTime: "2026-12-06T03:59:00.000Z",
       refunds: { BZA: { amount: 500, refundedOn: "2026-12-10" } },
     });
+  });
+});
+
+describe("taiwanDay", () => {
+  it("formats a moment as its Taiwan calendar day", () => {
+    assert.equal(taiwanDay(new Date("2026-11-30T16:00:00.000Z")), "2026-12-01");
+    assert.equal(taiwanDay(new Date("2026-11-30T15:59:59.000Z")), "2026-11-30");
+  });
+});
+
+describe("defaultListingSourceRange", () => {
+  it("runs from LISTING_FEE_START to today, in Taiwan days", () => {
+    assert.deepEqual(
+      defaultListingSourceRange(new Date("2026-12-20T17:00:00.000Z")),
+      { from: "2026-12-01", to: "2026-12-21" },
+    );
   });
 });
