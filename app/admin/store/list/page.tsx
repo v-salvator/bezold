@@ -33,11 +33,14 @@ import {
 } from "@/utils/store";
 import { STORE_CATEGORIES } from "@/constant/storeType";
 import {
+  LISTING_FEE_FILTER_OPTIONS,
+  LISTING_FEE_SORT_ORDER,
   LISTING_FILTER_OPTIONS,
   LISTING_TYPE_COLOR,
   LISTING_TYPE_LABEL,
   STATUS_COLOR,
   STATUS_LABEL,
+  type ListingFeeFilter,
   type ListingFilter,
 } from "@/constant/adminStore";
 import { authedFetch } from "@/lib/authedFetch";
@@ -61,6 +64,7 @@ import {
 import {
   isListingFeeReminderEligible,
   isListingFeeSettled,
+  listingFeeState,
 } from "@/utils/payment";
 import {
   ACCELERATION_BUNDLE_PRICE,
@@ -113,6 +117,7 @@ export default function List() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [listingFilter, setListingFilter] = useState<ListingFilter>("all");
+  const [feeFilter, setFeeFilter] = useState<ListingFeeFilter>("all");
   const [dateRange, setDateRange] = useState<
     [Dayjs | null, Dayjs | null] | null
   >(null);
@@ -177,12 +182,21 @@ export default function List() {
     const matchesListing =
       listingFilter === "all" || listingTypeOf(store) === listingFilter;
 
+    const matchesFee =
+      feeFilter === "all" || listingFeeState(store) === feeFilter;
+
     const createdAt = store.createTime ? dayjs(store.createTime) : null;
     const matchesDate =
       (!rangeStart || (createdAt && !createdAt.isBefore(rangeStart, "day"))) &&
       (!rangeEnd || (createdAt && !createdAt.isAfter(rangeEnd, "day")));
 
-    return matchesSearch && matchesStatus && matchesListing && matchesDate;
+    return (
+      matchesSearch &&
+      matchesStatus &&
+      matchesListing &&
+      matchesFee &&
+      matchesDate
+    );
   });
 
   const fetchStores = async () => {
@@ -638,6 +652,10 @@ export default function List() {
     {
       title: "付款",
       key: "listingFee",
+      showSorterTooltip: false,
+      sorter: (left, right) =>
+        LISTING_FEE_SORT_ORDER.indexOf(listingFeeState(left)) -
+        LISTING_FEE_SORT_ORDER.indexOf(listingFeeState(right)),
       render: (_, store) => <ListingFeeCell store={store} />,
     },
     {
@@ -838,6 +856,12 @@ export default function List() {
           value={listingFilter}
           onChange={setListingFilter}
           options={LISTING_FILTER_OPTIONS}
+          className="w-[128px]"
+        />
+        <Select
+          value={feeFilter}
+          onChange={setFeeFilter}
+          options={LISTING_FEE_FILTER_OPTIONS}
           className="w-[128px]"
         />
         <DatePicker.RangePicker
