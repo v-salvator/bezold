@@ -56,6 +56,7 @@ export function PaymentRecords({
   const [editing, setEditing] = useState<PaymentOrderRow | null>(null);
   const [saving, setSaving] = useState(false);
   const [messageApi, messageHolder] = message.useMessage();
+  const [modal, modalHolder] = Modal.useModal();
 
   useEffect(() => {
     if (!idToken) return;
@@ -107,7 +108,7 @@ export function PaymentRecords({
         messageApi.error(await refundErrorMessage(response));
         return;
       }
-      messageApi.success("已記錄退款");
+      messageApi.success(editing.refund ? "已更新退款紀錄" : "已記錄退款");
       setEditing(null);
       setVersion((current) => current + 1);
     } catch {
@@ -117,12 +118,56 @@ export function PaymentRecords({
     }
   };
 
+  // * removes the record only; the money stays wherever it is
+  const handleDelete = (order: PaymentOrderRow) => {
+    modal.confirm({
+      title: "刪除這筆退款紀錄？",
+      content: "綠界或銀行的退款不會因此改變。",
+      okText: "刪除",
+      okButtonProps: { danger: true },
+      cancelText: "取消",
+      onOk: async () => {
+        if (!idToken) return;
+        try {
+          const response = await authedFetch(idToken, REFUNDS_API, {
+            method: "DELETE",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              paymentId: order.paymentId,
+              merchantTradeNo: order.merchantTradeNo,
+            }),
+          });
+          if (!response.ok) {
+            messageApi.error(
+              response.status === 404
+                ? "這筆退款紀錄已不存在，請重新整理"
+                : "刪除失敗，請稍後再試",
+            );
+            return;
+          }
+          messageApi.success("已刪除退款紀錄");
+        } catch {
+          messageApi.error("刪除失敗，請稍後再試");
+        } finally {
+          setVersion((current) => current + 1);
+        }
+      },
+    });
+  };
+
+  const holders = (
+    <>
+      {messageHolder}
+      {modalHolder}
+    </>
+  );
+
   if (failed) return <span className="text-black/45">付款紀錄載入失敗</span>;
-  if (!orders || orders.length === 0) return messageHolder;
+  if (!orders || orders.length === 0) return holders;
 
   return (
     <>
-      {messageHolder}
+      {holders}
       <Descriptions
         column={1}
         size="small"
@@ -138,6 +183,7 @@ export function PaymentRecords({
                     key={order.merchantTradeNo}
                     order={order}
                     onRecord={() => setEditing(order)}
+                    onDelete={() => handleDelete(order)}
                   />
                 ))}
               </div>
@@ -159,9 +205,12 @@ export function PaymentRecords({
 function OrderLine({
   order,
   onRecord,
+  onDelete,
 }: {
   order: PaymentOrderRow;
+  /** 記錄退款, or 修改 when one is recorded */
   onRecord: () => void;
+  onDelete: () => void;
 }) {
   const { refund } = order;
   return (
@@ -171,23 +220,33 @@ function OrderLine({
         <span>{formatAmount(order.amount)}</span>
         {order.duplicate && <Tag color="orange">重複付款</Tag>}
       </span>
-      {refund ? (
+      {refund && (
         <span className="text-black/65">
           已退款 {formatAmount(refund.amount)} · {refund.refundedOn}
           {refund.note && ` · ${refund.note}`}
         </span>
-      ) : (
-        <span>
+      )}
+      <span className="inline-flex gap-[12px]">
+        <AntButton
+          size="small"
+          type="link"
+          className="!px-0"
+          onClick={onRecord}
+        >
+          {refund ? "修改" : "記錄退款"}
+        </AntButton>
+        {refund && (
           <AntButton
             size="small"
             type="link"
+            danger
             className="!px-0"
-            onClick={onRecord}
+            onClick={onDelete}
           >
-            記錄退款
+            刪除
           </AntButton>
-        </span>
-      )}
+        )}
+      </span>
     </div>
   );
 }
@@ -229,7 +288,7 @@ function RefundModal({
   return (
     <Modal
       open={order !== null}
-      title="記錄退款"
+      title={order?.refund ? "修改退款紀錄" : "記錄退款"}
       okText="儲存"
       cancelText="取消"
       confirmLoading={saving}

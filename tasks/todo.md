@@ -203,14 +203,14 @@ Starts from `main` once PR 1 is merged.
 
 **Acceptance criteria:**
 
-- [ ] 「修改」 opens the modal filled in; saving replaces the record (same POST)
-- [ ] 「刪除」 confirms with the spec's text, then `DELETE` removes `refunds.<merchantTradeNo>` (`deleteRefund()`, transaction). It's a 404 if there's nothing to delete, and it's logged.
-- [ ] The 「退件前請確認退款」 confirm adds 「退款後請在刊登費區塊記錄退款。」
+- [x] 「修改」 opens the modal filled in; saving replaces the record (same POST)
+- [x] 「刪除」 confirms with the spec's text, then `DELETE` removes `refunds.<merchantTradeNo>` (`deleteRefund()`, transaction). It's a 404 if there's nothing to delete, and it's logged.
+- [x] The 「退件前請確認退款」 confirm adds 「退款後請在刊登費區塊記錄退款。」
 
 **Verification:**
 
-- [ ] Dev server: edit then delete the Task 6 refunds; 刊登來源 returns to the Task 6 starting numbers; a refunded duplicate (if mock data has one) moves between 待退款 and 已退款
-- [ ] Build and lint pass
+- [x] Dev server: edit then delete the Task 6 refunds; 刊登來源 returns to the Task 6 starting numbers; a refunded duplicate (if mock data has one) moves between 待退款 and 已退款
+- [x] Build and lint pass
 
 **Dependencies:** Task 6
 

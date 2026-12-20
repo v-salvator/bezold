@@ -284,8 +284,8 @@ export default function List() {
         title: "退件前請確認退款",
         content:
           bundled.length === 1
-            ? `這筆刊登已付熱門加速包 ${bundlePrice}。若賣家不再送審，請到綠界後台退款。`
-            : `其中 ${bundled.length} 筆刊登已付熱門加速包 ${bundlePrice}。若賣家不再送審，請到綠界後台退款。`,
+            ? `這筆刊登已付熱門加速包 ${bundlePrice}。若賣家不再送審，請到綠界後台退款。退款後請在刊登費區塊記錄退款。`
+            : `其中 ${bundled.length} 筆刊登已付熱門加速包 ${bundlePrice}。若賣家不再送審，請到綠界後台退款。退款後請在刊登費區塊記錄退款。`,
         okText: "確定退件",
         cancelText: "取消",
         onOk: () => resolve(true),

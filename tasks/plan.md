@@ -78,7 +78,7 @@ Details, acceptance criteria and verification are in [`tasks/todo.md`](todo.md).
 
 - [x] Task 5: Refund rules — `paidOrders` and `validateRefund`, with tests
 - [x] Task 6: Admin records a refund from the Store List drawer
-- [ ] Task 7: Admin edits or deletes a refund; reject confirm copy
+- [x] Task 7: Admin edits or deletes a refund; reject confirm copy
 
 ### Checkpoint: PR 2
 
