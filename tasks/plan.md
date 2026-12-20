@@ -1,95 +1,104 @@
-# Implementation Plan: 付費刊登來源追蹤 — GA4 user_id, 刊登來源問題, /auth/action (issue #136)
+# Implementation Plan: 後台「刊登來源」頁 ＋ 退款紀錄 (issue #144)
 
 Spec: [`SPEC.md`](../SPEC.md) · Tasks: [`tasks/todo.md`](todo.md)
 
 ## Overview
 
-Three independent modules from the spec, one PR, built smallest first: `ga-user-id`, then `acquisition-source`, then `auth-action`. Each task leaves the site working; each module ends in a checkpoint the user reviews before the next one starts.
+Two modules from the approved spec, one PR each:
 
-The branch is at `main` (`39424ba`, #135 merged), so no sync is needed before starting.
+- **PR 1, `listing-sources`**: the 刊登來源 report, its API and CSV, plus the Store List 付款 sort/filter. Target: live before 2026-12-22.
+- **PR 2, `payment-refunds`**: record, edit and delete refunds from the Store List drawer.
+
+The report reads `PaymentDoc.refunds` from day one, so PR 2 needs no report change: once refunds exist, the numbers follow.
+
+Each task leaves the admin working. Each PR ends in a checkpoint the user reviews before anything is pushed. Commits stay local until that review.
+
+## Before starting (Task 0)
+
+- **Branch is 13 commits behind `origin/main`** (the /quiz work, #141). None of it touches admin, payment or report files. Merge `origin/main` in first. `tasks/plan.md` and `tasks/todo.md` will conflict: keep this branch's versions.
+- **This worktree has no `node_modules`.** Lint and unit tests resolve the main checkout's packages, but that checkout is on an old commit, without `qrcode` or `@firebase/rules-unit-testing`, so `npm run build` fails here. Run `npm ci` in the worktree.
+- **The Store List 付款 sort and filter rides in PR 1** (user, 2026-12-20). It is already built and checked in the browser; Task 0 commits it on its own, so it stays a separate, revertable commit inside the PR.
 
 ## Architecture Decisions
 
-- **`user_id` from one site-wide listener.** A tiny `AnalyticsUserId` component next to `AnalyticsTracker` in the root layout, rather than wiring `setUserId` into `NavAuthStatus` or `SellForm`. Rationale: one place sets and clears it, every page gets it, and analytics stays out of UI components.
-- **Server `purchase` takes the uid from the payment, not the browser.** `payment.uid` is already on the doc, so `user_id` is right even when the checkout-client beacon was lost.
-- **Source question is a shared form field.** It lives in `components/storeForm/` because /sell and the admin edit page both render it; options and labels in `constant/acquisitionSource.ts` (static lookup → `constant/`).
-- **Rules keep the fields optional, the form makes them required.** Old cached clients mid-deploy and admin-made listings must still create; rules only validate values when present.
-- **`/auth/action` hands verifyEmail off to `/verify-email`.** That page already handles signed-in and signed-out states and fires `email_verified`, so the new page has no verification UI and no second event.
-- **`continueUrl` parsing is a pure helper** (`lib/auth/action.ts`, relative imports only) so the open-redirect guard is unit-tested.
+- **The API sends raw rows; the browser does every calculation.** `GET /api/admin/listing-sources` returns trimmed listing and payment rows. `utils/listingSources.ts` turns them into the summary, detail, reconcile line and CSV. Rationale: one fetch serves every date range, and all the rules from the spec sit in one pure file the unit tests pin.
+- **The row trimming is pure too.** `toListingSourceListing(store)` and `toListingSourcePayment(payment)` live in `utils/listingSources.ts`, so a test proves `userInfo`, the seller uid and refund notes never reach the response.
+- **Two single-field reads, no new index.** The reads are stores with `createTime >= LISTING_FEE_START` (the existing `findStoresCreatedSince`) and payments with `status == "paid"`, joined in memory by `storeId`. At today's volume, a few hundred docs, that's cheaper than any composite query.
+- **Payment `createTime` must survive the mapping.** `mapPayment` drops `createTime`, and a payment whose listing was deleted is dated by it, so `findPaidPayments` keeps it as a `Date`.
+- **CSV in the browser, reusing the store CSV's escaping.** `utils/storeCsv.ts` exports one helper (format + formula guard + escape). The new CSV calls it, and the store CSV's own output stays the same, pinned by its existing tests.
+- **Refunds are a map on the payment doc, keyed by MerchantTradeNo**, written only by `POST/DELETE /api/admin/payments/refunds` in a transaction. `validateRefund()` is pure and only accepts an order already on the payment, which keeps the field-path key safe.
+- **The drawer fetches orders when it opens.** `GET /api/admin/payments/refunds?storeId=…` only runs for the listing in the drawer, so the Store List page never loads every payment.
 
 ## Dependency Graph
 
 ```
-ga-user-id
-  T1 MP payload user_id ──┐
-  T2 browser listener ────┴── Checkpoint A
-
-acquisition-source
-  T3 constant + types + rules (+ rules tests)
-    ├── T4 /sell field + payload + GA param
-    └── T5 public strip + CSV + admin edit ── Checkpoint B
-
-auth-action
-  T6 continueUrl helper + analytics block
-    └── T7 page shell + verifyEmail + errors
-          └── T8 resetPassword + recoverEmail ── Checkpoint C
-
-T9 docs pass + final verification
+types/Payment.ts (PaymentRefund, refunds) ─────────────────────┐
+        │                                                      │
+types/ListingSources.ts                                        │
+        │                                                      │
+utils/listingSources.ts (cohort, buckets, paid, summary) ◄─ T1 │
+        │                                                      │
+firebase/serverUtils/payment.ts findPaidPayments ──┐           │
+app/api/admin/listing-sources ─────────────────────┤           │
+app/admin/store/sources/page + AdminSidebar ◄──────┘  T2       │
+        │                                                      │
+reconcile() + data-problem alert ◄──────────────────── T3      │
+        │                                                      │
+paidListingRows() + CSV (+ storeCsv helper) ◄───────── T4      │
+                                                               │
+──────── PR 1 checkpoint ────────                              │
+                                                               │
+utils/paymentRefund.ts (paidOrders, validateRefund) ◄─ T5 ◄────┘
+        │
+serverUtils recordRefund + refunds route GET/POST
+  + drawer 付款紀錄 row + record modal ◄────────────── T6
+        │
+deleteRefund + DELETE + 修改 / 刪除 + reject copy ◄─── T7
+        │
+──────── PR 2 checkpoint ────────
 ```
-
-The three modules share no files except `docs/analytics-events.md` (T2, T4) and `firebase/client.ts` (T6), so their order is free; smallest first keeps early review cheap.
 
 ## Task List
 
-### Phase 1: `ga-user-id`
+Details, acceptance criteria and verification are in [`tasks/todo.md`](todo.md).
 
-- T1 — `buildPurchasePayload` gets `userId`; `sendListingFeePurchaseEvent` passes `payment.uid`. (S)
-- T2 — `components/AnalyticsUserId.tsx` in `app/layout.tsx`; docs "User ID" section. (S)
+### PR 1 — `listing-sources`
 
-### Checkpoint A
+- [ ] Task 0: Sync with main, install, commit the 付款 sort/filter
+- [ ] Task 1: Report core — types and pure summary logic, with tests
+- [ ] Task 2: Admin sees the summary table at /admin/store/sources
+- [ ] Task 3: Reconcile line and paid-without-payment alert
+- [ ] Task 4: Detail table and CSV export
 
-- Unit tests pass; GA4 DebugView shows `user_id` after sign-in on localhost and none after sign-out; user review.
+### Checkpoint: PR 1
 
-### Phase 2: `acquisition-source`
+- [ ] Unit tests, lint, build pass; manual dev check done; user review → push and PR
 
-- T3 — Options constant, `Store`/`StoreDoc` fields, `sellFormKeys()` + value checks, rules tests. (M)
-- T4 — Field component, form state + validation, /sell payload, `acquisition_source` on `store_listing_submit`. (M)
-- T5 — `omitSellerContact()` strips both fields, CSV columns + unit test, admin edit field with conditional spreading. (M)
+### PR 2 — `payment-refunds`
 
-### Checkpoint B
+- [ ] Task 5: Refund rules — `paidOrders` and `validateRefund`, with tests
+- [ ] Task 6: Admin records a refund from the Store List drawer
+- [ ] Task 7: Admin edits or deletes a refund; reject confirm copy
 
-- Rules + unit tests pass; a dev /sell submit (physical and digital) writes the fields; admin edit saves; CSV shows the label; public store payload has neither field; user review.
-- **User runs the rules deploy** after merge (see Risks).
+### Checkpoint: PR 2
 
-### Phase 3: `auth-action`
-
-- T6 — `lib/auth/action.ts` (`parseActionParams`, `nextPath(continueUrl, fallback)`) + unit tests; `/auth/action` added to `ANALYTICS_BLOCKED_PATHS`. (S)
-- T7 — `app/(new)/auth/action` page shell, verifyEmail mode, error card, `noindex`. (M)
-- T8 — resetPassword form and recoverEmail result. (M)
-
-### Checkpoint C
-
-- With real email links rewritten to `localhost:3000/auth/action`: verify (signed in and signed out), reset password, reused link; user review.
-
-### Phase 4: wrap-up
-
-- T9 — Docs pass (analytics events, console setting for the action URL), full build/lint/tests, PR description with before/after screenshots for /sell and the new page. (S)
-
-## Risks and Mitigations
-
-| Risk                                                               | Impact                                                              | Mitigation                                                                                                                                                                                              |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rules deployed before the app (or after)                           | /sell create fails with `permission-denied`, or new fields rejected | Fields are optional in rules; deploy rules first, then merge — either order still creates. The user runs the deploy.                                                                                    |
-| Custom action URL set before `/auth/action` is live                | Every verification and reset link 404s                              | Rollout order in the spec: deploy, check the page, then the user changes the console.                                                                                                                   |
-| Dev action links go to prod `/auth/action` once the console is set | Dev testing lands on prod                                           | Same Firebase project, so it works; for local testing rewrite the host by hand.                                                                                                                         |
-| `setUserId` called before analytics is ready                       | `user_id` missing on early hits                                     | Listener awaits `getAnalyticsClient()`; documented as a known limit.                                                                                                                                    |
-| Email link scanners open `/auth/action` first                      | verifyEmail code spent by the scanner                               | Harmless for verifyEmail (address gets verified; the user's click shows the expired card with a link to `/verify-email`, which reads 已驗證). Reset only verifies the code on load, so it is not spent. |
-| `acquisitionSource` leaking into the RSC payload                   | Marketing data public                                               | Strip in `omitSellerContact()`; verify in the page source at Checkpoint B.                                                                                                                              |
+- [ ] Unit tests, lint, build pass; refunds show on 刊登來源; user review → push and PR
 
 ## Parallelization
 
-One branch, one PR, sequential tasks. The modules are independent, but each is small and they touch `docs/analytics-events.md` in common, so parallel sessions would cost more in merging than they save.
+None worth the overhead. PR 1 is a chain (T1 → T2 → T3/T4). T5 could start any time after T1, but PR 2 shouldn't open before PR 1 merges, and both PRs touch `firebase/serverUtils/payment.ts`.
+
+## Risks and Mitigations
+
+| Risk                                                                              | Impact | Mitigation                                                                                                                                                                                                          |
+| --------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mock data has no **non-simulated** paid listings, so the dev page shows all zeros | Med    | In T2, count the mock payments by `simulatePaid` with a dev-only Admin SDK read (mock collections only). If none qualify, the user pays one 單刊登 and one bundle with ECPay's stage test card before the T4 check. |
+| 12/22 target is two days out                                                      | Med    | PR 1 is four small tasks. PR 2 follows on its own schedule, so refunds don't delay the report.                                                                                                                      |
+| ECPay's 成功交易 total may or may not subtract 退刷                               | Low    | The reconcile line shows both totals; the owner check after deploy says which one matches.                                                                                                                          |
+| A refund written with a bad key breaks the payment doc                            | Med    | `validateRefund` accepts only `paidMerchantTradeNo` or a `duplicatePaid` entry; the write is a transaction that re-reads the payment.                                                                               |
+| Seller contact leaks into the report response                                     | High   | The response is built only through `toListingSource*()`, and a unit test asserts no `userInfo`, `user`, `uid` or refund `note`.                                                                                     |
+| `next lint` plugin conflict in worktrees                                          | Low    | Use `npx eslint --no-eslintrc -c .eslintrc.json …` (see `tasks/todo.md`).                                                                                                                                           |
 
 ## Open Questions
 
-None. The spec's two open questions were decided (analytics off on `/auth/action`; privacy page unchanged).
+None.

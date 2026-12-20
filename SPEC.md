@@ -1,235 +1,289 @@
-# Spec: 付費刊登來源追蹤 — GA4 user_id, 刊登來源問題, 自有 /auth/action 頁 (issue #136)
+# Spec: 後台「刊登來源」頁 ＋ 退款紀錄 (issue #144)
 
-Status: approved (2026-12-12). Ships as **one PR**. Tracks [v-salvator/bezold#136](https://github.com/v-salvator/bezold/issues/136), items 1–3 as re-scoped in this session.
+Status: approved (2026-12-20). Two modules, **one PR each**. Tracks [v-salvator/bezold#144](https://github.com/v-salvator/bezold/issues/144). Target from the issue: the report live before 2026-12-22.
 
-The previous spec (付款上架 redesign, 2026-12-08) has shipped (#135); it lives in git history.
+The previous spec (付費刊登來源追蹤, #136) has shipped (#138–#140); it lives in git history.
 
 ## Objective
 
-GA4 credits most paid listings to `bezold.firebaseapp.com / referral`, so marketing cannot tell which channel brings paying sellers, and Google Ads imports 0 purchases.
+Since #138, every new listing stores the seller's answer to 「您從哪裡知道 Bezold？」 (`acquisitionSource` / `acquisitionSourceOther`). Marketing can only read it in the full store CSV, and has to join it with payments by hand. They need one admin page that shows, per channel, how many listings were submitted, how many paid, and how much money came in, so they can set ad budgets.
 
-**Root cause (differs from the issue's guess).** Login is email + password only (`signInWithEmailAndPassword`) and never leaves bezold.com.tw. What passes through `bezold.firebaseapp.com` is the link in Firebase's emails (verify email, reset password): `bezold.firebaseapp.com/__/auth/action?...` → 「繼續」 → `bezold.com.tw/verify-email`. Two failure modes:
+Refunds are done by hand (in the ECPay backend for cards, by bank transfer for ATM / 超商), and Firestore never hears about them, so 實收 would count refunded money. Admins need to record each refund so the report can subtract it.
 
-- **Same browser:** the hop starts a new session with source `bezold.firebaseapp.com`, overwriting `google / cpc`. Marketing's 「不需要的參照連結網址」 (2026-12-10) already fixes this one in GA4.
-- **Other browser:** a seller signs up in LINE's in-app browser, opens the email in Gmail, and the link opens in Safari, which has no `_ga` cookie. GA4 sees a brand-new user whose first source is firebaseapp. Nothing in GA4 settings can fix this.
+### Capability map
 
-Changing `authDomain` (the issue's item 4) would do nothing: it only matters for `signInWithRedirect` / `signInWithPopup`, which the site does not use.
+| Module id         | Responsibility                                                                                               | Depends on |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ | ---------- |
+| `listing-sources` | The 刊登來源 report page, its API and CSV. Reads `PaymentDoc.refunds` (absent = no refund).                  | —          |
+| `payment-refunds` | Record, correct and delete a refund per ECPay order from the Store List drawer; writes `PaymentDoc.refunds`. | —          |
 
-Three independent modules fix this:
+Both share one data shape, `PaymentDoc.refunds`, defined below and added to `types/Payment.ts` in the first PR. Neither calls the other.
 
-| Module id            | Responsibility                                                                                    | Depends on |
-| -------------------- | ------------------------------------------------------------------------------------------------- | ---------- |
-| `ga-user-id`         | Send the Firebase uid as GA4 `user_id` in the browser and on the server-side `purchase`           | —          |
-| `acquisition-source` | Required 「您從哪裡知道 Bezold？」 on /sell, stored on the listing, exported in the admin CSV     | —          |
-| `auth-action`        | Branded `/auth/action` page that handles Firebase email links on bezold.com.tw, replacing the hop | —          |
-
-Build order: `ga-user-id` → `acquisition-source` → `auth-action` (the last needs a Firebase Console change by the user after deploy).
+Build order: `listing-sources` → `payment-refunds`. The report ships first to meet 12/22. Until `payment-refunds` ships no refund is recorded, so the report shows gross figures; refunds made before then are entered once it lands.
 
 ### User stories
 
-- **Marketing:** for every new listing I can read in the CSV which channel the seller says brought them, whatever GA4 recorded.
-- **Marketing:** a seller who signed up in one browser and paid in another appears in GA4 as one user (User-ID reporting identity).
-- **Seller:** the link in my verification or reset-password email opens a Bezold page, not a firebaseapp.com page, and lands me where I was going.
+- **Marketing:** I open 刊登來源 and see, for each source, submitted listings, paid listings, 付費率, how many bought each plan, 退款, 實收, 平均客單價 and its share of 實收, with a total row.
+- **Marketing:** I see every paid listing with its source (the seller's own text for 其他), plan, amount, refund, payment method and ECPay trade number, and can download it as CSV.
+- **Owner:** for 12/1 to today, I can check the page against the ECPay backend's successful transactions.
+- **Marketing:** after phoning sellers and filling in a missing source in the admin edit page (it already has the 來源 field), the listing moves from 未填 to that source on reload.
+- **Admin:** after refunding a seller (a rejected 加速包, a double payment), I open the listing in Store List, record the amount, date and a note, and the report and the 待退款 line update.
 
----
+### Decisions (confirmed 2026-12-20)
 
-## Module `ga-user-id`
+| Question             | Decision                                                                                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Test orders          | No prod test orders exist. Only payments with `simulatePaid: true` (dev only; prod notify rejects them) are left out. No team-email list, no new field.                        |
+| ECPay reconciliation | 實收 leaves out duplicate payments and refunds. Under the totals, a reconcile line adds them back, so the total can be checked against ECPay.                                  |
+| Date range           | Filters by **listing created date** (a cohort). Paid counts are the cohort's listings that paid, whenever they paid. Default: `LISTING_FEE_START` (12/1) → today, Taiwan days. |
+| 送出刊登數           | Listings created on or after `LISTING_FEE_START`, any status except `draft`, not waived. Rejected and unpaid listings stay in.                                                 |
+| Refunds              | **Record them** (`payment-refunds`). Record-only: the money still moves by hand, nothing calls ECPay.                                                                          |
+| Backfilled sources   | **Not marked.** A source filled in by marketing is stored like a seller's answer.                                                                                              |
 
-### Behaviour
-
-- **Browser.** One listener on `onIdTokenChanged(auth, …)` calls `setUserId(analytics, user.uid)` when signed in and `setUserId(analytics, null)` on sign-out. Mounted once in the root layout next to `AnalyticsTracker`; skipped where `getAnalyticsClient()` returns `null` (SSR, unsupported browsers, `/listing-check`). Every gtag hit after that carries `user_id`, including `begin_checkout` and `page_view`.
-- **Server.** `buildPurchasePayload` takes an optional `userId` and sets the top-level Measurement Protocol `user_id`. `sendListingFeePurchaseEvent` passes `payment.uid`.
-- Only the Firebase uid is sent. Never email, phone, name or any other field.
-
-### Known limits (documented, not fixed)
-
-- ~~Auth restores asynchronously, so the first `page_view` of a page load can go out before `user_id` is set.~~ Fixed during verification: most navigations here are full page loads, so `AnalyticsTracker` now waits for `auth.authStateReady()` and sets `user_id` before each `page_view`.
-- Stitching needs the seller to be signed in on both browsers at some point. In the LINE → Safari case they are: signed up in LINE, then logged in on Safari.
-- Session-scoped source of the purchase session can still read `(direct)`; user-scoped reports (first user source) join up.
-
-### Files
-
-- `components/AnalyticsUserId.tsx` (new) — the listener; renders `null`.
-- `app/layout.tsx` — mount it.
-- `lib/analytics/measurementProtocol.ts` — `userId` param.
-- `lib/payment/purchaseEvent.ts` — pass `payment.uid`.
-- `tests/unit/measurementProtocol.test.ts` — payload has `user_id` when given, none when not.
-- `docs/analytics-events.md` — new "User ID" section; the GA4 console note that reporting identity should be 「混合」 (Blended).
-
-### Success criteria
-
-- [x] Signed in on localhost, GA4 DebugView shows `user_id` = uid on events after sign-in; after sign-out, new events have no `user_id`.
-- [x] Unit test: `buildPurchasePayload({ userId: "u1", … }).user_id === "u1"`; omitted when `userId` is absent.
-- [ ] Dev `purchase` validation log (`[ga4] purchase … validated`) shows no validation messages with `user_id` set.
-
----
-
-## Module `acquisition-source`
-
-### Data
-
-Two new optional fields on `Store` / `StoreDoc` (absent on listings created before this ships):
+## Shared data: `PaymentDoc.refunds`
 
 ```ts
-acquisitionSource?: AcquisitionSource; // * 「您從哪裡知道 Bezold？」, set once on /sell
-acquisitionSourceOther?: string; // * free text when acquisitionSource is "other", else ""
+// * a refund done by hand (ECPay 退刷, or a bank transfer for ATM / 超商),
+// * recorded by an admin. One per ECPay order; recording again replaces it.
+export interface PaymentRefund<TimeType = Timestamp> {
+  amount: number; // * NT$, 1 … payment.amount
+  refundedOn: string; // * YYYY-MM-DD, Taiwan day the money went back
+  note: string; // * "" when none, ≤ 200 characters
+  recordedBy: string; // * admin uid
+  recordedAt: TimeType;
+}
+
+export interface PaymentDoc {
+  // …existing fields
+  // * keyed by MerchantTradeNo: the paid order or one in duplicatePaid
+  refunds?: Record<string, PaymentRefund>;
+}
 ```
 
-`constant/acquisitionSource.ts` holds the options, in this order:
-
-| Value           | Label              |
-| --------------- | ------------------ |
-| `google_search` | Google 搜尋        |
-| `google_ads`    | Google 廣告        |
-| `threads`       | Threads            |
-| `facebook`      | Facebook           |
-| `friend`        | 朋友介紹           |
-| `ai_tool`       | ChatGPT 或 AI 工具 |
-| `other`         | 其他               |
-
-### Behaviour
-
-- **/sell (physical and digital).** A new required `<select>` 「您從哪裡知道 Bezold？」 after the contact section, before 「送出刊登」, styled like the existing selects in `components/storeForm`. Choosing 其他 reveals a required text input (max 100 characters). Validation errors use the form's existing error pattern.
-- **Asked on every listing**, not stored on the user. No prefill.
-- **Write.** The create payload adds `acquisitionSource` and `acquisitionSourceOther` (`""` unless `other`; trimmed).
-- **Not editable by the seller** after submit: not in `/my-listings` edit, not in `ownerEditableKeys()`.
-- **Admin create form:** not shown (admin-made listings have no source).
-- **Admin edit form:** shown as an editable select + text, written with conditional spreading so `undefined` never reaches `updateDoc`.
-- **Never public.** `omitSellerContact()` deletes both fields; `storeToCard()` does not add them.
-- **CSV.** Two columns after `userInfo.createTime`: `acquisitionSource` (the Chinese label, empty when absent) and `acquisitionSourceOther` (`freeText: true`).
-- **GA4.** `store_listing_submit` gains an `acquisition_source` param (the value, e.g. `threads`). Documented in `docs/analytics-events.md`.
-
-### Rules
-
-- `sellFormKeys()` adds `acquisitionSource`, `acquisitionSourceOther`.
-- `isNewSellerListing()` requires, when present: `acquisitionSource in [the seven values]`, `acquisitionSourceOther is string && size() <= 100`. The fields stay optional in rules (old clients mid-deploy, admin-made listings); the form enforces required.
-
-### Files
-
-`types/Store.ts`, `constant/acquisitionSource.ts` (new), `components/storeForm/formTypes.ts` (state + validation), a new field component in `components/storeForm/`, `app/(new)/sell/_components/SellForm.tsx`, `app/admin/store/edit/[storeId]/page.tsx`, `utils/store.ts` (`omitSellerContact`), `utils/storeCsv.ts`, `firestore.rules`, `tests/rules/stores.test.ts`, `tests/unit/storeCsv.test.ts`, `docs/analytics-events.md`.
-
-### Success criteria
-
-- [x] /sell cannot submit without a source; 其他 cannot submit with empty text.
-- [x] A submitted listing in `mockStore` has both fields; a non-`other` choice stores `acquisitionSourceOther: ""`.
-- [x] Rules: `assertSucceeds` for the exact /sell payload with the new fields (physical and digital); `assertFails` for an unknown value and for 101-character other text; an owner update touching `acquisitionSource` fails.
-- [x] CSV unit test: label in `acquisitionSource`, formula-escaped `acquisitionSourceOther`, empty cells for old listings.
-- [x] Public store page payload (RSC) contains neither field.
-- [x] Admin edit can change the source and save without `undefined` errors.
+- A refund belongs to one ECPay order (a MerchantTradeNo), because duplicates are separate orders of the same payment doc.
+- Only orders that took money can carry one: `paidMerchantTradeNo` and each entry of `duplicatePaid`.
+- `payments` stays Admin SDK only: `firestore.rules` already denies clients, so no rules change.
 
 ---
 
-## Module `auth-action`
+## Module `listing-sources`
 
-### Behaviour
+### Definitions
 
-`/auth/action` (under `app/(new)/`, page shell with `LaunchBanner` / `SiteNav` / `SiteFooter`, a centred `Card` like `/verify-email`). Firebase appends `mode`, `oobCode`, `apiKey`, `continueUrl`, `lang`.
+All of these live in one pure module, `utils/listingSources.ts`, so the unit tests pin them.
 
-- **`continueUrl` is never followed as given.** Take its path + query and run it through `safeRedirectPath()` on the current origin. Missing or unparsable → mode default below.
-- **`mode=verifyEmail`:** `applyActionCode(auth, oobCode)` on load, then `router.replace(next)` (default `/verify-email`). `/verify-email` already handles signed-in (reload, success, redirect) and signed-out (「請登入以繼續」) states and fires `email_verified`; this page fires no event of its own, so nothing is counted twice.
-- **`mode=resetPassword`:** `verifyPasswordResetCode` on load → form showing the email, new password + confirm (min 6 characters, same as signup) → `confirmPasswordReset` → `router.replace(next)` (default `/login?reset=done`, which already shows its banner).
-- **`mode=recoverEmail`:** `checkActionCode` → `applyActionCode` → 「信箱已還原為 {email}」 with a link to /login and a suggestion to reset the password.
-- **Errors** (`auth/expired-action-code`, `auth/invalid-action-code`, `auth/user-disabled`, missing params, unknown mode) → branded zh-TW error card. verifyEmail: link to `/verify-email` to resend. resetPassword: link to `/login` (忘記密碼). Others: link home.
-- `auth.languageCode = "zh-TW"` as elsewhere.
-- `robots: noindex`. Added to `ANALYTICS_BLOCKED_PATHS` so the `oobCode` in the URL never reaches GA4; the page it redirects to records the visit.
+- **Cohort listing.** A store with `createTime` inside the range, `createTime >= LISTING_FEE_START`, `status !== "draft"`, and `listingFee?.status !== "waived"`. Missing `status` counts as pending (as everywhere else).
+- **Source bucket.** `acquisitionSource` when it is one of `ACQUISITION_SOURCES`; otherwise **未填** (listings from 12/1–12/13, before the question shipped, and admin-created ones). One row per source in `ACQUISITION_SOURCES` order, then 未填, then 合計. Rows with 0 submitted are still shown, so the table never changes shape.
+- **Settled order.** For a cohort listing with `listingFee.status === "paid"`: the payment `payments/{listingFee.paymentId}` when it exists, has `status === "paid"` and `simulatePaid !== true`; its order is `paidMerchantTradeNo`.
+- **退款 of a listing.** `refunds[paidMerchantTradeNo].amount`, else 0.
+- **Paid listing.** A cohort listing with a settled order whose 退款 is less than its `amount`. A fully refunded listing still counts as submitted, but not as paid.
+- **實收 of a paid listing.** `payment.amount` (not `planAmount()`) minus its 退款.
+- **Plan.** `payment.plan`; absent means `listing`. 單刊登 = `listing` (NT$500), 刊登＋熱門加速包 = `bundle` (NT$3,500). The columns count paid listings; a partly refunded bundle still counts as a bundle.
+- **付費率** = paid ÷ submitted. **平均客單價** = 實收 ÷ paid. **占比** = this row's 實收 ÷ total 實收. Each shows 「—」 when its divisor is 0.
+- **Duplicate order.** Each MerchantTradeNo in a paid payment's `duplicatePaid` is one extra charge of `payment.amount`. It never counts as 實收. This covers a second order on a paid payment, and a payment that paid after the listing was already paid or waived (its own trade number is in `duplicatePaid`, and it is not `listingFee.paymentId`). Counted for listings created in the range, waived ones included. **待退款** = its amount minus any refund recorded on it; the refunded part goes to 已退款.
+- **Payment without a listing.** A paid, non-simulated payment whose store doc no longer exists (stores can be deleted through `DELETE /api/stores/[storeId]`). Its orders, less any refunds, go in the reconcile line, dated by the payment's `createTime`.
 
-### Rollout (order matters)
+### Page
 
-1. Merge and deploy; `/auth/action` is live but unused.
-2. **The user** sets Firebase Console → Authentication → Templates → 編輯範本 → 自訂動作網址 = `https://www.bezold.com.tw/auth/action`. The setting is per project, so it also applies to dev (dev emails' links point at prod `/auth/action`, which works because it is the same Firebase project).
-3. Emails sent before step 2 keep their firebaseapp.com links, which keep working.
+`/admin/store/sources`, sidebar item 「刊登來源」 under Store Management, after Sold Feedback. Menu key `store-sources` (what `useAdminMenuKey` derives from the path). Admin-gated like the rest of `/admin`.
 
-Before step 2, test locally by taking a real email link and replacing `https://bezold.firebaseapp.com/__/auth/action` with `http://localhost:3000/auth/action`.
+**Top:** a `DatePicker.RangePicker` (default 12/1 → today, no dates before `LISTING_FEE_START` selectable) and a 「匯出 CSV」 button.
+
+**Summary table** (Ant `Table`, no paging), one row per source bucket, plus a bold 合計 row:
+
+| 來源 | 送出刊登數 | 付費刊登數 | 付費率 | 單刊登 NT$500 | 刊登＋加速包 NT$3,500 | 退款 | 實收金額 | 平均客單價 | 占比 |
+| ---- | ---------- | ---------- | ------ | ------------- | --------------------- | ---- | -------- | ---------- | ---- |
+
+退款 is what was refunded on the bucket's settled orders (duplicates are not in it).
+
+**Reconcile line**, under the summary:
+
+> 實收 NT$A ＋ 已退款 NT$R ＋ 重複付款待退款 NT$X（N 筆）＋ 已刪除刊登的付款 NT$Y（M 筆）＝ NT$B，應等於綠界後台同期間的成功交易金額。若綠界的金額已扣除退刷，請比對 NT$(B − R)。
+
+已退款 R covers refunds on settled and duplicate orders. Parts that are 0 are left out of the sentence. The "same period" check only holds when the range starts at 12/1: ECPay lists by payment date, the page by listing date. The line says so when the range starts later.
+
+**Detail table**, one row per cohort listing with a settled order (fully refunded ones included, tagged 已退款), newest payment first, paged at 50:
+
+| 付款時間 | 店名 | 來源 | 方案 | 金額 | 退款 | 實收 | 付款方式 | 綠界交易編號 |
+| -------- | ---- | ---- | ---- | ---- | ---- | ---- | -------- | ------------ |
+
+- 付款時間: `payment.paymentDate` (ECPay's own Taiwan-time string, so it matches the ECPay backend), falling back to `listingFee.paidAt`.
+- 店名 links to `/admin/store/edit/{storeId}`.
+- 來源: the label; 其他 shows 「其他：{acquisitionSourceOther}」; missing shows 未填.
+- 退款: 「NT$r · YYYY-MM-DD」, or 「—」.
+- 付款方式: `paymentTypeLabel(payment.paymentType)`.
+- 綠界交易編號: `payment.tradeNo`.
+- The 來源 column has Ant `filters`, one per bucket.
+
+**CSV**: built in the browser from the detail rows in the current date range (all sources, whatever the column filter shows). UTF-8 BOM, CRLF, Chinese headers matching the table (退款 split into amount and date), plus `storeId` and `MerchantTradeNo`. Seller-typed text (店名, 其他) goes through the same formula guard as the store CSV. File name `bezold-listing-sources-YYYYMMDD.csv` (Taiwan date).
+
+**States**: loading spinner; an error `Alert` if the API fails; an `Alert` listing any listing whose `listingFee` says paid but whose payment doc is missing or not paid, so it can be fixed (left out of the counts). Simulated payments are left out without an alert: they are expected in dev.
+
+### Data flow
+
+- `GET /api/admin/listing-sources` (`verifyAdminToken`, `dynamic = "force-dynamic"`) reads with the Admin SDK:
+  - stores with `createTime >= LISTING_FEE_START` (`findStoresCreatedSince`, a single-field range; no new index);
+  - payments with `status == "paid"` (single-field equality; no new index).
+- It returns only what the page needs. Per listing: `id`, `storeName`, `createTime`, `status`, `acquisitionSource`, `acquisitionSourceOther`, `listingFee` (status, paymentId, paidAt, plan). Per payment: `id`, `storeId`, `plan`, `amount`, `paymentType`, `paymentDate`, `tradeNo`, `paidMerchantTradeNo`, `duplicatePaid`, `simulatePaid`, `createTime`, and `refunds` as `{ amount, refundedOn }` per order. **Never** `userInfo`, email, phone, LINE, the seller uid, or a refund's note or `recordedBy`.
+- The page filters by date and computes everything with `utils/listingSources.ts`, so changing the range needs no refetch.
+- Read-only: no Firestore writes, no `firestore.rules` change, no index change.
 
 ### Files
 
-`app/(new)/auth/action/page.tsx`, `app/(new)/auth/action/_components/AuthActionContent.tsx` (+ module CSS), possibly a small `lib/auth/action.ts` for continueUrl parsing (unit-tested in `tests/unit/`). `docs/` note on the console setting.
+| File                                           | Change                                                                                                                                                                             |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `types/Payment.ts`                             | `PaymentRefund`, `PaymentDoc.refunds` (the shared shape).                                                                                                                          |
+| `types/ListingSources.ts` (new)                | Response types shared by the route and the page.                                                                                                                                   |
+| `utils/listingSources.ts` (new)                | Pure: cohort filter, `summarizeListingSources()`, `paidListingRows()`, `reconcile()`, `toListingSourcesCsv()`, `listingSourcesFileName()`. Relative imports only.                  |
+| `tests/unit/listingSources.test.ts` (new)      | The definitions above, case by case.                                                                                                                                               |
+| `utils/storeCsv.ts`                            | Export the existing cell formatting, escaping and formula guard (one small exported helper) so the new CSV reuses them, not a copy. Store CSV output unchanged (its tests pin it). |
+| `firebase/serverUtils/payment.ts`              | `findPaidPayments()`: payments with `status == "paid"`.                                                                                                                            |
+| `app/api/admin/listing-sources/route.ts` (new) | Admin-gated GET; maps to the response shape above.                                                                                                                                 |
+| `app/admin/store/sources/page.tsx` (new)       | The page. Ant components only, no CSS module needed.                                                                                                                               |
+| `components/AdminSidebar.tsx`                  | 「刊登來源」 item + route.                                                                                                                                                         |
 
 ### Success criteria
 
-- [x] Verification link (rewritten to localhost) verifies the account and lands on `/verify-email` → success → redirect target.
-- [ ] Same link opened in a signed-out browser lands on 「請登入以繼續」, and login then works as verified.
-- [x] Reset-password link sets a new password; login with it works; lands on `/login?reset=done`.
-- [x] Reused or expired link shows the error card, no crash.
-- [x] `continueUrl=https://evil.example/x` lands on `/x` on this site, never off-site; `//host` and `/\host` paths fall back to the default (unit test).
-- [ ] After the console change (user, post-deploy): a fresh signup's email link has no `firebaseapp.com`; GA4 Realtime shows no new `bezold.firebaseapp.com` referral from it.
+1. 「刊登來源」 appears under Store Management and opens `/admin/store/sources`, highlighted in the sidebar; non-admins cannot load it or its API.
+2. The summary has one row per source in `ACQUISITION_SOURCES` order, then 未填 and 合計, with all ten columns computed as in Definitions.
+3. Drafts, waived listings, listings created before 12/1, and simulated payments never count; duplicates and refunds never count as 實收; a fully refunded listing is submitted but not paid.
+4. The detail table lists exactly the cohort listings with a settled order, with the nine columns above, 其他 text visible, and links to admin edit.
+5. 「匯出 CSV」 downloads the detail rows of the range and opens cleanly in Excel with Chinese text.
+6. The reconcile line adds 實收, 已退款, 待退款 and deleted-listing payments, and shows both totals (with and without 已退款).
+7. Changing the date range updates both tables and the reconcile line without a refetch.
+8. A source filled in later through admin edit moves that listing out of 未填 on reload.
+9. After deploy (the user checks): for 12/1 → today, one of the two reconcile totals equals the ECPay backend's successful transactions.
 
 ---
 
-## Tech stack
+## Module `payment-refunds`
 
-Next.js 14 App Router · TypeScript · Firebase JS SDK (`firebase/auth`: `applyActionCode`, `checkActionCode`, `verifyPasswordResetCode`, `confirmPasswordReset`; `firebase/analytics`: `setUserId`) · CSS Modules + Tailwind · GA4 Measurement Protocol. No new dependencies.
+### Behaviour
+
+- **Where.** In the Store List drawer's 刊登費 section (`ListingFeeSection`), a new row 「付款紀錄」 lists the listing's paid orders. Each one shows its MerchantTradeNo, amount, a 重複付款 tag for duplicates, and either 「已退款 NT$r · YYYY-MM-DD · note」 or nothing. The row appears only when the listing has at least one paid order.
+- **Record.** 「記錄退款」 on an order with no refund opens a modal:
+  - 退款金額: `InputNumber`, default the order's full amount, 1 … amount;
+  - 退款日期: `DatePicker`, default today, no future days;
+  - 備註: `TextArea`, optional, ≤ 200 characters (e.g. 「退件，退加速包 3,000」).
+  - On save: a success message, and the row updates without closing the drawer.
+- **Correct.** 「修改」 opens the same modal filled in; saving replaces the record.
+- **Delete.** 「刪除」 asks for confirmation (「刪除這筆退款紀錄？綠界或銀行的退款不會因此改變。」) and removes the record.
+- **Nothing else changes.** No change to the listing's status, `listingFee`, `acceleration`, emails, or GA4. Recording a refund does not move money, and moving money does not record a refund.
+- **Reject copy.** The existing 「退件前請確認退款」 confirm adds: 「退款後請在刊登費區塊記錄退款。」
+
+### API
+
+`/api/admin/payments/refunds`, all three gated with `verifyAdminToken`, `dynamic = "force-dynamic"`:
+
+- `GET ?storeId=…` → the store's paid orders: `{ paymentId, merchantTradeNo, amount, duplicate: boolean, paymentDate, refund?: { amount, refundedOn, note } }[]`, read with `findPaymentsForStore`, simulated payments left out.
+- `POST { paymentId, merchantTradeNo, amount, refundedOn, note }` → records or replaces that order's refund, in a transaction, with `recordedBy` = the admin uid and `recordedAt` = server time. 400 with a code when `validateRefund` fails; 404 for an unknown payment.
+- `DELETE { paymentId, merchantTradeNo }` → removes that order's refund (`FieldValue.delete()` on `refunds.<merchantTradeNo>`); 404 if there was none.
+- Every write logs one JSON line, like the store export audit: `{ event: "admin_payment_refund", action, adminUid, paymentId, merchantTradeNo, amount }`. Never the note.
+
+`validateRefund()` (pure, in `utils/paymentRefund.ts`) returns the first error or null:
+
+| Code             | When                                                             |
+| ---------------- | ---------------------------------------------------------------- |
+| `not_paid`       | the payment's status is not `paid`, or it is simulated           |
+| `unknown_order`  | `merchantTradeNo` is neither `paidMerchantTradeNo` nor duplicate |
+| `invalid_amount` | not an integer, < 1, or > `payment.amount`                       |
+| `invalid_date`   | not a real `YYYY-MM-DD`, before the payment, or after today      |
+| `note_too_long`  | note longer than 200 characters                                  |
+
+Our MerchantTradeNos are `BZ` + digits + `TRADE_NO_ALPHABET` characters (`newMerchantTradeNo` in `lib/ecpay/aio.ts`), with no dots or slashes, so they are safe as a field-path key. `validateRefund` only accepts one already on the payment anyway.
+
+### Files
+
+| File                                             | Change                                                                       |
+| ------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `utils/paymentRefund.ts` (new)                   | Pure: `paidOrders(payment)`, `validateRefund()`. Relative imports only.      |
+| `tests/unit/paymentRefund.test.ts` (new)         | Every error code, both order kinds, full and partial amounts.                |
+| `firebase/serverUtils/payment.ts`                | `recordRefund()`, `deleteRefund()` (transactions).                           |
+| `app/api/admin/payments/refunds/route.ts` (new)  | GET / POST / DELETE above.                                                   |
+| `app/admin/store/_components/ListingFeeInfo.tsx` | 付款紀錄 row, refund modal (as a sub-component at the bottom of the file).   |
+| `app/admin/store/list/page.tsx`                  | Fetch the drawer listing's orders; wire record / edit / delete; reject copy. |
+
+### Success criteria
+
+1. A paid listing's drawer lists its paid orders, duplicates tagged; a listing with no paid order shows no 付款紀錄 row.
+2. Recording, correcting and deleting a refund works from the drawer and survives a reload; each write leaves one audit log line.
+3. The API refuses every case in the `validateRefund` table with its code, and refuses non-admins.
+4. After a refund is recorded, 刊登來源 shows it: a full refund of a settled order drops the listing from 付費刊登數; a partial one lowers 實收; a refunded duplicate moves from 待退款 to 已退款.
+5. The listing's status, `listingFee` and `acceleration` are unchanged by any refund action.
+
+---
+
+## Tech Stack
+
+Existing only: Next.js 14 App Router, TypeScript, Ant Design 5 (`Table`, `DatePicker`, `Alert`, `Button`, `Modal`, `InputNumber`), dayjs, Firebase Admin SDK. No new dependencies.
 
 ## Commands
 
 ```bash
-nvm use
-npm run dev                 # localhost:3000
-npm run test:unit           # tests/unit (node --test)
-npm run test:rules          # emulators, Java 21
-npx eslint --no-eslintrc -c .eslintrc.json --ext .ts,.tsx app components constant types utils hooks lib firebase
+nvm use                                       # Node 24
+npm run test:unit                             # includes listingSources and paymentRefund tests
+npx eslint --no-eslintrc -c .eslintrc.json app components utils firebase lib   # lint inside a worktree
 npx prettier --write <changed files>
 npm run build
+npm run dev                                   # check against mock data (.env.development: ENV_VERSION=dev)
 ```
 
-## Project structure
+## Code Style
 
-- `components/` — `AnalyticsUserId.tsx` (site-wide, not route-specific).
-- `components/storeForm/` — the source field (shared by /sell and admin edit).
-- `constant/acquisitionSource.ts` — options table (static lookup → `constant/`).
-- `app/(new)/auth/action/` — the action page.
-- `lib/analytics/`, `lib/auth/` — pure helpers; unit-testable ones use relative imports only.
-- `tests/unit/`, `tests/rules/` — tests.
-
-## Code style
-
-Follows CLAUDE.md: CSS Modules for paint, Tailwind for layout, never both on one element; `cn()` for conditional classes; readable names (`event`, not `e`); prettier on every touched file. Example of the intended shape:
+Follow the existing pure-util style (`utils/soldFeedback.ts`, `utils/payment.ts`): relative runtime imports, readable names, `// *` comments for the why.
 
 ```ts
-// * the Firebase uid is the only identifier GA4 ever gets
-export default function AnalyticsUserId() {
-  useEffect(() => {
-    const unsubscribe = onIdTokenChanged(auth, async (firebaseUser) => {
-      const client = await getAnalyticsClient();
-      if (!client) return;
-      setUserId(client, firebaseUser?.uid ?? null);
-    });
-    return unsubscribe;
-  }, []);
-  return null;
-}
+// * no runtime `@/` imports here — tests/unit runs this file with plain
+// * `node --test`, which cannot resolve the alias. Type-only imports are fine.
+import { ACQUISITION_SOURCES } from "../constant/acquisitionSource.ts";
+import { LISTING_PLAN } from "../constant/payment.ts";
+
+// * 實收 is the settled order's own amount, less what was refunded by hand
+export const netAmount = (payment: ListingSourcePayment) =>
+  payment.amount -
+  (payment.refunds?.[payment.paidMerchantTradeNo ?? ""]?.amount ?? 0);
 ```
 
-## Testing strategy
+Never single-letter names; `cn()` if any conditional classes appear; prettier on every changed file.
 
-- **Unit** (`npm run test:unit`): MP payload `user_id`; CSV columns; `continueUrl` → safe path.
-- **Rules** (`npm run test:rules`): the exact new /sell payloads succeed; bad values and owner edits fail.
-- **Manual in the browser** (localhost, `NEXT_PUBLIC_ENV_VERSION=dev`): /sell validation and write; admin edit; `/auth/action` all three modes with rewritten links; GA4 DebugView for `user_id`.
-- No component test runner exists; none added.
+## Testing Strategy
+
+- **Unit (`node --test`), the main proof.**
+  - `tests/unit/listingSources.test.ts`:
+    - cohort: drafts, waived, pre-12/1 and out-of-range listings are left out; missing status counts; range edges use Taiwan days (a listing at 12/1 00:00 Taipei is in, 11/30 23:59 is out);
+    - buckets: each known source, unknown or missing → 未填; zero rows still present; 合計 = sum of rows;
+    - paid: needs `listingFee.paymentId` to match a paid, non-simulated payment; a second paid payment on the same listing is a duplicate, not 實收;
+    - amounts from `payment.amount`; plan absent = 單刊登; bundle counted in its column;
+    - refunds: full refund → submitted but not paid; partial → paid, 實收 net, still in its plan column; refund on a duplicate → 已退款, not 待退款;
+    - 付費率 / 平均客單價 / 占比, and 「—」 for a 0 divisor;
+    - reconcile: `duplicatePaid` × amount; a payment for a waived listing; a payment whose store is gone; both totals;
+    - CSV: BOM, CRLF, Chinese headers, 其他 text, refund columns, formula-guarded 店名, file name date in Taiwan time.
+  - `tests/unit/paymentRefund.test.ts`: `paidOrders` (paid order + duplicates, none for unpaid or simulated) and every `validateRefund` code.
+- **Store CSV**: `tests/unit/storeCsv.test.ts` keeps passing unchanged after the helper is exported.
+- **No rules test**: the browser SDK reads and writes nothing new; `payments` stays Admin SDK only.
+- **Manual (dev, mock collections)**: pay test listings with ECPay's stage test card, not the stage backend's 模擬付款 (those are `simulatePaid` and never count). Then:
+  - 刊登來源: check one row of each kind by hand (a paid listing, a bundle, a 其他, a 未填, a waived one left out); download the CSV and open it in Excel / Numbers; a non-admin token gets 401/403.
+  - Refunds (second PR): record a partial refund on a bundle, a full refund on a 單刊登, edit one, delete one; after each, reload 刊登來源 and check the numbers; check the listing's status and 刊登費 tag did not change.
+- **Owner check after deploy (prod, the user)**: 12/1 → today, one of the reconcile totals equals the ECPay backend's successful-transaction total for the same days.
 
 ## Boundaries
 
-- **Always:** prettier + lint + unit + rules tests before each commit; mirror the exact client payload in rules tests; `""` never `undefined` for Firestore writes; check `.env.development` is dev before writing data.
-- **Ask first:** deploying rules (the user runs `npx firebase deploy --only firestore:rules,firestore:indexes,storage --project bezold`); anything in the Firebase or GA4 console; renaming GA4 item ids; pushing or opening the PR.
-- **Never:** send email, phone or name to GA4; follow `continueUrl` off-site; expose the source fields in public payloads; hit prod crons or prod data; `--force` on deploy; commit `.env*`.
+- **Always:** use `COLLECTIONS.*`; gate every route with `verifyAdminToken`; strip seller contact from responses; reuse `LISTING_FEE_START`, `ACQUISITION_SOURCES`, `paymentTypeLabel` and the store CSV helpers rather than copying them; run unit tests, lint and prettier before handing over.
+- **Ask first:** any Firestore write or field beyond `PaymentDoc.refunds`; a new composite index; changing how payments are applied, how the store CSV looks, or the listing's state on refund; a GA4 `refund` event; reading prod data.
+- **Never:** call an ECPay refund or DoAction API; put seller email, phone, LINE or uid in a response or CSV; edit rules or indexes in the Firebase console; change `firestore.rules`; commit before the user has reviewed.
 
-## Out of scope
+## Both PRs pass
 
-- Renaming `purchase` item ids (`listing_fee` → `listing_500` etc.) and investigating the NT$3,500 `(unassigned imported)` test order (issue item 3 remainder).
-- Landing page anchors `/acceleration#basic…`, `/sell#bundle` (issue item 5).
-- Changing `authDomain`.
+`npm run test:unit`, lint and `npm run build`.
 
-## Implementation notes (2026-12-12, `/build auto`)
+## Known limits (documented, not fixed)
 
-Where the build differs from the text above:
+- **Refunds are only as good as the records.** A refund nobody records still counts as 實收.
+- **Refunds on deleted listings can't be recorded.** The drawer needs the listing; their payments stay in the reconcile line at full amount.
+- **Backfilled sources look like seller answers** (decided: not marked).
+- **Admin-created listings count as submitted.** A listing made in Store Create or Batch Stores has no source and no `listingFee`, so until an admin waives it (needed before approval) it counts under 未填 as submitted and unpaid.
+- **Cohort vs. payment date.** For a range that starts after 12/1, a listing created before the range but paid inside it is not counted, so ECPay's figure for those days can differ.
 
-- **Source validation** lives in `utils/acquisitionSource.ts` (unit-tested), not `formTypes.ts`, which the /my-listings edit form shares.
-- **Admin edit** uses antd `Select` / `Input` like the rest of that page; the storeForm field needs the `(new)` design tokens.
-- **`/auth/action`** uses `AuthNav` + a centred card like `/login` and `/verify-email`, not the full site shell.
-- **Also fixed:** `/api/stores/highlight` (public, no callers) returned whole store docs and now goes through `omitSellerContact()`; `getAnalyticsClient()` shares one init promise (two callers on page load threw `analytics/already-initialized`); `safeRedirectPath()` moved to `lib/auth/redirect.ts` and refuses `/\host`.
-- **Verified in the browser 2026-12-13** (signed in as the admin account, dev data): `user_id` on hits, /sell validation and write (test listing `mockStore/cMBvHvYSUz9V1YFWOxyn`), no source on the public page or API, admin edit. Verify link (real email, test account): `/auth/action` → `/verify-email` 「信箱驗證完成」 → `/store-list`, one `email_verified`, no `page_view` for `/auth/action`; the spent link shows the error card. Reset link (real email, test account): form shows the account, short and mismatched passwords are refused, saving lands on `/login?reset=done`, and the new password logs in.
+## Open Questions
 
-## Decisions (were open questions)
-
-1. `/auth/action` is in `ANALYTICS_BLOCKED_PATHS`: the `oobCode` token never reaches GA4; the page it redirects to records the visit.
-2. The privacy page is not changed: it already covers 分析使用行為, and only a pseudonymous uid is sent.
+None.
