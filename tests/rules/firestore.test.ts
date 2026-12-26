@@ -65,8 +65,8 @@ describe("anonymous", () => {
   }
 });
 
-// * inquiries go through the Admin SDK only (/api/stores/[id]/inquiry and
-// * /api/admin/inquiries) — no client role may touch them, admins included
+// * the inquiry flow was removed on 2026-12-26, but the old records (buyers'
+// * names, emails, phones) stay — no client role may touch them, admins included
 for (const collectionName of ["mockInquiry", "prodInquiry"]) {
   describe(`${collectionName} — client access`, () => {
     const inquiryPath = `${collectionName}/store1_${UID.member}`;

@@ -103,14 +103,14 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] `/api/stores/[storeId]/inquiry` returns 404
-- [ ] Inquiry types, constants, utils, server functions and `COLLECTIONS.INQUIRY` are gone, with their barrel exports
-- [ ] `tests/rules/firestore.test.ts` still covers `mockInquiry` / `prodInquiry`; only its comment changes
+- [x] `/api/stores/[storeId]/inquiry` returns 404
+- [x] Inquiry types, constants, utils, server functions and `COLLECTIONS.INQUIRY` are gone, with their barrel exports
+- [x] `tests/rules/firestore.test.ts` still covers `mockInquiry` / `prodInquiry`; only its comment changes
 
 **Verification:**
 
-- [ ] `grep -rni "inquir" app atoms components constant firebase hooks lib types utils` finds nothing
-- [ ] `npm run test:rules` passes
+- [x] `grep -rni "inquir" app atoms components constant firebase hooks lib types utils` finds nothing
+- [x] `npm run test:rules` passes
 
 **Dependencies:** Task 4 · **Scope:** M (mostly deletions)
 **Files:** the inquiry route, `firebase/serverUtils/{inquiry,index}.ts`, `firebase/constants.ts`, `types/{Inquiry,index}.ts`, `constant/inquiry.ts`, `utils/inquiry.ts`, `tests/rules/firestore.test.ts`
