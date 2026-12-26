@@ -41,7 +41,7 @@ export interface Store {
   operatingYears?: number;
   monthlyRevenue?: number; // * 平均月營收 (NT$)
   priceMax?: number; // * range upper bound; `price` is the lower bound
-  assetUrl?: string; // * admin-only — blanked by omitSellerContact
+  assetUrl?: string; // * members only — blanked by omitSellerContact, read through the contact route
   verificationImages?: string[]; // * admin/owner-only Storage paths — blanked by omitSellerContact
   // * 「您從哪裡知道 Bezold？」, answered once on /sell; admin-only, stripped by omitSellerContact
   acquisitionSource?: AcquisitionSource;
@@ -83,7 +83,7 @@ export interface StoreDoc {
   operatingYears?: number;
   monthlyRevenue?: number; // * 平均月營收 (NT$)
   priceMax?: number; // * range upper bound; `price` is the lower bound
-  assetUrl?: string; // * admin-only — blanked by omitSellerContact
+  assetUrl?: string; // * members only — blanked by omitSellerContact, read through the contact route
   verificationImages?: string[]; // * admin/owner-only Storage paths — blanked by omitSellerContact
   // * 「您從哪裡知道 Bezold？」, answered once on /sell; admin-only, stripped by omitSellerContact
   acquisitionSource?: AcquisitionSource;

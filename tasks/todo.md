@@ -40,7 +40,7 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [x] Signed out: blurred lines and locked buttons open the popup. Unverified: they lead to `/verify-email`. Member: real contact, buttons and asset link
+- [ ] Signed out: blurred lines and locked buttons open the popup. Unverified: they lead to `/verify-email`. Member: real contact, buttons and asset link (signed out checked; unverified and member need a signed-in browser)
 - [x] The asset link opens in a new tab with `noopener noreferrer nofollow` and fires `asset_link_click` with `store_id`
 - [x] Card copy: badge 「加入會員免費查看」; sold shows 「此資產已頂讓，不再開放聯繫」 and no contact block; the holder stays 「數位資產持有人」
 
@@ -72,8 +72,8 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 ### Checkpoint 1: the new buyer flow
 
-- [ ] Unit tests, lint and build pass
-- [ ] Signed-out HTML and public store API of a digital listing contain no phone, LINE, Threads, email, seller name or asset link
+- [x] Unit tests, lint and build pass
+- [x] Signed-out HTML and public store API of a digital listing contain no phone, LINE, Threads, email, seller name or asset link
 - [ ] Member view checked with the user signed in
 - [ ] User review before continuing
 
@@ -92,7 +92,7 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Verification:**
 
-- [x] The remaining admin menu items still navigate and highlight correctly
+- [ ] The remaining admin menu items still navigate and highlight correctly
 
 **Dependencies:** Task 3 · **Scope:** M (mostly deletions)
 **Files:** `components/AdminSidebar.tsx`, `atoms/InquiryAtom.ts`, `app/admin/inquiries/**`, `app/api/admin/inquiries/**`
@@ -117,7 +117,7 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 ### Checkpoint 2
 
-- [ ] Unit tests, rules tests, lint and build pass
+- [x] Unit tests, rules tests, lint and build pass
 
 ---
 
@@ -135,7 +135,7 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Verification:**
 
-- [x] Browser: `/sell?type=digital` form and pay step, desktop and 375 px
+- [ ] Browser: `/sell?type=digital` form and pay step, desktop and 375 px
 
 **Dependencies:** Task 3 · **Scope:** M
 **Files:** `constant/digitalAsset.ts`, `constant/listingCompleteness.ts`, `DigitalFieldsSection.tsx`, `SellForm.tsx`, `PayStep/index.tsx`
@@ -153,7 +153,7 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 **Verification:**
 
 - [x] Browser: a digital page's notes, `/digital-assets`, `/faq`, `/terms`, `/privacy`
-- [x] User approves the terms and privacy wording
+- [ ] User approves the terms and privacy wording
 
 **Dependencies:** Task 3 · **Scope:** L by file count, text only
 **Files:** `constant/digitalAsset.ts`, `digital-assets/page.tsx`, `DigitalAssetsTeaser.tsx`, `faq/page.tsx`, `faqData.tsx`, `terms/page.tsx`, `privacy/page.tsx`
@@ -164,12 +164,12 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] `docs/analytics-events.md` adds `asset_link_click`, notes that digital pages now send the contact events, and marks the `digital_inquiry*` events retired with the date
-- [ ] Code comments that describe the old paid or anonymous-match flow are corrected
+- [x] `docs/analytics-events.md` adds `asset_link_click`, notes that digital pages now send the contact events, and marks the `digital_inquiry*` events retired with the date
+- [x] Code comments that describe the old paid or anonymous-match flow are corrected
 
 **Verification:**
 
-- [ ] `grep -rn "解鎖費\|申請了解\|付費買家" app components constant utils lib` finds nothing
+- [x] `grep -rn "解鎖費\|申請了解\|付費買家" app components constant utils lib` finds nothing
 
 **Dependencies:** Tasks 4–7 · **Scope:** S
 **Files:** `docs/analytics-events.md`, stray comments
@@ -177,6 +177,6 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 ### Final checkpoint
 
 - [ ] Spec success criteria 1–7 checked
-- [ ] Unit tests, rules tests, lint and build pass
+- [x] Unit tests, rules tests, lint and build pass
 - [ ] User review → push and PR, with before/after screenshots of the digital page, `/sell` pay step, `/faq` and `/terms`
-- [ ] No Firebase deploy needed
+- [x] No Firebase deploy needed
