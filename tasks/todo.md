@@ -58,14 +58,14 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] Digital popup copy mentions contact details and the asset link, with no fee and no 申請
-- [ ] Opening from a lock on a digital page preselects 數位資產; physical pages preselect nothing; an earlier choice is kept
-- [ ] `InquiryCta` and its CSS are deleted, and nothing refers to `digital_inquiry` in code
+- [x] Digital popup copy mentions contact details and the asset link, with no fee and no 申請
+- [x] Opening from a lock on a digital page preselects 數位資產; physical pages preselect nothing; an earlier choice is kept
+- [x] `InquiryCta` and its CSS are deleted, and nothing refers to `digital_inquiry` in code
 
 **Verification:**
 
-- [ ] Browser, signed out: open the popup from a lock on a digital and a physical page
-- [ ] `grep -rn "digital_inquiry\|InquiryCta" app atoms components constant utils` finds nothing
+- [x] Browser, signed out: open the popup from a lock on a digital and a physical page
+- [x] `grep -rn "digital_inquiry\|InquiryCta" app atoms components constant utils` finds nothing
 
 **Dependencies:** Task 2 · **Scope:** M
 **Files:** `constant/buyerClub.ts`, `BuyerClubPopup.tsx`, `atoms/BuyerClubAtom.ts`, `utils/buyerClub.ts`, `InquiryCta.*` (delete)
