@@ -5,16 +5,19 @@ import { type Store, STORE_STATUS } from "@/types";
 import { STORE_TAG } from "@/types/StoreTags";
 import { NO_CREDENTIALS_WARNING } from "@/constant/digitalAsset";
 import { formatPriceRange } from "@/utils/store";
-import InquiryCta from "./InquiryCta";
+import { SellerContactCta, SellerContactLines } from "./SellerContactGate";
 import priceCardStyles from "./StorePriceCard.module.css";
 import styles from "./DigitalHolderCard.module.css";
 
 // Reports and support both go to the LINE 客服 account (same as StorePriceCard).
 const LINE_SUPPORT_URL = "https://line.me/ti/p/~bezoldtw";
 
-// * digital assets are anonymous: no seller name, no contact gate. Buyers
-// * apply through the platform and pay the 賣家資料解鎖費 before Bezold
-// * shares the seller's screenshots, asset link and contact details.
+// * the public payload has no seller at all (omitSellerContact drops userInfo);
+// * SellerContactGate fetches the real values once the viewer is a member
+const NO_PUBLIC_CONTACT = { phone: "", lineId: "", threadsId: "", email: "" };
+
+// * digital assets are listed anonymously: no seller name. Contact details and
+// * the asset link open to 買家俱樂部 members, like a physical store's contact.
 export default function DigitalHolderCard({ store }: { store: Store }) {
   const { price, priceMax, priceNegotiable, tags } = store;
   const isSold = store.status === STORE_STATUS.SOLD;
@@ -22,20 +25,22 @@ export default function DigitalHolderCard({ store }: { store: Store }) {
 
   return (
     <div className={priceCardStyles.card}>
-      <div className={styles.holder}>
+      <div className={priceCardStyles.seller}>
         <div className={cn(priceCardStyles.avatar, styles.anonymousAvatar)}>
           <UserRound size={30} strokeWidth={2} />
         </div>
         <div>
           <div className={priceCardStyles.sellerName}>
             數位資產持有人
-            <small>支付賣家資料解鎖費後，提供後台截圖與賣家聯絡方式</small>
+            <small>匿名刊登</small>
           </div>
           <div className={priceCardStyles.badges}>
-            <span className={priceCardStyles.badge}>
-              <span className={priceCardStyles.dot} />
-              付費查看
-            </span>
+            {!isSold && (
+              <span className={priceCardStyles.badge}>
+                <span className={priceCardStyles.dot} />
+                加入會員免費查看
+              </span>
+            )}
             {isUrgent && (
               <span className={cn(priceCardStyles.badge, priceCardStyles.warm)}>
                 <span className={priceCardStyles.dot} />
@@ -44,6 +49,12 @@ export default function DigitalHolderCard({ store }: { store: Store }) {
             )}
           </div>
         </div>
+        {!isSold && (
+          <SellerContactLines
+            storeId={store.id}
+            initialContact={NO_PUBLIC_CONTACT}
+          />
+        )}
       </div>
 
       <div className={isSold ? priceCardStyles.priceRowSold : undefined}>
@@ -55,12 +66,17 @@ export default function DigitalHolderCard({ store }: { store: Store }) {
         </div>
         {isSold && (
           <div className={priceCardStyles.soldNotice}>
-            此資產已頂讓，不再開放申請
+            此資產已頂讓，不再開放聯繫
           </div>
         )}
       </div>
 
-      {!isSold && <InquiryCta storeId={store.id} />}
+      {!isSold && (
+        <SellerContactCta
+          storeId={store.id}
+          initialContact={NO_PUBLIC_CONTACT}
+        />
+      )}
 
       <div className={priceCardStyles.trust}>
         <b>資訊與交易提醒</b>

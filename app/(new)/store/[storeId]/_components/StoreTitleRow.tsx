@@ -46,7 +46,7 @@ export default function StoreTitleRow({ store }: { store: Store }) {
               {digitalTypes?.map((type) => (
                 <Pill key={type}>{DIGITAL_ASSET_TYPE_LABEL[type]}</Pill>
               ))}
-              <Pill variant="mus">詳細資料需申請</Pill>
+              <Pill variant="mus">聯絡方式限會員</Pill>
             </>
           ) : (
             category && <Pill>{category}</Pill>
@@ -57,7 +57,7 @@ export default function StoreTitleRow({ store }: { store: Store }) {
           <em>{storeName}</em>
         </h1>
         {isDigital ? (
-          // * no location — the asset itself is only revealed after matching
+          // * no location — only members see the asset link
           <div className={styles.loc}>
             <Globe size={18} strokeWidth={2.5} className={styles.pin} />
             DIGITAL ASSET

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import NextLink from "next/link";
-import { Phone, Mail, Lock } from "lucide-react";
+import { ExternalLink, Phone, Mail, Lock } from "lucide-react";
 import { useAtomValue, useSetAtom } from "jotai";
 import Button from "@/components/refactored/Button";
 import LineIcon from "@/components/icon/LineIcon";
@@ -158,7 +158,8 @@ export function SellerContactLines({
 
 /**
  * The price card's contact CTAs. Locked they open the buyer club popup;
- * unlocked they are the real tel: / LINE / Threads links.
+ * unlocked they are the real tel: / LINE / Threads links, plus a digital
+ * asset's own link (physical stores never have one).
  */
 export function SellerContactCta({
   storeId,
@@ -296,6 +297,22 @@ export function SellerContactCta({
               </Button>
             </a>
           ))}
+        {contact.assetUrl && (
+          <a
+            href={contact.assetUrl}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className={cn(styles.ctaLink, styles.ctaLinkFull)}
+            onClick={() =>
+              trackEvent("asset_link_click", { store_id: storeId })
+            }
+          >
+            <Button variant="ghost" className={styles.btn}>
+              <ExternalLink size={15} strokeWidth={2.5} />
+              查看資產連結
+            </Button>
+          </a>
+        )}
       </div>
       {justUnlocked && (
         <p className={styles.welcome}>✓ 已加入買家俱樂部 — 聯絡方式已解鎖</p>

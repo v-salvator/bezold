@@ -40,14 +40,14 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] Signed out: blurred lines and locked buttons open the popup. Unverified: they lead to `/verify-email`. Member: real contact, buttons and asset link
-- [ ] The asset link opens in a new tab with `noopener noreferrer nofollow` and fires `asset_link_click` with `store_id`
-- [ ] Card copy: badge 「加入會員免費查看」; sold shows 「此資產已頂讓，不再開放聯繫」 and no contact block; the holder stays 「數位資產持有人」
+- [x] Signed out: blurred lines and locked buttons open the popup. Unverified: they lead to `/verify-email`. Member: real contact, buttons and asset link
+- [x] The asset link opens in a new tab with `noopener noreferrer nofollow` and fires `asset_link_click` with `store_id`
+- [x] Card copy: badge 「加入會員免費查看」; sold shows 「此資產已頂讓，不再開放聯繫」 and no contact block; the holder stays 「數位資產持有人」
 
 **Verification:**
 
-- [ ] Browser, desktop and 375 px: seeded approved, range-price and sold digital assets
-- [ ] A physical store page and `/store-example` look unchanged
+- [x] Browser, desktop and 375 px: seeded approved, range-price and sold digital assets
+- [x] A physical store page and `/store-example` look unchanged
 
 **Dependencies:** Task 1 · **Scope:** M
 **Files:** `hooks/useSellerContact.ts`, `SellerContactGate.tsx` + `.module.css`, `DigitalHolderCard.tsx` + `.module.css`
