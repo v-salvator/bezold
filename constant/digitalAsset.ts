@@ -25,7 +25,7 @@ export const DIGITAL_ASSET_TYPE_LABEL = Object.fromEntries(
 
 // * /digital-assets header line, on both the list and the pre-launch teaser
 export const DIGITAL_ASSETS_SUBTITLE =
-  "電商、社群、網站、App……匿名刊登，每筆都經 Bezold 核對營收截圖；有興趣可在刊登頁申請查看賣家資料。";
+  "電商、社群、網站、App……匿名刊登，每筆都經 Bezold 核對營收截圖；加入買家俱樂部，免費查看賣家聯絡方式。";
 
 // * fixed caption under every 平均月營收 figure — sellers can't edit it
 export const REVENUE_DISCLAIMER = "賣家提供，未經 Bezold 查核";
@@ -50,12 +50,12 @@ export const TRANSFER_RISK_NOTICE =
 
 export const DIGITAL_TRANSFER_NOTES: { title: string; body: string }[] = [
   {
-    title: "付費查看詳細資料",
-    body: "公開頁面只顯示概要。潛在買家支付賣家資料解鎖費（價格下限的 0.5%，最低 500 元、最多 5,000 元）後，Bezold 會私訊提供後台截圖、資產連結和賣家聯絡方式，由雙方自行洽談。",
+    title: "加入會員，免費聯絡賣家",
+    body: "公開頁面只顯示概要。加入買家俱樂部並驗證信箱後，就能免費看到賣家的聯絡方式和資產連結，由雙方自行洽談。",
   },
   {
-    title: "解鎖費不保證成交",
-    body: "賣家資料解鎖費不是仲介費，原則上不退費。Bezold 不介入雙方交易，也不保證成交。",
+    title: "截圖請向賣家索取",
+    body: "賣家上傳的後台截圖只供 Bezold 核對，不會提供給買家；需要營收或數據佐證，請直接向賣家索取。Bezold 不介入雙方交易，也不保證成交。",
   },
   {
     title: "移轉範圍需雙方確認",

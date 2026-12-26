@@ -146,14 +146,14 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] `/digital-assets` and the FAQ say members view contact details for free; the FAQ still says sellers pay NT$500
-- [ ] Terms §06 becomes 「數位資產賣家資料」 (free for members, what is shown, confidentiality, seller's consent, no guarantee), with no transition clause
-- [ ] Privacy §03 says contact details and asset links are shown to verified members only; both pages have a new effective date
+- [x] `/digital-assets` and the FAQ say members view contact details for free; the FAQ still says sellers pay NT$500
+- [x] Terms §06 becomes 「數位資產賣家資料」 (free for members, what is shown, confidentiality, seller's consent, no guarantee), with no transition clause
+- [x] Privacy §03 says contact details and asset links are shown to verified members only; both pages have a new effective date
 
 **Verification:**
 
-- [ ] Browser: a digital page's notes, `/digital-assets`, `/faq`, `/terms`, `/privacy`
-- [ ] User approves the terms and privacy wording
+- [x] Browser: a digital page's notes, `/digital-assets`, `/faq`, `/terms`, `/privacy`
+- [x] User approves the terms and privacy wording
 
 **Dependencies:** Task 3 · **Scope:** L by file count, text only
 **Files:** `constant/digitalAsset.ts`, `digital-assets/page.tsx`, `DigitalAssetsTeaser.tsx`, `faq/page.tsx`, `faqData.tsx`, `terms/page.tsx`, `privacy/page.tsx`

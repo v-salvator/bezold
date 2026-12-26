@@ -24,7 +24,7 @@ export default function PrivacyPage() {
         <LegalHero
           badge="隱私政策"
           title="隱私政策"
-          effectiveDate="2026 年 1 月 1 日"
+          effectiveDate="2026 年 12 月 26 日"
         />
 
         <Section variant="default">
@@ -60,8 +60,8 @@ export default function PrivacyPage() {
           <SectionTitle num="03" title="資料使用方式" />
           <LegalProse>
             <p>
-              賣家於刊登頁面所提供之聯絡資訊（電話、LINE
-              ID）將公開顯示，供有意接洽之買家直接聯繫。
+              賣家刊登時所提供之聯絡資訊（電話、LINE ID、Threads
+              帳號、電子郵件），以及數位資產刊登之資產連結，不會公開顯示，僅提供予已加入會員並完成電子信箱驗證之買家，供其直接聯繫。
             </p>
             <p>
               平台內部將使用匯總的瀏覽資料進行功能優化與效能分析，
