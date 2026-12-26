@@ -188,7 +188,7 @@ export default function DigitalFieldsSection({
         />
         <p className={styles.readonlyNote}>
           不會出現在公開頁面。Bezold
-          用來查核；潛在買家支付賣家資料解鎖費後，也會收到這個連結。
+          用來查核；上架後，買家俱樂部會員也看得到這個連結和你的聯絡方式。
         </p>
         <p className={styles.warning} role="note">
           {NO_CREDENTIALS_WARNING}

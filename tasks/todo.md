@@ -129,13 +129,13 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] The form says members can see contact details and the asset link, and that screenshots and photos are only for Bezold's review
-- [ ] The pay step (buyers foot, preview note, stats line, privacy boxes) says the same, and no longer mentions a buyer's fee
-- [ ] The completeness hint no longer mentions 解鎖費
+- [x] The form says members can see contact details and the asset link, and that screenshots and photos are only for Bezold's review
+- [x] The pay step (buyers foot, preview note, stats line, privacy boxes) says the same, and no longer mentions a buyer's fee
+- [x] The completeness hint no longer mentions 解鎖費
 
 **Verification:**
 
-- [ ] Browser: `/sell?type=digital` form and pay step, desktop and 375 px
+- [x] Browser: `/sell?type=digital` form and pay step, desktop and 375 px
 
 **Dependencies:** Task 3 · **Scope:** M
 **Files:** `constant/digitalAsset.ts`, `constant/listingCompleteness.ts`, `DigitalFieldsSection.tsx`, `SellForm.tsx`, `PayStep/index.tsx`

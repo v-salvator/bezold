@@ -42,7 +42,7 @@ export const ASSET_NAME_PUBLIC_WARNING = [
 // * shown above 資產描述
 export const ASSET_DESCRIPTION_PUBLIC_WARNING = [
   "描述內容會公開顯示，請勿留下電話、Email、LINE 等聯絡方式，或可辨識資產的品牌名、帳號。",
-  "截圖與連結僅供 Bezold 核對及付費買家查閱；上傳前請遮住姓名、Email 等個資，並確認未包含密碼或驗證碼。",
+  "截圖僅供 Bezold 核對，不會提供給買家；資產連結只有買家俱樂部會員看得到。上傳截圖前請遮住姓名、Email 等個資，並確認未包含密碼或驗證碼。",
 ];
 
 export const TRANSFER_RISK_NOTICE =
@@ -76,6 +76,6 @@ export const VERIFICATION_IMAGE_TITLE = "營收與數據截圖（必填）";
 export const VERIFICATION_IMAGE_GUIDE = [
   "請上傳後台的營收報表或數據截圖。例如蝦皮賣家中心的月營收、Shopify／電商後台的訂單報表、FB 社團洞察報告、GA 流量、App 下載數。",
   "截圖要看得到帳號或賣場名稱，方便我們對應你填的資產連結。",
-  "不會出現在公開頁面。Bezold 用來核對資料；潛在買家支付賣家資料解鎖費後，也會收到這些截圖（解鎖費由潛在買家付）。",
+  "只給 Bezold 核對資料，不會出現在公開頁面，也不會提供給買家。",
   "請遮住個資，不要截到密碼或驗證碼。",
 ];
