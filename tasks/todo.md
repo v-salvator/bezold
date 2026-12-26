@@ -22,14 +22,14 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] `memberContact(store)` returns contact and `assetUrl` for an approved digital listing, and all `""` for any other digital status, including missing
-- [ ] Physical listings answer as before for every status, plus `assetUrl: ""`
-- [ ] A non-`http(s)` `assetUrl` becomes `""`, and the result has exactly five keys
+- [x] `memberContact(store)` returns contact and `assetUrl` for an approved digital listing, and all `""` for any other digital status, including missing
+- [x] Physical listings answer as before for every status, plus `assetUrl: ""`
+- [x] A non-`http(s)` `assetUrl` becomes `""`, and the result has exactly five keys
 
 **Verification:**
 
-- [ ] `tests/unit/storeContact.test.ts` fails first, then passes
-- [ ] On dev, the route gives 401 without a token
+- [x] `tests/unit/storeContact.test.ts` fails first, then passes
+- [x] On dev, the route gives 401 without a token
 
 **Dependencies:** None · **Scope:** M
 **Files:** `utils/storeContact.ts`, `types/User.ts`, `app/api/stores/[storeId]/contact/route.ts`, `tests/unit/storeContact.test.ts`
