@@ -87,12 +87,12 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] The sidebar has no 詢問 item or badge and makes no count request; an emptied menu group is removed too
-- [ ] `/admin/inquiries` and `/api/admin/inquiries*` return 404
+- [x] The sidebar has no 詢問 item or badge and makes no count request; an emptied menu group is removed too
+- [x] `/admin/inquiries` and `/api/admin/inquiries*` return 404
 
 **Verification:**
 
-- [ ] The remaining admin menu items still navigate and highlight correctly
+- [x] The remaining admin menu items still navigate and highlight correctly
 
 **Dependencies:** Task 3 · **Scope:** M (mostly deletions)
 **Files:** `components/AdminSidebar.tsx`, `atoms/InquiryAtom.ts`, `app/admin/inquiries/**`, `app/api/admin/inquiries/**`
