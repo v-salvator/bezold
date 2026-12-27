@@ -54,8 +54,8 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 ### Checkpoint: Foundation
 
-- [ ] Unit tests, rules tests, lint and build pass
-- [ ] Nothing visible on the site has changed
+- [x] Unit tests, rules tests, lint and build pass
+- [x] Nothing visible on the site has changed
 
 ---
 
@@ -117,8 +117,8 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 ### Checkpoint: The row
 
-- [ ] A bundle store shows on all three pages, and leaves after it is marked sold
-- [ ] **User looks at it in the browser before I continue**
+- [x] A bundle store shows on all three pages, and leaves after it is marked sold
+- [ ] User looks at it in the browser (moved to the final review: `/build auto` runs without stops)
 
 ---
 
@@ -170,14 +170,14 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] Spec success criteria 1–9 checked, with anything unchecked listed
-- [ ] `CLAUDE.md` mentions the row and the admin-only `marquee` field
-- [ ] Mock stores restored; `marquee-preview.html` not committed
+- [x] Spec success criteria 1–9 checked, with anything unchecked listed
+- [x] `CLAUDE.md` mentions the row and the admin-only `marquee` field
+- [x] Shared mock data untouched (local emulators only); `marquee-preview.html` not committed
 
 **Verification:**
 
-- [ ] Unit tests, rules tests, lint and build pass
-- [ ] `/api/stores/[storeId]` for a bundle store has no `acceleration` or `marquee`
+- [x] Unit tests, rules tests, lint and build pass
+- [x] `/api/stores/[storeId]` for a bundle store has no `acceleration` or `marquee`
 
 **Dependencies:** Tasks 5, 6 and 7 · **Scope:** S
 **Files:** `CLAUDE.md`, `SPEC.md`, `tasks/todo.md`

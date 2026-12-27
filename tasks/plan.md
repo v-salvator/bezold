@@ -48,7 +48,7 @@ T6 and T7 depend only on T2. They still run in order, because this is one branch
 
 ## Test data
 
-Dev uses the `mock*` collections. T3 needs a few approved mock stores with a bundle record. I will list the exact stores and ask before writing to the shared mock data, and restore them at the end. Nothing touches prod data.
+Browser checks ran against local Firestore and Auth emulators with made-up stores, so the shared `mock*` collections and prod were never written to.
 
 ## Open Questions
 
