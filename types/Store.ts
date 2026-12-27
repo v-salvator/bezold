@@ -9,6 +9,7 @@ import type {
   ListingFee,
   ListingFeeReminder,
   StoreAcceleration,
+  StoreMarquee,
 } from "@/types/Payment";
 
 export type EquipmentStatus = "all" | "none" | "partial";
@@ -54,6 +55,7 @@ export interface Store {
   listingFee?: ListingFee;
   listingFeeReminder?: ListingFeeReminder;
   acceleration?: StoreAcceleration; // * admin-only — 熱門加速包 bought with the listing
+  marquee?: StoreMarquee; // * admin-only — 跑馬燈 switched on for a Google Form 加速包
 }
 
 // * types in firestore doc
@@ -94,6 +96,7 @@ export interface StoreDoc {
   listingFee?: ListingFee<Timestamp>;
   listingFeeReminder?: ListingFeeReminder<Timestamp>;
   acceleration?: StoreAcceleration<Timestamp>;
+  marquee?: StoreMarquee<Timestamp>;
 }
 
 // * GET /api/stores/[storeId]/listing-insights — the /sell pay step's numbers

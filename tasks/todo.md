@@ -22,14 +22,14 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] `omitSellerContact` drops `acceleration` and `marquee`, and everything it did before is unchanged
-- [ ] Existing imports from `@/utils/store` still work
-- [ ] Rules tests: a seller cannot create or change `marquee`; an admin can set and delete it
+- [x] `omitSellerContact` drops `acceleration` and `marquee`, and everything it did before is unchanged
+- [x] Existing imports from `@/utils/store` still work
+- [x] Rules tests: a seller cannot create or change `marquee`; an admin can set and delete it
 
 **Verification:**
 
-- [ ] New tests in `tests/unit/storeContact.test.ts` fail first, then pass
-- [ ] `npm run test:rules` passes with no change to `firestore.rules`
+- [x] New tests in `tests/unit/storeContact.test.ts` fail first, then pass
+- [x] `npm run test:rules` passes with no change to `firestore.rules`
 
 **Dependencies:** None · **Scope:** M
 **Files:** `utils/storeContact.ts`, `utils/store.ts`, `types/Store.ts`, `tests/unit/storeContact.test.ts`, `tests/rules/stores.test.ts`

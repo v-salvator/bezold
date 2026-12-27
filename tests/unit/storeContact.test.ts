@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { memberContact } from "../../utils/storeContact.ts";
+import { memberContact, omitSellerContact } from "../../utils/storeContact.ts";
 import { LISTING_TYPE } from "../../types/DigitalAsset.ts";
 import { STORE_STATUS } from "../../types/StoreStatus.ts";
 
@@ -113,5 +113,75 @@ describe("memberContact — physical stores", () => {
       memberContact({ status: STORE_STATUS.APPROVED }),
       withheld,
     );
+  });
+});
+
+describe("omitSellerContact", () => {
+  const time = new Date("2026-12-27T00:00:00Z");
+  const publicFields = {
+    id: "s1",
+    storeName: "巷弄老宅咖啡廳",
+    location: "",
+    description: "",
+    price: 1680000,
+    currency: "TWD",
+    createTime: time,
+    updateTime: time,
+    status: STORE_STATUS.APPROVED,
+  };
+
+  it("drops every admin-only and payment record", () => {
+    const publicStore = omitSellerContact({
+      ...publicFields,
+      images: ["mockStore/s1/1.png"],
+      listingFee: { status: "paid", paymentId: "p1" },
+      listingFeeReminder: { sentCount: 1 },
+      acceleration: {
+        plan: "hot",
+        source: "bundle",
+        paymentId: "p1",
+        paidAt: time,
+      },
+      marquee: { plan: "basic", startedAt: time },
+      acquisitionSource: "friend",
+      acquisitionSourceOther: "",
+    });
+    assert.deepEqual(publicStore, {
+      ...publicFields,
+      images: ["mockStore/s1/1.png"],
+    });
+  });
+
+  it("blanks a physical seller's contact but keeps the name", () => {
+    const publicStore = omitSellerContact({
+      ...publicFields,
+      images: [],
+      userInfo: userInfo as never,
+    });
+    assert.deepEqual(publicStore.userInfo, {
+      userName: "王小明",
+      phone: "",
+      lineId: "",
+      threadsId: "",
+      email: "",
+    });
+  });
+
+  it("keeps a digital listing anonymous and blanks its private links", () => {
+    const publicStore = omitSellerContact({
+      ...publicFields,
+      listingType: LISTING_TYPE.DIGITAL,
+      images: ["mockStore/s1/1.png"],
+      userInfo: userInfo as never,
+      assetUrl: "https://shopee.tw/example-shop",
+      verificationImages: ["mockStore/s1/proof.png"],
+    });
+    assert.deepEqual(publicStore, {
+      ...publicFields,
+      listingType: LISTING_TYPE.DIGITAL,
+      images: [],
+      assetUrl: "",
+      verificationImages: [],
+    });
   });
 });

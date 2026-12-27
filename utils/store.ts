@@ -1,7 +1,6 @@
 import { type StoreCard } from "@/components/refactored/StoreCard";
 import {
   type Store,
-  type SellerContact,
   type DigitalAssetType,
   type ListingType,
   LISTING_TYPE,
@@ -221,37 +220,5 @@ export const genDefaultStore = () => {
   };
 };
 
-// * ── Seller contact ────────────────────────────────────────────────────────
-// * Real phone / LINE / Threads / email never reach a logged-out visitor's HTML or the
-// * public store API — the fields are blanked, including whether the seller
-// * filled them in at all. Signed-in members read the real values from
-// * GET /api/stores/[id]/contact (see SellerContactGate).
-
-const EMPTY_CONTACT: SellerContact = {
-  phone: "",
-  lineId: "",
-  threadsId: "",
-  email: "",
-};
-
-// * assetUrl (members only) and verificationImages (admin/owner-only) go through
-// * the same gate — blanked when present, never added when absent. Digital
-// * assets are listed anonymously: even the seller's name and photos are dropped.
-export function omitSellerContact(store: Store): Store {
-  const publicStore = { ...store };
-  if (isDigitalAsset(store)) {
-    delete publicStore.userInfo;
-    publicStore.images = [];
-  } else if (store.userInfo)
-    publicStore.userInfo = { ...store.userInfo, ...EMPTY_CONTACT };
-  if (store.assetUrl !== undefined) publicStore.assetUrl = "";
-  if (store.verificationImages !== undefined)
-    publicStore.verificationImages = [];
-  // * 刊登費 state is the seller's business (it can hold an ATM account)
-  delete publicStore.listingFee;
-  delete publicStore.listingFeeReminder;
-  // * 「您從哪裡知道 Bezold？」 is for marketing only
-  delete publicStore.acquisitionSource;
-  delete publicStore.acquisitionSourceOther;
-  return publicStore;
-}
+// * lives in utils/storeContact.ts so tests/unit can load it
+export { omitSellerContact } from "./storeContact";
