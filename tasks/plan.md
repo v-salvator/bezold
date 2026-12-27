@@ -1,61 +1,54 @@
-# Implementation Plan: 數位資產頂讓收費方式比照一般頂讓
+# Implementation Plan: 加速包店家跑馬燈
 
-Spec: [`SPEC.md`](../SPEC.md) · Tasks: [`tasks/todo.md`](todo.md)
+Spec: [`SPEC.md`](../SPEC.md) · Tasks: [`tasks/todo.md`](todo.md) · Look: option C2 in `marquee-preview.html` (local only, never committed)
 
 ## Overview
 
-Buyers stop paying the 解鎖費. A verified 買家俱樂部 member sees a digital asset's contact details and asset link on the page, through the same gate normal 頂讓 uses. The inquiry flow is deleted and the copy corrected. Seller payment does not change.
+Stores that paid for a 頂讓加速包 scroll in a row under the menu on `/`, `/store-list` and `/digital-assets`. Bundle stores appear by themselves for 30 days. For Google Form orders an admin picks the plan, and the store shows for 7 days (基礎) or 30 days (熱門, 急售).
 
-Eight tasks, one PR on `claude/digital-asset-transfer-pricing-0a6be3`, which is level with `origin/main`.
+Eight tasks, one PR on `claude/accelerator-marquee-ui-463f7f`, which is level with `origin/main`.
 
 ## Architecture Decisions
 
-- **Extend the contact route, don't add one.** `GET /api/stores/[storeId]/contact` stays the only read path. It gains `assetUrl`, so one request serves the whole block and one gate protects it.
-- **What a member may read is a pure function.** `utils/storeContact.ts` decides by listing type and status and returns exactly five keys. The unit test then proves screenshots cannot leak. It uses relative runtime imports only, because `node --test` cannot resolve `@/`.
-- **Reuse the existing gate components.** `DigitalHolderCard` renders `SellerContactLines` and `SellerContactCta`. Locked, unverified, loading and error states and their analytics come with them. The asset link button is the only addition, shown when `assetUrl` is non-empty, so physical stores never show it.
-- **`omitSellerContact()` is untouched.** Public payloads keep dropping name, photos, link and contact.
-- **Preselect by page, not by source.** The popup preselects 數位資產 when `isDigital` and the visitor opened it from a lock. The `digital_inquiry` source can then go.
-- **Delete from the outside in.** The button goes first, then the admin screens, then the shared modules, so every commit builds.
+- **One pure module decides who shows.** `utils/marquee.ts` takes a store and `now` and returns the period and state. The public row and the admin drawer both use it, so they cannot disagree. Bundle dates come from the existing `accelerationWindow`.
+- **Close the leak before adding the field.** `omitSellerContact()` leaves `acceleration` in public payloads today. It is fixed first, so `marquee` is never public, not even between commits.
+- **Make that fix testable.** `utils/store.ts` uses `@/` imports, which `node --test` cannot load. `omitSellerContact` moves to `utils/storeContact.ts`, beside `memberContact`, and `utils/store.ts` re-exports it so no caller changes.
+- **Cache the items, not the order.** The two queries are cached for 60 seconds as plain `MarqueeItem`s. The starting point is worked out at render time from the current minute.
+- **A failed query hides the row.** The loader catches and logs the error and returns `[]`, outside the cache, so an error is not kept for 60 seconds.
+- **Still first, moving second.** The server renders a finished, correct row. The client part then measures it and adds motion. Without JavaScript the row still works, and nothing jumps.
+- **Days live with the plans.** `marqueeDays` in `ACCELERATION_PLANS` (7 / 30 / 30) drives the period, the admin choices and the 「跑馬燈曝光 N 天」 text.
+- **Admin writes use the browser SDK**, like 免付款 and status changes. The rules already allow it, so there is no new API route and no rules deploy.
 
 ## Dependency Graph
 
 ```
-T1 memberContact() + contact route
- └─ T2 digital page shows the contact block
-     └─ T3 popup copy + preselect, InquiryCta deleted
-         ├─ T4 admin 詢問 page, APIs, badge deleted
-         │   └─ T5 buyer inquiry API + shared modules deleted
-         ├─ T6 seller copy (/sell form and pay step)
-         └─ T7 buyer copy + FAQ, terms, privacy
-              T4–T7 ─→ T8 analytics docs, final sweep, PR prep
+T1 public payload fix + rules tests
+ └─ T2 period helpers + marquee field + marqueeDays
+     ├─ T3 still row on the home page (query → cache → UI)
+     │   └─ T4 motion, pause, reduced motion
+     │       └─ T5 the other two pages + analytics
+     ├─ T6 admin switch
+     └─ T7 seller copy
+          T5, T6, T7 ─→ T8 full check and PR prep
 ```
 
-T6 and T7 do not depend on T4 or T5. They run in sequence here because it is one small PR.
-
-## Phases
-
-| Phase                 | Tasks | Result                                    |
-| --------------------- | ----- | ----------------------------------------- |
-| 1. Free member access | T1–T3 | The new buyer flow works end to end       |
-| 2. Remove inquiries   | T4–T5 | No inquiry code left                      |
-| 3. Copy and docs      | T6–T8 | Every page tells the same story; PR ready |
+T6 and T7 depend only on T2. They still run in order, because this is one branch and one session.
 
 ## Risks and Mitigations
 
-| Risk                                                    | Impact | Mitigation                                                                                 |
-| ------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------ |
-| Contact or asset link leaks to non-members              | High   | `omitSellerContact()` untouched; T1 tests; signed-out HTML and API checked at checkpoint 1 |
-| Screenshots leak through the contact route              | High   | T1 test pins the exact key set                                                             |
-| Unsafe `assetUrl` (`javascript:`) becomes a link        | High   | Only `http(s)` is returned; tested                                                         |
-| Normal 頂讓 page regresses, since the gate is shared    | Medium | Check a physical page and `/store-example` in T2                                           |
-| The holder card's layout does not fit the contact block | Medium | T2 checks desktop and 375 px, locked and unlocked                                          |
-| Seller form still promises paid-only access             | Medium | T6 ships in the same PR; the T8 grep must find nothing                                     |
-| Dev server points at prod data                          | High   | Confirm `NEXT_PUBLIC_ENV_VERSION=dev` before starting it                                   |
+| Risk                                                                          | Impact | Mitigation                                                                                         |
+| ----------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------- |
+| Payment id or seller contact reaches the browser                              | High   | T1 first; the client only gets four named fields; T3 and T8 search the HTML and the API response   |
+| A sold or unapproved listing still shows                                      | High   | Status is checked in the pure helper, with a test for every status                                 |
+| A raw Firestore Timestamp is passed to a client component and breaks the page | Medium | T2 converts `marquee.startedAt` in both mappers; T6 opens the admin pages with a switched-on store |
+| Home page gets slower                                                         | Medium | Two small queries, cached, no images; run alongside the existing queries                           |
+| The loop jumps, or stops when fonts load late or the window is resized        | Medium | Measure again with `ResizeObserver`; check the loop point in the browser                           |
+| 「跑馬燈曝光」 pushes the plan cards or the pay step out of line              | Low    | T7 checks 375px and desktop                                                                        |
+| Bundle query grows as more bundles sell                                       | Low    | Small today. Later it can be limited by date                                                       |
 
-## Needs the user
+## Test data
 
-- Sign in in the browser for the member and unverified checks, and do the signed-out sign-up check.
-- Review the new /terms and /privacy wording.
+Dev uses the `mock*` collections. T3 needs a few approved mock stores with a bundle record. I will list the exact stores and ask before writing to the shared mock data, and restore them at the end. Nothing touches prod data.
 
 ## Open Questions
 

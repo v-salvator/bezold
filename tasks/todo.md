@@ -1,4 +1,4 @@
-# Tasks: 數位資產頂讓收費方式比照一般頂讓
+# Tasks: 加速包店家跑馬燈
 
 Spec: [`SPEC.md`](../SPEC.md) · Plan: [`tasks/plan.md`](plan.md)
 
@@ -14,169 +14,175 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 ---
 
-## Phase 1: Free member access
+## Phase 1: Foundation
 
-### Task 1: The contact route returns a digital listing's contact and asset link
+### Task 1: Public store data no longer carries 加速包 records
 
-**Description:** Move the "what may a member read" rule into a pure helper, open it for approved digital listings, and add `assetUrl`. Write the tests first.
+**Description:** Move `omitSellerContact` to `utils/storeContact.ts` so it can be unit tested, and make it drop `acceleration` and `marquee`. Prove sellers cannot write `marquee`.
 
 **Acceptance criteria:**
 
-- [x] `memberContact(store)` returns contact and `assetUrl` for an approved digital listing, and all `""` for any other digital status, including missing
-- [x] Physical listings answer as before for every status, plus `assetUrl: ""`
-- [x] A non-`http(s)` `assetUrl` becomes `""`, and the result has exactly five keys
+- [ ] `omitSellerContact` drops `acceleration` and `marquee`, and everything it did before is unchanged
+- [ ] Existing imports from `@/utils/store` still work
+- [ ] Rules tests: a seller cannot create or change `marquee`; an admin can set and delete it
 
 **Verification:**
 
-- [x] `tests/unit/storeContact.test.ts` fails first, then passes
-- [x] On dev, the route gives 401 without a token
+- [ ] New tests in `tests/unit/storeContact.test.ts` fail first, then pass
+- [ ] `npm run test:rules` passes with no change to `firestore.rules`
 
 **Dependencies:** None · **Scope:** M
-**Files:** `utils/storeContact.ts`, `types/User.ts`, `app/api/stores/[storeId]/contact/route.ts`, `tests/unit/storeContact.test.ts`
+**Files:** `utils/storeContact.ts`, `utils/store.ts`, `types/Store.ts`, `tests/unit/storeContact.test.ts`, `tests/rules/stores.test.ts`
 
-### Task 2: The digital asset page shows the contact block
+### Task 2: One helper knows who is in the 跑馬燈 and until when
 
-**Description:** Replace `InquiryCta` in `DigitalHolderCard` with the shared gate, and add the 「查看資產連結」 button for members.
+**Description:** Add `marqueeDays` to the plans and the pure helpers: period and state, who shows, starting point by minute, and the four-field item. Convert `marquee.startedAt` to a `Date` where the other dates are converted.
 
 **Acceptance criteria:**
 
-- [ ] Signed out: blurred lines and locked buttons open the popup. Unverified: they lead to `/verify-email`. Member: real contact, buttons and asset link (signed out checked; unverified and member need a signed-in browser)
-- [x] The asset link opens in a new tab with `noopener noreferrer nofollow` and fires `asset_link_click` with `store_id`
-- [x] Card copy: badge 「會員免費查看」; sold shows 「此資產已頂讓，不再開放聯繫」 and no contact block; the holder stays 「數位資產持有人」
+- [ ] Every row of the spec's "Who is in the row" table gives the right answer, including 7 days for 基礎 and the later of two periods
+- [ ] The starting point moves each minute and no store is lost or repeated
+- [ ] A `MarqueeItem` has exactly `id`, `name`, `place` and `price`
 
 **Verification:**
 
-- [x] Browser, desktop and 375 px: seeded approved, range-price and sold digital assets
-- [x] A physical store page and `/store-example` look unchanged
+- [ ] `tests/unit/marquee.test.ts` fails first, then passes, with checks just before and just after 7 and 30 days
+- [ ] `tests/unit/payment.test.ts` covers the new date conversion
 
 **Dependencies:** Task 1 · **Scope:** M
-**Files:** `hooks/useSellerContact.ts`, `SellerContactGate.tsx` + `.module.css`, `DigitalHolderCard.tsx` + `.module.css`
+**Files:** `utils/marquee.ts`, `constant/acceleration.ts`, `utils/payment.ts`, `tests/unit/marquee.test.ts`, `tests/unit/payment.test.ts`
 
-### Task 3: The popup promises contact details, and the old button is gone
+### Checkpoint: Foundation
 
-**Description:** Rewrite `BUYER_CLUB_DIGITAL_COPY`, preselect 數位資產 when a lock opens the popup on a digital page, delete `InquiryCta` and retire the `digital_inquiry` source.
+- [ ] Unit tests, rules tests, lint and build pass
+- [ ] Nothing visible on the site has changed
+
+---
+
+## Phase 2: The row
+
+### Task 3: Paid stores show on the home page, standing still
+
+**Description:** Load running stores with the two queries, cache them for 60 seconds, and render the C2 row under the menu.
 
 **Acceptance criteria:**
 
-- [x] Digital popup copy mentions contact details and the asset link, with no fee and no 申請
-- [x] Opening from a lock on a digital page preselects 數位資產; physical pages preselect nothing; an earlier choice is kept
-- [x] `InquiryCta` and its CSS are deleted, and nothing refers to `digital_inquiry` in code
+- [ ] An approved bundle store shows with 縣市＋區 (or digital types), name and price, and links to its page; the seller card links to `/acceleration`
+- [ ] With no running store, or when the query fails, the row is absent and the page looks as it does today
+- [ ] The page data holds only the four item fields
 
 **Verification:**
 
-- [x] Browser, signed out: open the popup from a lock on a digital and a physical page
-- [x] `grep -rn "digital_inquiry\|InquiryCta" app atoms components constant utils` finds nothing
+- [ ] Browser on dev with 0, 1 and 8 stores, desktop and 375px, compared with C2 in `marquee-preview.html`
+- [ ] The HTML has no `paymentId`, `acceleration` record or seller contact
+
+**Dependencies:** Task 2, and the user's OK to edit mock stores · **Scope:** M
+**Files:** `firebase/serverUtils/marquee.ts`, `firebase/serverUtils/index.ts`, `app/(new)/_components/StoreMarquee/index.tsx`, `StoreMarquee.module.css`, `app/(new)/page.tsx`
+
+### Task 4: The row scrolls and can be stopped
+
+**Description:** Add the client part: measure, scroll only when the cards do not fit, loop without a seam, and pause.
+
+**Acceptance criteria:**
+
+- [ ] It scrolls only when the cards are wider than the space, and measures again after a resize or font load
+- [ ] It pauses on hover, on keyboard focus and with the button; under reduced motion it starts paused and can be scrolled by hand
+- [ ] The second copy is hidden from screen readers and from the Tab key, and the page does not shift
+
+**Verification:**
+
+- [ ] Browser: the loop point, mouse, touch, keyboard and reduced motion, desktop and 375px
+- [ ] No console errors or hydration warnings
+
+**Dependencies:** Task 3 · **Scope:** S
+**Files:** `StoreMarquee/MarqueeTrack.tsx`, `StoreMarquee/index.tsx`, `StoreMarquee.module.css`
+
+### Task 5: The row is on 我要找店 and 數位資產, and clicks are counted
+
+**Description:** Render it on the other two pages and send the click events.
+
+**Acceptance criteria:**
+
+- [ ] The row shows on `/store-list` (also with filters and on page 2) and `/digital-assets`, and on no other page
+- [ ] A store click sends `marquee_store_click` with `store_id` and `page`; the seller card sends `acceleration_cta_click` with `plan: "marquee"`
+- [ ] `docs/analytics-events.md` describes both
+
+**Verification:**
+
+- [ ] Browser: both pages, plus `/sell`, `/store/[id]` and `/faq` without the row
+- [ ] The events appear with the right parameters when clicked
+
+**Dependencies:** Task 4 · **Scope:** M
+**Files:** `store-list/page.tsx`, `digital-assets/page.tsx`, `StoreMarquee/*`, `docs/analytics-events.md`
+
+### Checkpoint: The row
+
+- [ ] A bundle store shows on all three pages, and leaves after it is marked sold
+- [ ] **User looks at it in the browser before I continue**
+
+---
+
+## Phase 3: Admin and seller copy
+
+### Task 6: Admin can turn a Google Form store on and off
+
+**Description:** Add a 跑馬燈 section to the Store List drawer. 開啟 asks for the plan, 關閉 asks for confirmation.
+
+**Acceptance criteria:**
+
+- [ ] An approved store can be turned on as 基礎 7 天, 熱門 30 天 or 急售 30 天, and shows the plan, dates and days left
+- [ ] It can be turned off, or turned on again after it ended
+- [ ] A bundle store shows its days with no button; an unapproved store shows 「上架後才能開啟」
+
+**Verification:**
+
+- [ ] Browser on dev, signed in as admin (the user signs in): on, off, and the drawer still right after a reload
+- [ ] The store appears on `/store-list` within about two minutes, and leaves after it is turned off
+
+**Dependencies:** Tasks 2 and 5 · **Scope:** M
+**Files:** `app/admin/store/_components/MarqueeSection.tsx`, `StoreDetailDrawer.tsx`, `app/admin/store/list/page.tsx`, `firebase/clientUtils/store.ts`
+
+### Task 7: Sellers are told the 加速包 includes the 跑馬燈
+
+**Description:** Add the feature line to the three plans, the pay step note and the bundle payment email.
+
+**Acceptance criteria:**
+
+- [ ] `/acceleration` shows 「跑馬燈曝光 7 天」 on 基礎 and 「跑馬燈曝光 30 天」 on 熱門 and 急售, built from `marqueeDays`
+- [ ] The `/sell` pay step mentions it for stores and digital assets
+- [ ] The bundle email mentions it in HTML and text; the normal payment email does not promise it
+
+**Verification:**
+
+- [ ] `tests/unit/paymentEmail.test.ts` extended; email previewed with `node scripts/preview-payment-emails.mjs`
+- [ ] Browser: `/acceleration`, pay step and `/my-listings`, desktop and 375px
 
 **Dependencies:** Task 2 · **Scope:** M
-**Files:** `constant/buyerClub.ts`, `BuyerClubPopup.tsx`, `atoms/BuyerClubAtom.ts`, `utils/buyerClub.ts`, `InquiryCta.*` (delete)
-
-### Checkpoint 1: the new buyer flow
-
-- [x] Unit tests, lint and build pass
-- [x] Signed-out HTML and public store API of a digital listing contain no phone, LINE, Threads, email, seller name or asset link
-- [x] Member view checked with the user signed in
-- [ ] User review before continuing
+**Files:** `constant/acceleration.ts`, `sell/_components/PayStep/index.tsx`, `lib/payment/emailTemplates.ts`, `tests/unit/paymentEmail.test.ts`
 
 ---
 
-## Phase 2: Remove inquiries
+## Phase 4: Finish
 
-### Task 4: Delete the admin 詢問 page
+### Task 8: Full check and PR prep
 
-**Description:** Remove the admin screen, its APIs and the sidebar item and badge.
-
-**Acceptance criteria:**
-
-- [x] The sidebar has no 詢問 item or badge and makes no count request; an emptied menu group is removed too
-- [x] `/admin/inquiries` and `/api/admin/inquiries*` return 404
-
-**Verification:**
-
-- [ ] The remaining admin menu items still navigate and highlight correctly
-
-**Dependencies:** Task 3 · **Scope:** M (mostly deletions)
-**Files:** `components/AdminSidebar.tsx`, `atoms/InquiryAtom.ts`, `app/admin/inquiries/**`, `app/api/admin/inquiries/**`
-
-### Task 5: Delete the buyer inquiry API and shared modules
-
-**Description:** Remove what is now unused. Firestore documents and the rules tests that deny client access stay.
+**Description:** Check the whole feature against the spec, restore the mock data, and prepare the screenshots.
 
 **Acceptance criteria:**
 
-- [x] `/api/stores/[storeId]/inquiry` returns 404
-- [x] Inquiry types, constants, utils, server functions and `COLLECTIONS.INQUIRY` are gone, with their barrel exports
-- [x] `tests/rules/firestore.test.ts` still covers `mockInquiry` / `prodInquiry`; only its comment changes
+- [ ] Spec success criteria 1–9 checked, with anything unchecked listed
+- [ ] `CLAUDE.md` mentions the row and the admin-only `marquee` field
+- [ ] Mock stores restored; `marquee-preview.html` not committed
 
 **Verification:**
 
-- [x] `grep -rni "inquir" app atoms components constant firebase hooks lib types utils` finds nothing
-- [x] `npm run test:rules` passes
+- [ ] Unit tests, rules tests, lint and build pass
+- [ ] `/api/stores/[storeId]` for a bundle store has no `acceleration` or `marquee`
 
-**Dependencies:** Task 4 · **Scope:** M (mostly deletions)
-**Files:** the inquiry route, `firebase/serverUtils/{inquiry,index}.ts`, `firebase/constants.ts`, `types/{Inquiry,index}.ts`, `constant/inquiry.ts`, `utils/inquiry.ts`, `tests/rules/firestore.test.ts`
+**Dependencies:** Tasks 5, 6 and 7 · **Scope:** S
+**Files:** `CLAUDE.md`, `SPEC.md`, `tasks/todo.md`
 
-### Checkpoint 2
+### Checkpoint: Complete
 
-- [x] Unit tests, rules tests, lint and build pass
-
----
-
-## Phase 3: Copy and docs
-
-### Task 6: Seller copy
-
-**Description:** Tell sellers what members see, before they submit and at the pay step.
-
-**Acceptance criteria:**
-
-- [x] The form says members can see contact details and the asset link, and that screenshots and photos are only for Bezold's review
-- [x] The pay step (buyers foot, preview note, stats line, privacy boxes) says the same, and no longer mentions a buyer's fee
-- [x] The completeness hint no longer mentions 解鎖費
-
-**Verification:**
-
-- [ ] Browser: `/sell?type=digital` form and pay step, desktop and 375 px
-
-**Dependencies:** Task 3 · **Scope:** M
-**Files:** `constant/digitalAsset.ts`, `constant/listingCompleteness.ts`, `DigitalFieldsSection.tsx`, `SellForm.tsx`, `PayStep/index.tsx`
-
-### Task 7: Buyer copy, FAQ, terms and privacy
-
-**Description:** Correct every buyer-facing and legal page. The transfer notes in `constant/digitalAsset.ts` are part of this task.
-
-**Acceptance criteria:**
-
-- [x] `/digital-assets` and the FAQ say members view contact details for free; the FAQ still says sellers pay NT$500
-- [x] Terms §06 becomes 「數位資產賣家資料」 (free for members, what is shown, confidentiality, seller's consent, no guarantee), with no transition clause
-- [x] Privacy §03 says contact details and asset links are shown to verified members only; both pages have a new effective date
-
-**Verification:**
-
-- [x] Browser: a digital page's notes, `/digital-assets`, `/faq`, `/terms`, `/privacy`
-- [ ] User approves the terms and privacy wording
-
-**Dependencies:** Task 3 · **Scope:** L by file count, text only
-**Files:** `constant/digitalAsset.ts`, `digital-assets/page.tsx`, `DigitalAssetsTeaser.tsx`, `faq/page.tsx`, `faqData.tsx`, `terms/page.tsx`, `privacy/page.tsx`
-
-### Task 8: Analytics docs and final sweep
-
-**Description:** Document the event changes and prove nothing old is left.
-
-**Acceptance criteria:**
-
-- [x] `docs/analytics-events.md` adds `asset_link_click`, notes that digital pages now send the contact events, and marks the `digital_inquiry*` events retired with the date
-- [x] Code comments that describe the old paid or anonymous-match flow are corrected
-
-**Verification:**
-
-- [x] `grep -rn "解鎖費\|申請了解\|付費買家" app components constant utils lib` finds nothing
-
-**Dependencies:** Tasks 4–7 · **Scope:** S
-**Files:** `docs/analytics-events.md`, stray comments
-
-### Final checkpoint
-
-- [ ] Spec success criteria 1–7 checked
-- [x] Unit tests, rules tests, lint and build pass
-- [ ] User review → push and PR, with before/after screenshots of the digital page, `/sell` pay step, `/faq` and `/terms`
-- [x] No Firebase deploy needed
+- [ ] User review → push and PR, with before/after screenshots of the three pages, `/acceleration`, the pay step and the admin drawer
+- [ ] After deploy, the user turns on the Google Form stores that should show

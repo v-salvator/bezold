@@ -1,121 +1,125 @@
-# Spec: 數位資產頂讓收費方式比照一般頂讓
+# Spec: 加速包店家跑馬燈
 
-Status: **approved** (2026-12-26). One capability, one PR.
+Status: **approved** (2026-12-27). One capability, one PR.
 
-The previous spec (刊登來源 ＋ 退款紀錄, #144) has shipped (#146, #147); it lives in git history.
+The previous spec (數位資產頂讓收費方式比照一般頂讓) has shipped (#148); it lives in git history.
 
 ## Objective
 
-Make 數位資產頂讓 charge the same way as a normal 頂讓: the seller pays the 刊登費, and the buyer pays nothing but must join 買家俱樂部 (free account, verified email).
+A seller who pays for a 頂讓加速包 gets their listing in a scrolling row under the menu: 7 days for 基礎加速包, 30 days for 熱門 and 急售. Buyers see it on the pages where they look for stores.
 
-|                                  | Normal 頂讓                  | 數位資產 today                                    | 數位資產 after                  |
-| -------------------------------- | ---------------------------- | ------------------------------------------------- | ------------------------------- |
-| Seller                           | 刊登費 NT$500, or the bundle | Same, since 2026-12-01                            | **No change**                   |
-| Buyer                            | Free, members only           | 賣家資料解鎖費 (0.5%, NT$500–5,000), paid by DM   | **Free, members only**          |
-| How the buyer reaches the seller | Contact unlocks on the page  | 「我有興趣，想申請了解」 → admin inbox → DM → pay | **Contact unlocks on the page** |
-
-The seller side already works: `/sell`, `/my-listings`, ECPay, reminders and the approval check do not depend on listing type. This work removes the buyer's fee and the inquiry flow, and corrects the copy.
+The look is **C2** from `marquee-preview.html`: a 56px row (52px at ≤ 720px) with one-line cards, no photo.
 
 ### User stories
 
-- **Visitor:** on a digital asset page I see locked contact details. Clicking a lock opens the 買家俱樂部 popup.
-- **Member:** with a verified email, I see the seller's phone / LINE / Threads / email and the asset link right away, free, and contact the seller myself.
-- **Seller:** before I submit, the form tells me that members will see my contact details and asset link, and that my screenshots stay with Bezold.
-- **Admin:** I no longer handle inquiries or collect 解鎖費 by DM.
+- **Seller:** I paid for a 加速包 and my listing is live, so buyers see it in the 跑馬燈 for the days my plan includes.
+- **Buyer:** I see 地區, 店名 and 價格 moving past, can stop it, and can click through to the store.
+- **Admin:** bundle stores appear on their own. For a Google Form order, I pick the plan and turn the store on, see how many days are left, and can turn it off.
+- **Other sellers:** the last card, 「讓你的店出現在這裡 →」, takes me to `/acceleration`.
 
-### Decisions (confirmed 2026-12-26)
+### Decisions (confirmed 2026-12-27)
 
-| Question                  | Decision                                                                                    |
-| ------------------------- | ------------------------------------------------------------------------------------------- |
-| What a member sees free   | Contact details **and the asset link**. Not the screenshots or photos.                      |
-| Existing digital listings | All switch at release. No per-listing consent field and no individual notice.               |
-| Inquiry flow              | Remove all of it now: button, APIs, admin 詢問 page, sidebar badge. Firestore records stay. |
-| Announcement              | None: no site notice and no message to existing sellers. The change is live on deploy.      |
-| Past 解鎖費 payments      | There are none, and no inquiry is open, so /terms needs no transition clause.               |
+| Question     | Decision                                                                                                                    |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| UI           | C2: cards without photos, below `SiteNav`. The red `LaunchBanner` stays as it is.                                           |
+| Which stores | 刊登＋熱門加速包 automatically; Google Form orders through an admin switch.                                                 |
+| How long     | 基礎 7 days (same as its 站內置頂); 熱門 and 急售 30 days.                                                                  |
+| Which pages  | `/`, `/store-list`, `/digital-assets`                                                                                       |
+| Seller copy  | 「跑馬燈曝光 7 天」 on 基礎, 「跑馬燈曝光 30 天」 on 熱門 and 急售; also the `/sell` pay step and the bundle payment email. |
 
 ### Assumptions (correct me if wrong)
 
-1. "Join 買家俱樂部" means the same gate as normal 頂讓: any signed-in account with a verified email.
-2. The public page stays anonymous: no seller name, photos, asset link or contact details for non-members. The card still says 「數位資產持有人」, for members too.
-3. Only **approved** digital listings reveal anything. The current inquiry flow has the same limit.
-4. The 刊登費 amount, the bundle and the 2026-12-01 start date do not change. Listings created before that date still never pay.
+1. Bundle: the 30 days are the existing 加速包 period (`accelerationWindow`), from the later of approval and payment. Admin switch: 7 or 30 days, by plan, from the moment it is turned on.
+2. Only **approved** listings show. A listing that is sold, sent back to review, rejected or drafted leaves the row; the days keep counting, and it returns if approved again in time.
+3. Digital assets that paid also show, with their type (電商 · 社群) where a store shows 地區.
+4. With no running store the whole row is hidden, including the seller card.
+5. Bundles already running at release show for the days they have left. Past Google Form orders show only if you turn them on.
+6. A bundle listing has no off switch. A refund does not remove it by itself; today bundle refunds are for rejected listings, which never show.
 
 ## Behaviour
 
-### Contact API: `GET /api/stores/[storeId]/contact`
+### Who is in the row
 
-Still the only read path, still behind `verifyUserToken`. The response gains `assetUrl`:
+A pure helper decides, so unit tests can pin it:
+
+| Listing                                                      | Shown                     |
+| ------------------------------------------------------------ | ------------------------- |
+| Approved, bundle period running                              | Yes                       |
+| Approved, switched on as 基礎, less than 7 days ago          | Yes                       |
+| Approved, switched on as 熱門 or 急售, less than 30 days ago | Yes                       |
+| Both of the above                                            | Once, until the later end |
+| Bundle paid, not approved yet                                | No                        |
+| Pending, rejected, draft, sold, or no status                 | No                        |
+| Both periods over, or never paid                             | No                        |
+
+- **Order:** a stable order whose starting point moves one place each minute, so no seller is always first or last.
+- **Freshness:** the list is cached for 60 seconds and shared by the three pages. A change shows within about a minute or two on `/store-list` and `/digital-assets`. The home page is rebuilt on the first visit after 60 seconds, so that one visitor can still see the older row.
+- **Failure:** if the query fails, the row is hidden and the page still loads.
+
+### Data
+
+One new optional admin-only field on `Store` / `StoreDoc`:
 
 ```ts
-export interface StoreContact extends SellerContact {
-  assetUrl: string; // * "" on physical stores and whenever contact is withheld
-}
+// * admin turned the 跑馬燈 on for a Google Form 加速包
+marquee?: { plan: AccelerationPlanId; startedAt: Date }; // * "basic" | "hot" | "urgent"
 ```
 
-| Listing                              | Response                      |
-| ------------------------------------ | ----------------------------- |
-| Physical                             | As today, plus `assetUrl: ""` |
-| Digital, approved                    | Contact and `assetUrl`        |
-| Digital, any other or missing status | All fields `""`               |
-| Not signed in / email not verified   | 401 / 403, as today           |
+- Each plan in `ACCELERATION_PLANS` gains `marqueeDays` (7 / 30 / 30). The end date is derived from it, never stored, and the feature text is built from it, so copy and behaviour cannot drift.
+- `mapStoreDoc` and the client `storeConverter` convert it to a `Date`.
+- Read: two queries, `acceleration.source == "bundle"` and `marquee.startedAt >= now − 30 days` (the longest plan), merged by id. The exact period per plan is then checked in memory. Both use Firestore's automatic single-field indexes, so `firestore.indexes.json` does not change.
+- Rules: no change. Admins may already write any store field and sellers only listed ones. New tests prove a seller cannot set or change `marquee`.
+- The seller forms do not get this field.
 
-- The choice of fields lives in a pure helper, so a unit test can pin it.
-- `assetUrl` is returned only when it starts with `http://` or `https://`, otherwise `""`. Only the form checks this today, so a stored `javascript:` link must never become a clickable link.
-- `verificationImages` and `images` never appear in the response.
-- `omitSellerContact()` does not change: public payloads stay blank.
+The browser receives only this, never the store document:
 
-### Digital asset page
+```ts
+type MarqueeItem = { id: string; name: string; place: string; price: string };
+```
 
-`DigitalHolderCard` drops `InquiryCta` and reuses `SellerContactLines` and `SellerContactCta`:
+`place` is 縣市＋區 or the digital types, never the street address. `price` uses the existing `formatPriceRange` (NT$ 168 萬, 面議, 免頂讓金).
 
-| Viewer                  | Sees                                                                                                        |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Signed out              | Blurred placeholders and locked buttons; a click opens the popup                                            |
-| Signed in, not verified | The same, leading to `/verify-email` and back                                                               |
-| Member                  | Real contact details, contact buttons, and 「查看資產連結」 (new tab, `rel="noopener noreferrer nofollow"`) |
-| Anyone, sold listing    | No contact block; 「此資產已頂讓，不再開放聯繫」                                                            |
+**Fix included:** `omitSellerContact()` does not remove `acceleration`, although its type says admin-only. Public store responses can therefore include the payment id and paid time. It will drop both `acceleration` and `marquee`.
 
-- The locked state looks the same whatever the seller filled in.
-- The 「付費查看」 badge becomes 「會員免費查看」.
-- `StorePriceCard` and `/store-example` look and behave as before.
+### The row
 
-### 買家俱樂部 popup
+- Scrolls left at about 45px per second, and only when the cards are wider than the space. Otherwise it stands still, aligned left, with no pause button.
+- Pauses on hover, on keyboard focus, and with a visible pause / play button (WCAG 2.2.2).
+- With `prefers-reduced-motion` it starts paused and can be swiped or scrolled by hand.
+- The second copy that makes the loop seamless is `aria-hidden` and cannot be focused.
+- Height is fixed from the first HTML, so nothing jumps when it starts moving.
+- Long names are cut with 「…」 so one store cannot fill the row.
+- A card opens `/store/{id}`; the seller card opens `/acceleration`.
 
-- `BUYER_CLUB_DIGITAL_COPY` promises contact details and the asset link after joining, with no fee and no 申請.
-- 數位資產 is still preselected as the category. That now triggers when a contact lock opens the popup on a digital page, because the `digital_inquiry` source is gone.
+### Admin (Store List drawer)
 
-### Removed
+A 跑馬燈 line for each store:
 
-- `InquiryCta` and its CSS, `/api/stores/[storeId]/inquiry`, `/api/admin/inquiries/**`, `/admin/inquiries`, the 詢問 menu item and badge.
-- `types/Inquiry.ts`, `constant/inquiry.ts`, `utils/inquiry.ts`, `atoms/InquiryAtom.ts`, `firebase/serverUtils/inquiry.ts`, `COLLECTIONS.INQUIRY`, the `digital_inquiry` popup source.
-- **Kept:** the `prodInquiry` / `mockInquiry` documents, and the rules tests proving clients cannot read them (they hold buyers' personal data).
+| State                  | Shows                                     | Action                                         |
+| ---------------------- | ----------------------------------------- | ---------------------------------------------- |
+| Bundle running         | 跑馬燈・剩 N 天（隨熱門加速包）           | None                                           |
+| Switched on            | Plan, start and end date, 跑馬燈・剩 N 天 | 關閉                                           |
+| Approved, off or ended | 未開啟 / 已結束                           | 開啟: pick 基礎 7 天, 熱門 30 天 or 急售 30 天 |
+| Not approved           | 上架後才能開啟                            | Disabled                                       |
+
+開啟 and 關閉 ask for confirmation. Turning on after it ended starts a new period. To correct a wrong plan, turn it off and on again.
 
 ### Copy
 
-No page mentions 解鎖費 or 申請了解.
-
-| File                                                       | Change                                                                                                                    |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `constant/digitalAsset.ts`                                 | Subtitle, public warning, transfer notes 1–2, screenshot guide                                                            |
-| `constant/buyerClub.ts`, `constant/listingCompleteness.ts` | Popup copy; completeness hint                                                                                             |
-| `components/storeForm/DigitalFieldsSection.tsx`            | Asset link note: 不會公開；加入買家俱樂部的會員可以看到                                                                   |
-| `sell/_components/SellForm.tsx`, `PayStep/index.tsx`       | Early-listing and photo notes; buyers foot, preview note, stats line, privacy boxes                                       |
-| `digital-assets/page.tsx`, `DigitalAssetsTeaser.tsx`       | Meta description; step copy                                                                                               |
-| `faq/_components/faqData.tsx`, `faq/page.tsx`              | Rewrite the three digital answers and the section subtitle                                                                |
-| `terms/page.tsx`                                           | §06 becomes 「數位資產賣家資料」: free for members, what is shown, confidentiality, seller's consent. New effective date. |
-| `privacy/page.tsx`                                         | §03 says contact is 公開顯示; correct it to members only and add the asset link. New effective date.                      |
-
-Final wording is reviewed by the user in the PR. /terms and /privacy should get a legal read.
+| Where                           | Change                                                                                                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `constant/acceleration.ts`      | 「跑馬燈曝光 7 天」 (基礎) or 「跑馬燈曝光 30 天」 (熱門, 急售) in `features`, after the 置頂 line. `/acceleration` and `PlanChoice` read it from there. |
+| `/sell` pay step preview note   | Mentions 跑馬燈 with 置頂 and Google 廣告, for stores and digital assets                                                                                 |
+| `lib/payment/emailTemplates.ts` | The bundle note mentions 跑馬燈                                                                                                                          |
 
 ### Analytics (`docs/analytics-events.md`)
 
-- Digital pages now send the existing `contact_gate_view`, `contact_gate_click` and `seller_contact_*` events, so they appear in admin store analytics with no extra work.
-- New: `asset_link_click` (`store_id`), when a member opens the asset link.
-- `digital_inquiry_click`, `digital_inquiry_submit` and the `digital_inquiry` entry point are marked retired, with the date.
+- New `marquee_store_click` with `store_id` and `page` (`home`, `store_list`, `digital_assets`).
+- The seller card sends the existing `acceleration_cta_click` with a new `plan` value, `marquee`.
 
 ## Tech Stack
 
-Next.js 14 App Router, TypeScript, Jotai, CSS Modules + Tailwind, Firebase. No new dependency, Firestore field, index, rule or environment variable.
+Next.js 14 App Router, TypeScript, CSS Modules + Tailwind, Ant Design (admin), Firebase. No new dependency, index, rule or environment variable. One new Firestore field.
 
 ## Commands
 
@@ -132,70 +136,66 @@ npm run build
 ## Project Structure
 
 ```
-app/api/stores/[storeId]/contact/route.ts    → returns contact + assetUrl
-app/(new)/store/[storeId]/_components/       → DigitalHolderCard, SellerContactGate, BuyerClubPopup
-hooks/useSellerContact.ts                    → carries assetUrl
-utils/storeContact.ts                        → new pure helper
-types/User.ts                                → StoreContact
-tests/unit/storeContact.test.ts              → new
+app/(new)/_components/StoreMarquee/          → index.tsx (server: loads items), MarqueeTrack.tsx (client), StoreMarquee.module.css
+app/(new)/page.tsx, store-list/, digital-assets/  → render it after SiteNav
+firebase/serverUtils/marquee.ts              → the two queries + 60 s cache
+firebase/clientUtils/store.ts                → admin on / off writes, date conversion
+utils/marquee.ts                             → pure helpers: period, who shows, order, item shape
+utils/store.ts                               → omitSellerContact drops both fields
+app/admin/store/_components/                 → 跑馬燈 line in the drawer
+tests/unit/marquee.test.ts                   → new
+tests/unit/storeContact.test.ts, tests/rules/stores.test.ts → extended
 ```
 
 ## Code Style
 
-Pure helpers use relative runtime imports, readable names and `// *` comments for the why:
+Pure helpers use relative runtime imports, take `now` as an argument, and explain the why in `// *` comments:
 
 ```ts
-// * what a verified member may read. Digital assets open only once approved;
-// * screenshots are never part of this, they stay with Bezold.
-export const memberContact = (store: ContactSource): StoreContact => {
-  if (!isContactOpen(store)) return EMPTY_STORE_CONTACT;
-  const { userInfo } = store;
-  return {
-    phone: userInfo?.phone ?? "",
-    lineId: userInfo?.lineId ?? "",
-    threadsId: userInfo?.threadsId ?? "",
-    email: userInfo?.email ?? "",
-    assetUrl: isDigital(store) ? safeHttpUrl(store.assetUrl) : "",
-  };
-};
+// * a listing leaves the row the moment it stops being buyable, even with
+// * paid days left
+export const isInMarquee = (store: MarqueeSource, now = new Date()) =>
+  store.status === STORE_STATUS.APPROVED &&
+  marqueeWindow(store, now).state === MARQUEE_STATE.RUNNING;
 ```
 
 An element with a CSS module class takes no Tailwind classes. Use `cn()` for conditional classes.
 
 ## Testing Strategy
 
-- **Unit, written first** (`tests/unit/storeContact.test.ts`): digital by status (approved, pending, rejected, draft, sold, missing); physical unchanged for every status; missing `userInfo` gives `""`; unsafe or empty `assetUrl` gives `""`; the result has exactly the five keys, so screenshots cannot leak.
-- **Rules:** no change; the existing suite, inquiry tests included, still passes.
-- **Browser (dev, mock data):** signed out, unverified, member and sold on a digital page; one physical page and `/store-example` for regressions; 375 px and desktop. The signed-out sign-up check is the user's.
-- **Leak check:** the signed-out HTML of a digital page contains no phone, LINE, email, seller name or asset link.
-- **PR:** before/after screenshots of the digital page, `/sell` pay step, `/faq` and `/terms`.
+- **Unit, written first:** every row of the "Who is in the row" table; the 7-day and 30-day edges just before and just after; the later of two periods; order moves by minute and keeps every store; an item has exactly four keys; `omitSellerContact` drops both fields.
+- **Rules:** a seller cannot create or update `marquee`; an admin can set and delete it.
+- **Browser (dev, mock data):** 0, 1 and 8 stores at 375px and desktop on the three pages; pause button, hover, keyboard, reduced motion; admin on and off.
+- **PR:** before/after screenshots of the three pages, `/acceleration`, the pay step and the admin drawer.
 
 ## Boundaries
 
-- **Always:** keep contact and `assetUrl` out of public payloads; read them only through the contact route; run unit tests, lint, prettier and build before handing over; let the user review before committing.
-- **Ask first:** changing the 刊登費 or bundle; showing screenshots or the seller's name; new Firestore fields; reading prod data; emailing sellers or buyers.
-- **Never:** delete inquiry records; weaken `verifyUserToken`; edit rules or indexes in the Firebase console; push to `main`.
+- **Always:** send the browser only `MarqueeItem`; use `COLLECTIONS.STORE`; run unit tests, rules tests, lint, prettier and build before handing over; let the user review before committing.
+- **Ask first:** showing it on more pages; changing prices or the 7 / 30 days; any other new Firestore field; reading or writing prod data.
+- **Never:** show a listing that is not approved; put seller contact, street address or payment data in the row; edit rules or indexes in the Firebase console; push to `main`; commit `marquee-preview.html`.
 
 ## Success Criteria
 
-1. A verified member sees contact details and the asset link on an approved digital listing without paying or applying.
-2. A signed-out or unverified visitor gets neither, in the page, its HTML or the API.
-3. Screenshots and photos reach no buyer through any page or API.
-4. 「我有興趣，想申請了解」, the inquiry APIs and the admin 詢問 page are gone; their URLs return 404.
-5. `grep -rn "解鎖費\|申請了解" app components constant utils lib` finds nothing.
-6. Normal 頂讓 pages, seller payment and `/my-listings` behave as before.
-7. Unit tests, rules tests, lint and build pass.
+1. An approved listing with a running bundle appears on the three pages with no admin action, and is gone after its 30 days.
+2. An admin can turn on an approved Google Form store; it shows for 7 days (基礎) or 30 days (熱門, 急售), or until turned off.
+3. A listing marked sold or sent back to review leaves the row within the freshness times above.
+4. With no running store, the three pages look as they do today.
+5. No other page shows the row.
+6. The row can be paused by mouse, touch and keyboard, does not move by itself under reduced motion, and causes no layout shift.
+7. Neither the page data nor `/api/stores/*` contains the store's `acceleration` or `marquee` field.
+8. All three plans, with the right number of days, the pay step and the bundle email mention the 跑馬燈.
+9. Unit tests, rules tests, lint and build pass.
 
 ## Rollout (the user)
 
-Merge and deploy. No Firebase deploy is needed, and there is nothing to finish or announce first.
+Merge and deploy; no Firebase deploy is needed. Then turn on any Google Form stores that should show.
 
 ## Known limits
 
-- Any free account can see which asset is for sale and who sells it. The fee used to filter for serious buyers; an email check is a much lower bar.
-- Existing sellers accepted terms that shared their data only with paying buyers. The user decided on 2026-12-26 to switch them without notice, knowing that and the 7-day announcement promised in /terms §08.
-- /terms §03 still says only physical stores are accepted, which contradicts digital listings. It was already there and is not changed here unless the user asks.
+- With many stores the loop is long: 8 stores take about a minute, so a short visit does not show them all. The changing start point spreads this fairly.
+- Sellers do not see their 跑馬燈 days on `/my-listings` for Google Form orders; bundle sellers see the same 30 days in the existing 熱門加速包 box.
+- Clicks are in GA4, but admin store analytics does not show them.
 
 ## Open Questions
 
-None.
+None. Please check the assumptions above.
