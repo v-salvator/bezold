@@ -140,6 +140,15 @@ describe("marqueeWindow", () => {
     assert.equal(isInMarquee(switchLonger, after(35)), true);
   });
 
+  it("never shows more days than the plan has when the clocks differ", () => {
+    const slowClock = new Date(start.getTime() - 5000);
+    const period = marqueeWindow(
+      { ...approved, ...switchedOn("basic") },
+      slowClock,
+    );
+    assert.equal(period.daysLeft, 7);
+  });
+
   it("is ended once the days are over", () => {
     const period = marqueeWindow(
       { ...approved, ...switchedOn("basic") },

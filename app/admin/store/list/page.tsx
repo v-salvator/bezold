@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { getStores } from "@/firebase/clientUtils";
 import {
+  startMarqueeAsAdmin,
+  stopMarqueeAsAdmin,
   updateStoreStatusAsAdmin,
   waiveListingFeeAsAdmin,
 } from "@/firebase/clientUtils";
@@ -61,6 +63,7 @@ import {
   ListingFeeCell,
   ListingFeeSection,
 } from "../_components/ListingFeeInfo";
+import { MarqueeSection } from "../_components/MarqueeSection";
 import {
   isListingFeeReminderEligible,
   isListingFeeSettled,
@@ -70,6 +73,7 @@ import {
   ACCELERATION_BUNDLE_PRICE,
   LISTING_FEE_STATUS,
 } from "@/constant/payment";
+import type { AccelerationPlan } from "@/constant/acceleration";
 
 type StatusFilter = StoreStatus | "all";
 
@@ -106,6 +110,7 @@ export default function List() {
   const [waiving, setWaiving] = useState<string | null>(null);
   const [syncing, setSyncing] = useState<string | null>(null);
   const [reminding, setReminding] = useState<string | null>(null);
+  const [switchingMarquee, setSwitchingMarquee] = useState<string | null>(null);
   const [bulkUpdating, setBulkUpdating] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -387,6 +392,45 @@ export default function List() {
           messageApi.error("更新失敗，請稍後再試");
         } finally {
           setWaiving(null);
+        }
+      },
+    });
+  };
+
+  // * 跑馬燈 on (a plan) or off (null), for a 加速包 paid through the Google Form
+  const handleMarqueeChange = (store: Store, plan: AccelerationPlan | null) => {
+    modal.confirm({
+      title: plan ? `開啟跑馬燈 ${plan.marqueeDays} 天？` : "關閉跑馬燈？",
+      content: plan
+        ? `「${store.storeName}」會以${plan.name}從現在開始顯示 ${plan.marqueeDays} 天。請先確認已收到款項。`
+        : `「${store.storeName}」會從跑馬燈移除，剩餘天數不會保留。`,
+      okText: plan ? "開啟" : "關閉",
+      cancelText: "取消",
+      onOk: async () => {
+        setSwitchingMarquee(store.id);
+        try {
+          await (plan
+            ? startMarqueeAsAdmin(store.id, plan.id)
+            : stopMarqueeAsAdmin(store.id));
+          const now = new Date();
+          setStores((previous) =>
+            previous.map((candidate) => {
+              if (candidate.id !== store.id) return candidate;
+              const { marquee: _previous, ...rest } = candidate;
+              return {
+                ...rest,
+                updateTime: now,
+                ...(plan && { marquee: { plan: plan.id, startedAt: now } }),
+              };
+            }),
+          );
+          messageApi.success(
+            plan ? "已開啟，約 2 分鐘內顯示" : "已關閉，約 2 分鐘內移除",
+          );
+        } catch {
+          messageApi.error("更新失敗，請稍後再試");
+        } finally {
+          setSwitchingMarquee(null);
         }
       },
     });
@@ -975,6 +1019,15 @@ export default function List() {
                   </>
                 )
               }
+            />
+          )
+        }
+        marqueeSection={
+          activeStore && (
+            <MarqueeSection
+              store={activeStore}
+              switching={switchingMarquee === activeStoreId}
+              onChange={handleMarqueeChange}
             />
           )
         }

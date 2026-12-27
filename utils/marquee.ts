@@ -34,11 +34,11 @@ const switchWindow = (
   { plan, startedAt }: NonNullable<Store["marquee"]>,
   now: Date,
 ): MarqueeWindow => {
-  const endsAt = new Date(startedAt.getTime() + marqueeDaysOf(plan) * DAY_MS);
-  const daysLeft = Math.max(
-    0,
-    Math.ceil((endsAt.getTime() - now.getTime()) / DAY_MS),
-  );
+  const days = marqueeDaysOf(plan);
+  const endsAt = new Date(startedAt.getTime() + days * DAY_MS);
+  const remaining = Math.ceil((endsAt.getTime() - now.getTime()) / DAY_MS);
+  // * capped: startedAt is the server's clock, `now` may be a slower one
+  const daysLeft = Math.min(days, Math.max(0, remaining));
   return {
     state: daysLeft > 0 ? MARQUEE_STATE.RUNNING : MARQUEE_STATE.ENDED,
     source: "switch",

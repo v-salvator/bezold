@@ -6,6 +6,7 @@ import {
   getDoc,
   updateDoc,
   doc,
+  deleteField,
   Timestamp,
   query,
   orderBy,
@@ -18,6 +19,7 @@ import type { Store, StoreDoc, StoreStatus } from "@/types";
 import { COLLECTIONS } from "@/firebase/constants";
 import { listingFeeDates } from "@/utils/payment";
 import { LISTING_FEE_STATUS } from "@/constant/payment";
+import type { AccelerationPlanId } from "@/constant/acceleration";
 
 const COLLECTION = COLLECTIONS.STORE;
 
@@ -131,6 +133,25 @@ export const waiveListingFeeAsAdmin = async (
 ) => {
   await updateDoc(doc(db, COLLECTION, storeId), {
     listingFee: { status: LISTING_FEE_STATUS.WAIVED, waivedBy: adminUid },
+    updateTime: serverTimestamp(),
+  });
+};
+
+// * admin 跑馬燈 switch, for a 加速包 ordered through the Google Form: the days
+// * of `plan` start now. 熱門加速包 bought with the listing needs no switch.
+export const startMarqueeAsAdmin = async (
+  storeId: string,
+  plan: AccelerationPlanId,
+) => {
+  await updateDoc(doc(db, COLLECTION, storeId), {
+    marquee: { plan, startedAt: serverTimestamp() },
+    updateTime: serverTimestamp(),
+  });
+};
+
+export const stopMarqueeAsAdmin = async (storeId: string) => {
+  await updateDoc(doc(db, COLLECTION, storeId), {
+    marquee: deleteField(),
     updateTime: serverTimestamp(),
   });
 };

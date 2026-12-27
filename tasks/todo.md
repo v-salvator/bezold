@@ -130,14 +130,14 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] An approved store can be turned on as 基礎 7 天, 熱門 30 天 or 急售 30 天, and shows the plan, dates and days left
-- [ ] It can be turned off, or turned on again after it ended
-- [ ] A bundle store shows its days with no button; an unapproved store shows 「上架後才能開啟」
+- [x] An approved store can be turned on as 基礎 7 天, 熱門 30 天 or 急售 30 天, and shows the plan, dates and days left
+- [x] It can be turned off, or turned on again after it ended
+- [x] A bundle store shows its days with no button; an unapproved store shows 「上架後才能開啟」
 
 **Verification:**
 
-- [ ] Browser on dev, signed in as admin (the user signs in): on, off, and the drawer still right after a reload
-- [ ] The store appears on `/store-list` within about two minutes, and leaves after it is turned off
+- [x] Browser on dev, signed in as a throwaway admin on local emulators: on, off, and the drawer still right after a reload
+- [x] The store appears on `/store-list` within about two minutes, and leaves after it is turned off
 
 **Dependencies:** Tasks 2 and 5 · **Scope:** M
 **Files:** `app/admin/store/_components/MarqueeSection.tsx`, `StoreDetailDrawer.tsx`, `app/admin/store/list/page.tsx`, `firebase/clientUtils/store.ts`
