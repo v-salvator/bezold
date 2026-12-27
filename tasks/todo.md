@@ -67,16 +67,16 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] An approved bundle store shows with 縣市＋區 (or digital types), name and price, and links to its page; the seller card links to `/acceleration`
-- [ ] With no running store, or when the query fails, the row is absent and the page looks as it does today
-- [ ] The page data holds only the four item fields
+- [x] An approved bundle store shows with 縣市＋區 (or digital types), name and price, and links to its page; the seller card links to `/acceleration`
+- [x] With no running store, or when the query fails, the row is absent and the page looks as it does today
+- [x] The page data holds only the four item fields
 
 **Verification:**
 
-- [ ] Browser on dev with 0, 1 and 8 stores, desktop and 375px, compared with C2 in `marquee-preview.html`
-- [ ] The HTML has no `paymentId`, `acceleration` record or seller contact
+- [x] Browser on dev (Firestore emulator, so no shared mock data was edited) with 0, 1 and 8 stores, desktop and 375px, compared with C2 in `marquee-preview.html`
+- [x] The HTML has no `paymentId`, `acceleration` record or seller contact
 
-**Dependencies:** Task 2, and the user's OK to edit mock stores · **Scope:** M
+**Dependencies:** Task 2 · **Scope:** M
 **Files:** `firebase/serverUtils/marquee.ts`, `firebase/serverUtils/index.ts`, `app/(new)/_components/StoreMarquee/index.tsx`, `StoreMarquee.module.css`, `app/(new)/page.tsx`
 
 ### Task 4: The row scrolls and can be stopped
