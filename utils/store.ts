@@ -87,7 +87,7 @@ export const formatDigitalTypes = (digitalTypes?: DigitalAssetType[]) =>
     .map((type) => DIGITAL_ASSET_TYPE_LABEL[type])
     .join(" · ");
 
-function tagRibbon(store: Store): StoreCard["ribbon"] {
+export function tagRibbon(store: Pick<Store, "tags">): StoreCard["ribbon"] {
   const tags = store.tags ?? [];
   const ribbonTag = RIBBON_PRIORITY.find((tag) => tags.includes(tag));
   return ribbonTag ? RIBBON_DISPLAY[ribbonTag] : undefined;
@@ -171,6 +171,37 @@ export function digitalAssetToCard(store: Store): StoreCard {
 export function toCard(store: Store): StoreCard {
   return isDigitalAsset(store) ? digitalAssetToCard(store) : storeToCard(store);
 }
+
+/** The public fields a DigitalAssetCard shows. */
+export type DigitalAssetSummary = Pick<
+  Store,
+  | "id"
+  | "storeName"
+  | "description"
+  | "status"
+  | "tags"
+  | "digitalTypes"
+  | "operatingYears"
+  | "monthlyRevenue"
+  | "price"
+  | "priceMax"
+  | "priceNegotiable"
+>;
+
+/** Only what the card needs, so a client component never gets the whole store. */
+export const toDigitalAssetSummary = (store: Store): DigitalAssetSummary => ({
+  id: store.id,
+  storeName: store.storeName,
+  description: store.description,
+  status: store.status,
+  tags: store.tags,
+  digitalTypes: store.digitalTypes,
+  operatingYears: store.operatingYears,
+  monthlyRevenue: store.monthlyRevenue,
+  price: store.price,
+  priceMax: store.priceMax,
+  priceNegotiable: store.priceNegotiable,
+});
 
 /**
  * The home page's shorter card: no description, no empty specs, and the rent

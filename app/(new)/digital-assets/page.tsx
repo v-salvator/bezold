@@ -10,7 +10,7 @@ import DigitalAssetResults from "./_components/DigitalAssetResults";
 import DigitalAssetsTeaser from "./_components/DigitalAssetsTeaser";
 import { getDigitalAssets } from "@/firebase/serverUtils/store";
 import { STORE_STATUS } from "@/types";
-import { toCard } from "@/utils/store";
+import { toDigitalAssetSummary } from "@/utils/store";
 import {
   filterByDigitalAssetTab,
   isDigitalAssetsLaunched,
@@ -68,11 +68,7 @@ export default async function DigitalAssetsPage({ searchParams }: PageProps) {
   );
 
   // * approved first, then sold — each keeps the query's newest-first order
-  const results = [...approvedAssets, ...soldAssets].map((store) => ({
-    id: store.id,
-    sold: store.status === STORE_STATUS.SOLD,
-    card: toCard(store),
-  }));
+  const results = [...approvedAssets, ...soldAssets].map(toDigitalAssetSummary);
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL;
 
