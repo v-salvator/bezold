@@ -27,29 +27,31 @@ export default function HeroSplit() {
       </p>
 
       <div className={styles.split}>
-        {/* phones: tabs that show one side at a time (CSS only, no JS) */}
+        {/* phones: a switch that shows one side at a time (CSS only, no JS).
+            The inputs come first so they can style everything after them. */}
         <input
           type="radio"
           name="hero-side"
           id="hero-side-buy"
-          className={cn(styles.tabInput, styles.buyInput)}
+          className={cn(styles.sideInput, styles.buyInput)}
           defaultChecked
         />
-        <label htmlFor="hero-side-buy" className={styles.tab}>
-          我要找店
-        </label>
         <input
           type="radio"
           name="hero-side"
           id="hero-side-sell"
-          className={cn(styles.tabInput, styles.sellInput)}
+          className={cn(styles.sideInput, styles.sellInput)}
         />
-        <label
-          htmlFor="hero-side-sell"
-          className={cn(styles.tab, styles.sellTab)}
-        >
-          我要頂出
-        </label>
+        <div className={styles.switchBar}>
+          <div className={styles.switch}>
+            <label htmlFor="hero-side-buy" className={styles.buyLabel}>
+              我要找店
+            </label>
+            <label htmlFor="hero-side-sell" className={styles.sellLabel}>
+              我要頂出
+            </label>
+          </div>
+        </div>
 
         <div className={`${styles.col} ${styles.buy}`}>
           <div className={styles.lab}>FOR BUYERS · 買家</div>
