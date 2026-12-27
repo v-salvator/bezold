@@ -47,6 +47,8 @@ interface StoreDetailDrawerProps {
   statusSection: React.ReactNode;
   /** Store List's 刊登費 section; drafts have none. */
   listingFeeSection?: React.ReactNode;
+  /** Store List's 跑馬燈 section; drafts have none. */
+  marqueeSection?: React.ReactNode;
   /** Store List's 追蹤信 section (follow-up emails); drafts have none. */
   followUpSection?: React.ReactNode;
   /** Store List's 頂讓回饋 section, for sold stores only. */
@@ -62,6 +64,7 @@ export default function StoreDetailDrawer({
   deleting,
   statusSection,
   listingFeeSection,
+  marqueeSection,
   followUpSection,
   feedbackSection,
   onClose,
@@ -108,6 +111,10 @@ export default function StoreDetailDrawer({
 
           {listingFeeSection && (
             <DrawerSection title="刊登費">{listingFeeSection}</DrawerSection>
+          )}
+
+          {marqueeSection && (
+            <DrawerSection title="跑馬燈">{marqueeSection}</DrawerSection>
           )}
 
           <DrawerSection title="資料">

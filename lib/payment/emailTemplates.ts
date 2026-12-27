@@ -126,7 +126,7 @@ export const listingFeePaidEmail = (
   const itemLabel = input.bundle ? "頂讓刊登＋熱門加速包" : "頂讓刊登";
   const feeLabel = input.bundle ? "刊登費＋熱門加速包" : "刊登費";
   const accelerationNote =
-    "熱門加速包的 30 天從刊登上架那天開始算，上架後我們就會開始投放廣告並置頂您的刊登。";
+    "熱門加速包的 30 天從刊登上架那天開始算，上架後我們就會開始投放廣告、置頂您的刊登，並讓它出現在網站的跑馬燈。";
 
   const html = shell({
     preheader: `已收到「${input.storeName}」的${feeLabel} ${input.amountLabel}，謝謝您。`,

@@ -5,6 +5,7 @@ import type {
   PAYMENT_PURPOSE,
   PAYMENT_STATUS,
 } from "@/constant/payment";
+import type { AccelerationPlanId } from "@/constant/acceleration";
 import type { CheckoutClient } from "@/lib/analytics/measurementProtocol";
 
 export type ListingFeeStatus =
@@ -43,6 +44,13 @@ export interface StoreAcceleration<TimeType = Date> {
   source: "bundle";
   paymentId: string;
   paidAt: TimeType;
+}
+
+// * 跑馬燈 for a 加速包 ordered through the Google Form, switched on by an
+// * admin. The end is derived from the plan's marqueeDays, not stored.
+export interface StoreMarquee<TimeType = Date> {
+  plan: AccelerationPlanId;
+  startedAt: TimeType;
 }
 
 export interface ListingFeeReminder<TimeType = Date> {

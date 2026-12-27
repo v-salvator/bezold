@@ -7,6 +7,7 @@ import {
   arrayUnion,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -202,6 +203,8 @@ for (const collectionName of STORE_COLLECTIONS) {
         "a 熱門加速包 record",
         { acceleration: { plan: "hot", source: "bundle", paymentId: "pay1" } },
       ],
+      // * 跑馬燈 days are switched on by admins only
+      ["a 跑馬燈 record", { marquee: { plan: "hot" } }],
       ["an unknown source", { acquisitionSource: "tiktok" }],
       ["a non-string source", { acquisitionSource: 1 }],
       [
@@ -398,6 +401,8 @@ for (const collectionName of STORE_COLLECTIONS) {
       ["listingFeeReminder", { sentCount: 0 }],
       // * 熱門加速包 bought with the listing — written only by ECPay callbacks
       ["acceleration", { plan: "hot", source: "bundle", paymentId: "pay1" }],
+      // * 跑馬燈 days — written only by admins
+      ["marquee", { plan: "urgent", startedAt: Timestamp.now() }],
       // * 「您從哪裡知道 Bezold？」 is answered once, on /sell
       ["acquisitionSource", "google_ads"],
       ["acquisitionSourceOther", "改過的來源"],
@@ -523,6 +528,25 @@ for (const collectionName of STORE_COLLECTIONS) {
       await assertSucceeds(
         updateDoc(doc(admin.firestore(), storePath), {
           listingFee: { status: "waived", waivedBy: UID.admin },
+          updateTime: serverTimestamp(),
+        }),
+      );
+    });
+
+    // * Store List drawer 跑馬燈 → startMarqueeAsAdmin / stopMarqueeAsAdmin
+    it("an admin can switch the 跑馬燈 on and off", async () => {
+      await seed(env, storePath, storeDoc({ status: "approved" }));
+      const { admin } = actors(env);
+      const storeRef = doc(admin.firestore(), storePath);
+      await assertSucceeds(
+        updateDoc(storeRef, {
+          marquee: { plan: "basic", startedAt: serverTimestamp() },
+          updateTime: serverTimestamp(),
+        }),
+      );
+      await assertSucceeds(
+        updateDoc(storeRef, {
+          marquee: deleteField(),
           updateTime: serverTimestamp(),
         }),
       );

@@ -17,11 +17,23 @@ export interface AccelerationPlan {
   name: string;
   price: string;
   rows: AccelerationPlanRow[];
+  /** Days in the 跑馬燈 (StoreMarquee) that come with the plan. */
+  marqueeDays: number;
   features: string[];
   cta: string;
   featured?: boolean;
   badge?: string;
 }
+
+// * one number drives both the 跑馬燈 (utils/marquee.ts) and what we promise
+const MARQUEE_DAYS: Record<AccelerationPlanId, number> = {
+  basic: 7,
+  hot: 30,
+  urgent: 30,
+};
+
+const marqueeFeature = (planId: AccelerationPlanId) =>
+  `跑馬燈曝光 ${MARQUEE_DAYS[planId]} 天`;
 
 export const ACCELERATION_PLANS: AccelerationPlan[] = [
   {
@@ -35,7 +47,13 @@ export const ACCELERATION_PLANS: AccelerationPlan[] = [
       { icon: "period", text: "投放期間：14 天" },
       { icon: "views", text: "預估瀏覽店家資料：25–60 人" },
     ],
-    features: ["BEZOLD 站內置頂 7 天", "BEZOLD 社群曝光 1 次", "結案報告"],
+    marqueeDays: MARQUEE_DAYS.basic,
+    features: [
+      "BEZOLD 站內置頂 7 天",
+      marqueeFeature("basic"),
+      "BEZOLD 社群曝光 1 次",
+      "結案報告",
+    ],
     cta: "選擇基礎方案",
   },
   {
@@ -51,7 +69,13 @@ export const ACCELERATION_PLANS: AccelerationPlan[] = [
       { icon: "period", text: "投放期間：30 天" },
       { icon: "views", text: "預估瀏覽店家資料：55–130 人" },
     ],
-    features: ["BEZOLD 站內置頂 30 天", "BEZOLD 社群曝光 2 次", "結案報告"],
+    marqueeDays: MARQUEE_DAYS.hot,
+    features: [
+      "BEZOLD 站內置頂 30 天",
+      marqueeFeature("hot"),
+      "BEZOLD 社群曝光 2 次",
+      "結案報告",
+    ],
     cta: "選擇熱門方案",
   },
   {
@@ -65,8 +89,10 @@ export const ACCELERATION_PLANS: AccelerationPlan[] = [
       { icon: "period", text: "投放期間：30 天" },
       { icon: "views", text: "預估瀏覽店家資料：110–260 人" },
     ],
+    marqueeDays: MARQUEE_DAYS.urgent,
     features: [
       "BEZOLD 站內優先排序置頂 30 天",
+      marqueeFeature("urgent"),
       "BEZOLD 社群曝光 4 次",
       "結案報告",
     ],

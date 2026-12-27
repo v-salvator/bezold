@@ -49,7 +49,7 @@ const COPY = {
     buyersTag: "▸ 符合你的店的買家",
     buyersFoot:
       "依買家俱樂部登記的地區、店型和預算比對。上架後，他們就能在 Bezold 找到你的店。",
-    previewNote: `刊登會出現在店家列表與搜尋結果。加購熱門加速包，會再置頂 ${ACCELERATION_BUNDLE_DAYS} 天並投放 Google 廣告。`,
+    previewNote: `刊登會出現在店家列表與搜尋結果。加購熱門加速包，會再置頂並出現在跑馬燈 ${ACCELERATION_BUNDLE_DAYS} 天，同時投放 Google 廣告。`,
     statsHeading: "越來越多店主選擇 Bezold",
     statsLabels: ["累計刊登店面", "買家俱樂部會員", "店主回報已頂讓"],
     statsSource: "頂讓案例為店主自行回報",
@@ -65,8 +65,7 @@ const COPY = {
     buyersTag: "▸ 正在找數位資產的買家",
     buyersFoot:
       "依買家俱樂部登記的類別和預算比對。上架後，他們就能在 Bezold 找到你的資產，直接跟你聯絡。",
-    previewNote:
-      "公開頁只顯示概要。買家俱樂部會員可以免費看到你的聯絡方式和資產連結；你上傳的照片和截圖只給 Bezold 核對，不會提供給買家。",
+    previewNote: `公開頁只顯示概要。買家俱樂部會員可以免費看到你的聯絡方式和資產連結；你上傳的照片和截圖只給 Bezold 核對，不會提供給買家。加購熱門加速包，會再出現在跑馬燈 ${ACCELERATION_BUNDLE_DAYS} 天。`,
     statsHeading: "越來越多賣家選擇 Bezold",
     statsLabels: ["累計刊登案件", "買家俱樂部會員", "賣家回報已頂讓"],
     statsSource: "頂讓案例為賣家自行回報",

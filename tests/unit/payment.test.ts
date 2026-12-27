@@ -316,6 +316,14 @@ describe("listingFeeDates", () => {
       },
     });
   });
+
+  it("converts the 跑馬燈 start too", () => {
+    const startedAt = new Date("2026-12-27T00:00:00Z");
+    const result = listingFeeDates({
+      marquee: { plan: "basic", startedAt: { toDate: () => startedAt } },
+    });
+    assert.deepEqual(result, { marquee: { plan: "basic", startedAt } });
+  });
 });
 
 describe("listing fee reminders", () => {
