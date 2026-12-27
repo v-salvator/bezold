@@ -89,12 +89,13 @@ type TimestampLike = { toDate: () => Date };
 const hasToDate = (value: unknown): value is TimestampLike =>
   typeof (value as TimestampLike | undefined)?.toDate === "function";
 
-// * 刊登費 Timestamps → Date for either Firestore SDK, only when present (an
+// * 刊登費 and 加速包 Timestamps → Date for either Firestore SDK, only when present (an
 // * undefined key would break a later updateDoc)
 export const listingFeeDates = (data: {
   listingFee?: Record<string, unknown>;
   listingFeeReminder?: Record<string, unknown>;
   acceleration?: Record<string, unknown>;
+  marquee?: Record<string, unknown>;
 }) => {
   const convert = (fields: Record<string, unknown>) =>
     Object.fromEntries(
@@ -109,7 +110,11 @@ export const listingFeeDates = (data: {
       listingFeeReminder: convert(data.listingFeeReminder),
     }),
     ...(data.acceleration && { acceleration: convert(data.acceleration) }),
-  } as Pick<Store, "listingFee" | "listingFeeReminder" | "acceleration">;
+    ...(data.marquee && { marquee: convert(data.marquee) }),
+  } as Pick<
+    Store,
+    "listingFee" | "listingFeeReminder" | "acceleration" | "marquee"
+  >;
 };
 
 const REMINDER_STATUSES: string[] = [

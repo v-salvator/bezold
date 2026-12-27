@@ -17,6 +17,8 @@ export interface AccelerationPlan {
   name: string;
   price: string;
   rows: AccelerationPlanRow[];
+  /** Days in the 跑馬燈 (StoreMarquee) that come with the plan. */
+  marqueeDays: number;
   features: string[];
   cta: string;
   featured?: boolean;
@@ -35,6 +37,7 @@ export const ACCELERATION_PLANS: AccelerationPlan[] = [
       { icon: "period", text: "投放期間：14 天" },
       { icon: "views", text: "預估瀏覽店家資料：25–60 人" },
     ],
+    marqueeDays: 7,
     features: ["BEZOLD 站內置頂 7 天", "BEZOLD 社群曝光 1 次", "結案報告"],
     cta: "選擇基礎方案",
   },
@@ -51,6 +54,7 @@ export const ACCELERATION_PLANS: AccelerationPlan[] = [
       { icon: "period", text: "投放期間：30 天" },
       { icon: "views", text: "預估瀏覽店家資料：55–130 人" },
     ],
+    marqueeDays: 30,
     features: ["BEZOLD 站內置頂 30 天", "BEZOLD 社群曝光 2 次", "結案報告"],
     cta: "選擇熱門方案",
   },
@@ -65,6 +69,7 @@ export const ACCELERATION_PLANS: AccelerationPlan[] = [
       { icon: "period", text: "投放期間：30 天" },
       { icon: "views", text: "預估瀏覽店家資料：110–260 人" },
     ],
+    marqueeDays: 30,
     features: [
       "BEZOLD 站內優先排序置頂 30 天",
       "BEZOLD 社群曝光 4 次",

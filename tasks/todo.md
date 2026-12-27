@@ -40,14 +40,14 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] Every row of the spec's "Who is in the row" table gives the right answer, including 7 days for 基礎 and the later of two periods
-- [ ] The starting point moves each minute and no store is lost or repeated
-- [ ] A `MarqueeItem` has exactly `id`, `name`, `place` and `price`
+- [x] Every row of the spec's "Who is in the row" table gives the right answer, including 7 days for 基礎 and the later of two periods
+- [x] The starting point moves each minute and no store is lost or repeated
+- [x] A `MarqueeItem` has exactly `id`, `name`, `place` and `price`
 
 **Verification:**
 
-- [ ] `tests/unit/marquee.test.ts` fails first, then passes, with checks just before and just after 7 and 30 days
-- [ ] `tests/unit/payment.test.ts` covers the new date conversion
+- [x] `tests/unit/marquee.test.ts` fails first, then passes, with checks just before and just after 7 and 30 days
+- [x] `tests/unit/payment.test.ts` covers the new date conversion
 
 **Dependencies:** Task 1 · **Scope:** M
 **Files:** `utils/marquee.ts`, `constant/acceleration.ts`, `utils/payment.ts`, `tests/unit/marquee.test.ts`, `tests/unit/payment.test.ts`
