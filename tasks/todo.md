@@ -148,14 +148,14 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] `/acceleration` shows 「跑馬燈曝光 7 天」 on 基礎 and 「跑馬燈曝光 30 天」 on 熱門 and 急售, built from `marqueeDays`
-- [ ] The `/sell` pay step mentions it for stores and digital assets
-- [ ] The bundle email mentions it in HTML and text; the normal payment email does not promise it
+- [x] `/acceleration` shows 「跑馬燈曝光 7 天」 on 基礎 and 「跑馬燈曝光 30 天」 on 熱門 and 急售, built from `marqueeDays`
+- [x] The `/sell` pay step mentions it for stores and digital assets
+- [x] The bundle email mentions it in HTML and text; the normal payment email does not promise it
 
 **Verification:**
 
-- [ ] `tests/unit/paymentEmail.test.ts` extended; email previewed with `node scripts/preview-payment-emails.mjs`
-- [ ] Browser: `/acceleration`, pay step and `/my-listings`, desktop and 375px
+- [x] `tests/unit/paymentEmail.test.ts` extended; email previewed with `node scripts/preview-payment-emails.mjs`
+- [x] Browser: `/acceleration` and pay step, desktop and 375px (`/my-listings` shows only the first feature line, which did not change)
 
 **Dependencies:** Task 2 · **Scope:** M
 **Files:** `constant/acceleration.ts`, `sell/_components/PayStep/index.tsx`, `lib/payment/emailTemplates.ts`, `tests/unit/paymentEmail.test.ts`

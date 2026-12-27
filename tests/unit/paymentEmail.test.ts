@@ -69,6 +69,11 @@ describe("listingFeePaidEmail", () => {
       assert.ok(bundle.text.includes(value), value);
     }
     // * no upsell for what was just bought
+    // * the 跑馬燈 comes with the bundle, never with the listing alone
+    assert.ok(bundle.html.includes("跑馬燈"));
+    assert.ok(bundle.text.includes("跑馬燈"));
+    assert.ok(!email.html.includes("跑馬燈"));
+    assert.ok(!email.text.includes("跑馬燈"));
     assert.ok(!bundle.html.includes("了解熱門加速包"));
     assert.ok(!bundle.text.includes("了解熱門加速包"));
     assert.ok(!email.html.includes("30 天從刊登上架那天開始算"));

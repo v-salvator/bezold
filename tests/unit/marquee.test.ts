@@ -42,6 +42,11 @@ describe("marqueeDays", () => {
     );
   });
 
+  it("is the number each plan promises sellers", () => {
+    for (const { features, marqueeDays } of ACCELERATION_PLANS)
+      assert.ok(features.includes(`跑馬燈曝光 ${marqueeDays} 天`));
+  });
+
   it("gives the bundle the same days as its 加速包 period", () => {
     const hotPlan = ACCELERATION_PLANS.find(({ id }) => id === "hot");
     assert.equal(hotPlan?.marqueeDays, ACCELERATION_BUNDLE_DAYS);
