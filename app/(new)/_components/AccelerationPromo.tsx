@@ -51,7 +51,7 @@ export default function AccelerationPromo() {
             params={{ location: "home_after_hero" }}
             className={styles.link}
           >
-            了解頂讓加速包 ↗
+            了解頂讓加速包 ↗&#xFE0E;
           </TrackedLink>
         </div>
 

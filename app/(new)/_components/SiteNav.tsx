@@ -64,10 +64,12 @@ export default function SiteNav({
       {/* Second nav row below lg — the links don't fit beside the logo and
           the auth buttons. It scrolls sideways when they don't fit either
           (seven links at 375px) and is centred when they do. On phones the
-          -mx-3 / px-3 pair lets links scroll under the nav's side padding. */}
+          -mx-3 / px-3 pair lets links scroll under the nav's side padding.
+          The pb-2 / -mb-2 pair keeps the row from clipping the active link's
+          wavy underline, without making the nav taller. */}
       <NavScrollRow
         className={cn(
-          "lg:hidden -mx-3 sm:mx-0 mt-2.5 pt-2.5",
+          "lg:hidden -mx-3 sm:mx-0 mt-2.5 pt-2.5 -mb-2 pb-2",
           "border-t border-dashed border-[var(--ink-2)]",
         )}
       >

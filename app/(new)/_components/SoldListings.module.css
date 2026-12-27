@@ -8,8 +8,11 @@
   color: inherit;
   text-decoration: none;
 
-  &:hover h3 {
-    color: var(--accent);
+  /* touch screens keep :hover after a tap, which left names red */
+  @media (hover: hover) {
+    &:hover h3 {
+      color: var(--accent);
+    }
   }
 }
 
@@ -46,7 +49,9 @@
 .stub {
   display: grid;
   place-items: center;
-  border-left: 1.5px dashed var(--ink);
+  /* 1px, not 1.5px: iPhone Safari draws only the first dash of a vertical
+     1.5px line */
+  border-left: 1px dashed var(--ink);
 }
 
 .stamp {
