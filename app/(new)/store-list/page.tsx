@@ -4,6 +4,7 @@ import { pageMetadata, toMetaDescription } from "@/utils/seo";
 import styles from "./page.module.css";
 import LaunchBanner from "@/app/(new)/_components/LaunchBanner";
 import SiteNav from "@/app/(new)/_components/SiteNav";
+import StoreMarquee from "@/app/(new)/_components/StoreMarquee";
 import SiteFooter from "@/app/(new)/_components/SiteFooter";
 import JsonLd from "@/app/(new)/_components/JsonLd";
 import Pagination from "@/components/refactored/Pagination";
@@ -91,6 +92,7 @@ export default async function StoreListPage({ searchParams }: PageProps) {
       />
       <LaunchBanner />
       <SiteNav activeLink="我要找店" />
+      <StoreMarquee page="store_list" />
       <main className={styles.main}>
         <Breadcrumbs count={result.totalItems} />
         <SearchBar />

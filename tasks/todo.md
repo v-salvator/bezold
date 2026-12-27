@@ -103,14 +103,14 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] The row shows on `/store-list` (also with filters and on page 2) and `/digital-assets`, and on no other page
-- [ ] A store click sends `marquee_store_click` with `store_id` and `page`; the seller card sends `acceleration_cta_click` with `plan: "marquee"`
-- [ ] `docs/analytics-events.md` describes both
+- [x] The row shows on `/store-list` (also with filters and on page 2) and `/digital-assets`, and on no other page
+- [x] A store click sends `marquee_store_click` with `store_id` and `page`; the seller card sends `acceleration_cta_click` with `plan: "marquee"`
+- [x] `docs/analytics-events.md` describes both
 
 **Verification:**
 
-- [ ] Browser: both pages, plus `/sell`, `/store/[id]` and `/faq` without the row
-- [ ] The events appear with the right parameters when clicked
+- [x] Browser: both pages, plus `/sell`, `/store/[id]` and `/faq` without the row
+- [x] The events appear with the right parameters when clicked
 
 **Dependencies:** Task 4 · **Scope:** M
 **Files:** `store-list/page.tsx`, `digital-assets/page.tsx`, `StoreMarquee/*`, `docs/analytics-events.md`

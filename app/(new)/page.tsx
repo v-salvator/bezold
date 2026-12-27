@@ -131,7 +131,7 @@ export default async function NewHomePage() {
       />
       <LaunchBanner />
       <SiteNav />
-      <StoreMarquee />
+      <StoreMarquee page="home" />
       <main className={styles.frame}>
         <HeroSplit />
         {/* <Newsletter /> */}

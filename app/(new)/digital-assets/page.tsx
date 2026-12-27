@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/utils/seo";
 import LaunchBanner from "@/app/(new)/_components/LaunchBanner";
 import SiteNav from "@/app/(new)/_components/SiteNav";
+import StoreMarquee from "@/app/(new)/_components/StoreMarquee";
 import SiteFooter from "@/app/(new)/_components/SiteFooter";
 import JsonLd from "@/app/(new)/_components/JsonLd";
 import { itemListPageJsonLd } from "@/utils/structuredData";
@@ -86,6 +87,7 @@ export default async function DigitalAssetsPage({ searchParams }: PageProps) {
       />
       <LaunchBanner />
       <SiteNav activeLink="數位資產" />
+      <StoreMarquee page="digital_assets" />
       <div className="flex-1">
         <DigitalAssetResults
           results={results}

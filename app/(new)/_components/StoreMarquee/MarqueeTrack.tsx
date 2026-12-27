@@ -3,9 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import NextLink from "next/link";
 import { Pause, Play } from "lucide-react";
+import { trackEvent } from "@/firebase/client";
 import { cn } from "@/lib/utils";
 import type { MarqueeItem } from "@/utils/marquee";
 import styles from "./StoreMarquee.module.css";
+
+/** The page the row is on, sent with `marquee_store_click`. */
+export type MarqueePage = "home" | "store_list" | "digital_assets";
 
 const PIXELS_PER_SECOND = 45;
 
@@ -13,7 +17,13 @@ const PIXELS_PER_SECOND = 45;
  * The cards of the 跑馬燈. The server HTML is a still row; once mounted it
  * scrolls, but only when the cards are wider than the space.
  */
-export default function MarqueeTrack({ items }: { items: MarqueeItem[] }) {
+export default function MarqueeTrack({
+  items,
+  page,
+}: {
+  items: MarqueeItem[];
+  page: MarqueePage;
+}) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const groupRef = useRef<HTMLUListElement>(null);
   // * seconds per loop; null = everything fits, so it stands still
@@ -81,12 +91,12 @@ export default function MarqueeTrack({ items }: { items: MarqueeItem[] }) {
           style={moves ? { animationDuration: `${duration}s` } : undefined}
         >
           <ul ref={groupRef} className={styles.group}>
-            <Cards items={items} />
+            <Cards items={items} page={page} />
           </ul>
           {/* the same cards again, so the loop has no gap */}
           {moves && (
             <ul className={styles.group} aria-hidden>
-              <Cards items={items} copy />
+              <Cards items={items} page={page} copy />
             </ul>
           )}
         </div>
@@ -115,9 +125,11 @@ export default function MarqueeTrack({ items }: { items: MarqueeItem[] }) {
 // * prefetch off: scrolling would otherwise request every store page in turn
 function Cards({
   items,
+  page,
   copy = false,
 }: {
   items: MarqueeItem[];
+  page: MarqueePage;
   copy?: boolean;
 }) {
   const tabIndex = copy ? -1 : undefined;
@@ -130,6 +142,9 @@ function Cards({
             prefetch={false}
             tabIndex={tabIndex}
             className={styles.ticket}
+            onClick={() =>
+              trackEvent("marquee_store_click", { store_id: id, page })
+            }
           >
             {place && <span className={styles.place}>{place}</span>}
             <b className={styles.name}>{name}</b>
@@ -143,6 +158,9 @@ function Cards({
           prefetch={false}
           tabIndex={tabIndex}
           className={styles.slot}
+          onClick={() =>
+            trackEvent("acceleration_cta_click", { plan: "marquee" })
+          }
         >
           讓你的店出現在這裡 →
         </NextLink>
