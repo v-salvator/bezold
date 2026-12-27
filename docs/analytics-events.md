@@ -76,8 +76,7 @@ Known limits:
 | `seller_contact_phone`         | A **signed-in** member taps 「撥打賣家電話」 (unlocked)                                                                                                                                                                | `store_id`                                                                                                                                                                          | [`SellerContactGate.tsx`](<../app/(new)/store/[storeId]/_components/SellerContactGate.tsx>)        |
 | `seller_contact_line`          | A **signed-in** member taps 「加 LINE 聯繫」 (unlocked)                                                                                                                                                                | `store_id`                                                                                                                                                                          | [`SellerContactGate.tsx`](<../app/(new)/store/[storeId]/_components/SellerContactGate.tsx>)        |
 | `seller_contact_threads`       | A **signed-in** member taps 「到 Threads 私訊賣家」 (unlocked)                                                                                                                                                         | `store_id`                                                                                                                                                                          | [`SellerContactGate.tsx`](<../app/(new)/store/[storeId]/_components/SellerContactGate.tsx>)        |
-| `digital_inquiry_click`        | 「我有興趣，想申請了解」 is clicked on a digital asset (logged out it opens the buyer club popup)                                                                                                                      | `store_id`, `signed_in`                                                                                                                                                             | [`InquiryCta.tsx`](<../app/(new)/store/[storeId]/_components/InquiryCta.tsx>)                      |
-| `digital_inquiry_submit`       | A member's digital-asset inquiry is **successfully saved** (POST 2xx)                                                                                                                                                  | `store_id`, `has_message`                                                                                                                                                           | [`InquiryCta.tsx`](<../app/(new)/store/[storeId]/_components/InquiryCta.tsx>)                      |
+| `asset_link_click`             | A **signed-in** member opens a digital asset's link (「查看資產連結」)                                                                                                                                                 | `store_id`                                                                                                                                                                          | [`SellerContactGate.tsx`](<../app/(new)/store/[storeId]/_components/SellerContactGate.tsx>)        |
 | `digital_launch_threads_click` | 「追蹤 Threads，搶先看最新消息」 on a 數位資產 pre-launch teaser (opens Threads in a new tab)                                                                                                                          | `location` (same values as the teaser `cta_location`s below)                                                                                                                        | [`LaunchCtas.tsx`](<../app/(new)/_components/DigitalAssetsLaunch/LaunchCtas.tsx>)                  |
 | `sold_feedback_submit`         | A seller's 頂讓回饋 is **successfully saved** from the /my-listings dialog (POST 2xx or already saved)                                                                                                                 | `via` (`my-listings`), `has_comment`                                                                                                                                                | [`SoldFeedbackDialog.tsx`](<../app/(new)/my-listings/_components/SoldFeedbackDialog.tsx>)          |
 | `sold_feedback_skip`           | The /my-listings 頂讓回饋 dialog is closed or skipped without submitting                                                                                                                                               | `via` (`my-listings`)                                                                                                                                                               | [`SoldFeedbackDialog.tsx`](<../app/(new)/my-listings/_components/SoldFeedbackDialog.tsx>)          |
@@ -89,21 +88,25 @@ Known limits:
 > Conversion events (`store_listing_submit`, `sign_up`) fire **only on success**,
 > so failed or invalid attempts are not counted.
 
+> Since 2026-12-27 digital assets use the same contact gate as stores, so
+> `contact_gate_*` and `seller_contact_*` cover both. Retired the same day, still
+> in older GA4 data: `digital_inquiry_click`, `digital_inquiry_submit` and the
+> `digital_inquiry` entry point (the old 「我有興趣，想申請了解」 button).
+
 ### Buyer club `entry_point` / `contact_gate_click` `trigger` values
 
 One popup serves two jobs: the daily invitation to join the buyer club, and the
 unlock step for a seller's contact details. `entry_point` is what separates them —
 in GA4 it answers "does the contact gate convert better than the auto-open?".
 
-| Value                    | Where it comes from                                |
-| ------------------------ | -------------------------------------------------- |
-| `auto`                   | The popup's once-per-day auto-open                 |
-| `url_force`              | `?modal=buyer-club` (paid ad landings)             |
-| `fab`                    | The floating button shown after a dismiss          |
-| `contact_gate_blur`      | The lock over the blurred contact lines            |
-| `contact_gate_cta_phone` | The locked "撥打賣家電話" button                   |
-| `contact_gate_cta_line`  | The locked "加 LINE 聯繫" button                   |
-| `digital_inquiry`        | A digital asset's 「我有興趣」 button (logged out) |
+| Value                    | Where it comes from                       |
+| ------------------------ | ----------------------------------------- |
+| `auto`                   | The popup's once-per-day auto-open        |
+| `url_force`              | `?modal=buyer-club` (paid ad landings)    |
+| `fab`                    | The floating button shown after a dismiss |
+| `contact_gate_blur`      | The lock over the blurred contact lines   |
+| `contact_gate_cta_phone` | The locked "撥打賣家電話" button          |
+| `contact_gate_cta_line`  | The locked "加 LINE 聯繫" button          |
 
 The same three `contact_gate_*` values are the `trigger` on
 `contact_gate_click`, and a signup that starts there carries them on `sign_up`

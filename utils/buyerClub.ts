@@ -4,8 +4,6 @@ import {
 } from "@/atoms/BuyerClubAtom";
 import { BUYER_CLUB_DIGITAL_CATEGORY } from "@/constant/buyerClub";
 
-const DIGITAL_INQUIRY_SOURCE: BuyerClubSource = "digital_inquiry";
-
 // * a digital asset has no location — buyers looking for one may skip 地區
 export const isBuyerCityRequired = (category: string) =>
   category !== BUYER_CLUB_DIGITAL_CATEGORY;
@@ -27,10 +25,10 @@ export const buyerConditionsError = ({
   return null;
 };
 
-// * entry points the visitor chose themselves (a contact lock, a digital
-// * asset's inquiry button) — they never consume the daily auto-open cap
+// * entry points the visitor chose themselves (a contact lock) — they never
+// * consume the daily auto-open cap
 export const isVisitorOpenedSource = (source: BuyerClubSource) =>
-  source.startsWith(CONTACT_GATE_PREFIX) || source === DIGITAL_INQUIRY_SOURCE;
+  source.startsWith(CONTACT_GATE_PREFIX);
 
 // * sign_up / user-doc attribution: visitor-opened entry points are kept so
 // * members can be traced back to them; the rest collapse to the popup

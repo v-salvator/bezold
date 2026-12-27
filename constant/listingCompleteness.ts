@@ -80,7 +80,7 @@ export const DIGITAL_COMPLETENESS_ITEMS: CompletenessItemCopy[] = [
   {
     key: "description",
     label: "補充資產介紹",
-    why: "寫清楚經營方式和頂讓原因，買家更願意付解鎖費",
+    why: "寫清楚經營方式和頂讓原因，買家更願意主動聯絡",
     shortLabel: "資產介紹",
     anchor: "description",
   },

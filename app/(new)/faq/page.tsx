@@ -83,7 +83,7 @@ export default function FaqPage() {
         <FaqCategory
           sectionNum="06"
           title="數位資產頂讓"
-          sub="— 解鎖費、退費、賣家截圖 —"
+          sub="— 聯絡賣家、費用、賣家截圖 —"
           variant="alt"
           items={digitalAssetsFaq}
         />

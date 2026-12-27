@@ -138,20 +138,19 @@ export default function BuyerClubPopup({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, signedUp]);
 
-  // Opened from the locked seller contact block or a digital asset's inquiry
-  // button — the visitor asked for this one, so the daily auto-open cap does
-  // not apply to it.
+  // Opened from the locked seller contact block — the visitor asked for this
+  // one, so the daily auto-open cap does not apply to it.
   const isVisitorOpened = isVisitorOpenedSource(source);
-  // Digital assets are anonymous — never promise the seller's contact details,
-  // whichever entry point opened the popup on that page.
+  // Joining also unlocks a digital asset's link, so its pages say so —
+  // whichever entry point opened the popup.
   const copy = isDigital ? BUYER_CLUB_DIGITAL_COPY : BUYER_CLUB_COPY;
 
-  // A digital-asset inquiry means the buyer is after a digital asset —
-  // preselect it (an earlier choice in this page view is kept).
+  // Asking for a digital asset's contact means the buyer is after a digital
+  // asset — preselect it (an earlier choice in this page view is kept).
   useEffect(() => {
-    if (open && source === "digital_inquiry")
+    if (open && isDigital && isVisitorOpened)
       setCategory((current) => current || BUYER_CLUB_DIGITAL_CATEGORY);
-  }, [open, source, setCategory]);
+  }, [open, isDigital, isVisitorOpened, setCategory]);
   // Signing in always returns to the listing being read.
   const loginHref = `/login?redirect=${pathname}`;
 

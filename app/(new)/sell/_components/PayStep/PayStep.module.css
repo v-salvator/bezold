@@ -396,10 +396,6 @@
 }
 
 /* ── digital ── */
-.nowrap {
-  display: inline-block;
-}
-
 .cover {
   display: flex;
   flex-direction: column;

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { onIdTokenChanged } from "firebase/auth";
 import { auth } from "@/firebase/client";
-import type { SellerContact } from "@/types";
+import type { SellerContact, StoreContact } from "@/types";
 
 export type SellerContactStatus =
   "loading" | "locked" | "unverified" | "unlocked" | "error";
@@ -17,12 +17,12 @@ class SellerContactError extends Error {
 // Both halves of the gate (the contact lines and the CTA buttons) call this
 // hook, and they mount together — dedupe the request per store so one page view
 // hits the API once.
-const inFlight = new Map<string, Promise<SellerContact>>();
+const inFlight = new Map<string, Promise<StoreContact>>();
 
 async function fetchSellerContact(
   storeId: string,
   idToken: string,
-): Promise<SellerContact> {
+): Promise<StoreContact> {
   const cached = inFlight.get(storeId);
   if (cached) return cached;
 
@@ -30,7 +30,7 @@ async function fetchSellerContact(
     headers: { authorization: `Bearer ${idToken}` },
   }).then(async (response) => {
     if (!response.ok) throw new SellerContactError(response.status);
-    return (await response.json()) as SellerContact;
+    return (await response.json()) as StoreContact;
   });
 
   inFlight.set(storeId, request);
@@ -58,7 +58,10 @@ export function useSellerContact({
   const [status, setStatus] = useState<SellerContactStatus>(
     isExample ? "unlocked" : "loading",
   );
-  const [contact, setContact] = useState<SellerContact>(initialContact);
+  const [contact, setContact] = useState<StoreContact>({
+    ...initialContact,
+    assetUrl: "",
+  });
   // Tracks the locked → unlocked transition so the card can acknowledge a
   // just-completed signup or verification, without greeting members who
   // arrived signed in.
@@ -79,7 +82,7 @@ export function useSellerContact({
       if (!firebaseUser || !firebaseUser.emailVerified) {
         if (!active) return;
         wasLocked.current = true;
-        setContact({ phone, lineId, threadsId, email });
+        setContact({ phone, lineId, threadsId, email, assetUrl: "" });
         setStatus(firebaseUser ? "unverified" : "locked");
         return;
       }

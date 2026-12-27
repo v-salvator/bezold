@@ -234,9 +234,9 @@ const EMPTY_CONTACT: SellerContact = {
   email: "",
 };
 
-// * assetUrl (admin-only) and verificationImages (admin/owner-only) go through
+// * assetUrl (members only) and verificationImages (admin/owner-only) go through
 // * the same gate — blanked when present, never added when absent. Digital
-// * assets are anonymous: even the seller's name and photos are dropped.
+// * assets are listed anonymously: even the seller's name and photos are dropped.
 export function omitSellerContact(store: Store): Store {
   const publicStore = { ...store };
   if (isDigitalAsset(store)) {

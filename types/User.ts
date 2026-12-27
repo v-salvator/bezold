@@ -60,3 +60,9 @@ export interface SellerContact {
   threadsId: string;
   email: string;
 }
+
+// * the contact route's full answer: the seller's channels plus a digital
+// * asset's link ("" on physical stores and whenever contact is withheld)
+export interface StoreContact extends SellerContact {
+  assetUrl: string;
+}

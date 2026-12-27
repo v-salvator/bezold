@@ -1,229 +1,182 @@
-# Tasks: 後台「刊登來源」頁 ＋ 退款紀錄 (issue #144)
+# Tasks: 數位資產頂讓收費方式比照一般頂讓
 
 Spec: [`SPEC.md`](../SPEC.md) · Plan: [`tasks/plan.md`](plan.md)
 
-Every task ends with prettier on the changed files, then:
+Every task ends with `npx prettier --write` on the changed files, then:
 
 ```bash
 npm run test:unit
-npx eslint --no-eslintrc -c .eslintrc.json --ext .ts,.tsx app components constant types utils hooks lib firebase
+npx eslint --no-eslintrc -c .eslintrc.json --ext .ts,.tsx app components constant types utils hooks lib firebase atoms
 npm run build
 ```
 
-Then the user's review and a local commit. Nothing is pushed until the user says so. Before any dev-server check, confirm `.env.development` has `NEXT_PUBLIC_ENV_VERSION="dev"`. Admin pages need the user to sign in in the Browser pane.
+Nothing is pushed until the user has reviewed. Before any dev-server check, confirm `.env.development` has `NEXT_PUBLIC_ENV_VERSION="dev"`.
 
 ---
 
-## PR 1 — `listing-sources`
+## Phase 1: Free member access
 
-### Task 0: Sync with main, install, commit the 付款 sort/filter
+### Task 1: The contact route returns a digital listing's contact and asset link
 
-**Description:** Get the branch to a clean, buildable base, and land the already-built Store List 付款 sort/filter as its own commit in PR 1.
+**Description:** Move the "what may a member read" rule into a pure helper, open it for approved digital listings, and add `assetUrl`. Write the tests first.
 
 **Acceptance criteria:**
 
-- [x] The Store List 付款 sort/filter (`app/admin/store/list/page.tsx`, `constant/adminStore.ts`, `app/admin/store/_components/ListingFeeInfo.tsx`) is one commit of its own, after the user's review (it was checked in the browser on 2026-12-20)
-- [x] `origin/main` is merged in; `tasks/*` conflicts resolved to this branch's versions; SPEC.md is the approved #144 spec
-- [x] `npm ci` ran in the worktree, and `npm run build` passes on the untouched base
+- [x] `memberContact(store)` returns contact and `assetUrl` for an approved digital listing, and all `""` for any other digital status, including missing
+- [x] Physical listings answer as before for every status, plus `assetUrl: ""`
+- [x] A non-`http(s)` `assetUrl` becomes `""`, and the result has exactly five keys
 
 **Verification:**
 
-- [x] `git status` is clean; against `origin/main` the branch holds only SPEC.md, `tasks/*` and the 付款 commit
-- [x] `npm run test:unit` and `npm run build` pass
+- [x] `tests/unit/storeContact.test.ts` fails first, then passes
+- [x] On dev, the route gives 401 without a token
 
-**Dependencies:** None · **Files:** none in the app · **Scope:** XS
+**Dependencies:** None · **Scope:** M
+**Files:** `utils/storeContact.ts`, `types/User.ts`, `app/api/stores/[storeId]/contact/route.ts`, `tests/unit/storeContact.test.ts`
 
----
+### Task 2: The digital asset page shows the contact block
 
-### Task 1: Report core — types and pure summary logic, with tests
-
-**Description:** Write the spec's Definitions as pure code: the shared `PaymentRefund` type, the API response types, the row trimmers, and the summary table's numbers. No UI yet.
+**Description:** Replace `InquiryCta` in `DigitalHolderCard` with the shared gate, and add the 「查看資產連結」 button for members.
 
 **Acceptance criteria:**
 
-- [x] `types/Payment.ts` has `PaymentRefund` and `PaymentDoc.refunds` exactly as in the spec
-- [x] `utils/listingSources.ts` exports `toListingSourceListing()`, `toListingSourcePayment()`, `cohortListings(listings, range)` and `summarizeListingSources()`. The summary returns one row per `ACQUISITION_SOURCES` entry, then 未填, then 合計, with all ten columns. Runtime imports are relative only.
-- [x] Refunds are already handled: full refund → submitted, not paid; partial → 實收 net, still in its plan column
+- [ ] Signed out: blurred lines and locked buttons open the popup. Unverified: they lead to `/verify-email`. Member: real contact, buttons and asset link (signed out checked; unverified and member need a signed-in browser)
+- [x] The asset link opens in a new tab with `noopener noreferrer nofollow` and fires `asset_link_click` with `store_id`
+- [x] Card copy: badge 「會員免費查看」; sold shows 「此資產已頂讓，不再開放聯繫」 and no contact block; the holder stays 「數位資產持有人」
 
 **Verification:**
 
-- [x] `tests/unit/listingSources.test.ts` covers:
-  - cohort edges (drafts, waived, pre-12/1, Taiwan-day range edges, missing status);
-  - buckets (each source, unknown or missing → 未填, zero rows, 合計 = sum);
-  - paid matching (`listingFee.paymentId`, non-simulated; a second paid payment isn't 實收);
-  - `amount` over `planAmount`, plan absent = 單刊登, full and partial refunds;
-  - 付費率 / 平均客單價 / 占比 with 「—」 for a 0 divisor;
-  - the trimmers drop `userInfo`, `user` and refund `note` / `recordedBy`.
-- [x] `npm run test:unit` passes
+- [x] Browser, desktop and 375 px: seeded approved, range-price and sold digital assets
+- [x] A physical store page and `/store-example` look unchanged
 
-**Dependencies:** Task 0
+**Dependencies:** Task 1 · **Scope:** M
+**Files:** `hooks/useSellerContact.ts`, `SellerContactGate.tsx` + `.module.css`, `DigitalHolderCard.tsx` + `.module.css`
 
-**Files:** `types/Payment.ts`, `types/ListingSources.ts` (new), `types/index.ts` (export), `utils/listingSources.ts` (new), `tests/unit/listingSources.test.ts` (new)
+### Task 3: The popup promises contact details, and the old button is gone
 
-**Scope:** M
-
----
-
-### Task 2: Admin sees the summary table at /admin/store/sources
-
-**Description:** Build the first full path: server read, admin API, sidebar item, and a page with the date range and the summary table.
+**Description:** Rewrite `BUYER_CLUB_DIGITAL_COPY`, preselect 數位資產 when a lock opens the popup on a digital page, delete `InquiryCta` and retire the `digital_inquiry` source.
 
 **Acceptance criteria:**
 
-- [x] `findPaidPayments()` returns payments with `status == "paid"` and keeps `createTime` as a `Date`. `GET /api/admin/listing-sources` is gated by `verifyAdminToken`, `force-dynamic`, and returns `{ listings, payments }` built only through the Task 1 trimmers.
-- [x] 「刊登來源」 sits under Store Management after Sold Feedback, opens `/admin/store/sources` and is highlighted there
-- [x] The page has a RangePicker (default `LISTING_FEE_START` → today, earlier days disabled), the summary table with a bold 合計 row, a loading state and an error `Alert`. Changing the range recalculates without refetching.
+- [x] Digital popup copy mentions contact details and the asset link, with no fee and no 申請
+- [x] Opening from a lock on a digital page preselects 數位資產; physical pages preselect nothing; an earlier choice is kept
+- [x] `InquiryCta` and its CSS are deleted, and nothing refers to `digital_inquiry` in code
 
 **Verification:**
 
-- [x] Dev server (mock data): signed in as admin, the table renders and one bucket's numbers match a hand count
-- [x] Without a token, or with a non-admin one, the API returns 401/403
-- [x] Risk check: count mock paid payments by `simulatePaid` (dev-only read). If none are non-simulated, ask the user to pay one 單刊登 and one bundle with the stage test card before Task 4.
-- [x] Build and lint pass
+- [x] Browser, signed out: open the popup from a lock on a digital and a physical page
+- [x] `grep -rn "digital_inquiry\|InquiryCta" app atoms components constant utils` finds nothing
 
-**Dependencies:** Task 1
+**Dependencies:** Task 2 · **Scope:** M
+**Files:** `constant/buyerClub.ts`, `BuyerClubPopup.tsx`, `atoms/BuyerClubAtom.ts`, `utils/buyerClub.ts`, `InquiryCta.*` (delete)
 
-**Files:** `firebase/serverUtils/payment.ts`, `app/api/admin/listing-sources/route.ts` (new), `app/admin/store/sources/page.tsx` (new), `components/AdminSidebar.tsx`
+### Checkpoint 1: the new buyer flow
 
-**Scope:** M
+- [x] Unit tests, lint and build pass
+- [x] Signed-out HTML and public store API of a digital listing contain no phone, LINE, Threads, email, seller name or asset link
+- [x] Member view checked with the user signed in
+- [ ] User review before continuing
 
 ---
 
-### Task 3: Reconcile line and paid-without-payment alert
+## Phase 2: Remove inquiries
 
-**Description:** Add the ECPay check under the summary, and flag listings whose `listingFee` says paid but whose payment record doesn't back it up.
+### Task 4: Delete the admin 詢問 page
+
+**Description:** Remove the admin screen, its APIs and the sidebar item and badge.
 
 **Acceptance criteria:**
 
-- [x] `reconcile()` returns 實收, 已退款 (settled + duplicate orders), 待退款 duplicates with their count, deleted-listing payments with their count (dated by payment `createTime`), and both totals. Duplicates of waived listings count; simulated payments don't.
-- [x] The page renders the spec's sentence, leaving out zero parts, and adds the "range doesn't start at 12/1" caveat when it applies
-- [x] `inconsistentListings()` lists paid-tagged listings whose payment is missing or not paid; the page shows them in a warning `Alert` with links to admin edit. Simulated ones get no alert.
+- [x] The sidebar has no 詢問 item or badge and makes no count request; an emptied menu group is removed too
+- [x] `/admin/inquiries` and `/api/admin/inquiries*` return 404
 
 **Verification:**
 
-- [x] Unit tests: `duplicatePaid` × amount, a payment that settled nothing (listing already paid / waived), a refunded duplicate, a missing store, both totals, the inconsistency cases
-- [x] Dev server: the line shows and adds up for the default range
+- [ ] The remaining admin menu items still navigate and highlight correctly
 
-**Dependencies:** Task 2
+**Dependencies:** Task 3 · **Scope:** M (mostly deletions)
+**Files:** `components/AdminSidebar.tsx`, `atoms/InquiryAtom.ts`, `app/admin/inquiries/**`, `app/api/admin/inquiries/**`
 
-**Files:** `utils/listingSources.ts`, `tests/unit/listingSources.test.ts`, `app/admin/store/sources/page.tsx`
+### Task 5: Delete the buyer inquiry API and shared modules
 
-**Scope:** S
-
----
-
-### Task 4: Detail table and CSV export
-
-**Description:** List every cohort listing with a settled order, and let marketing download it.
+**Description:** Remove what is now unused. Firestore documents and the rules tests that deny client access stay.
 
 **Acceptance criteria:**
 
-- [x] `paidListingRows()` returns rows newest payment first. 付款時間 is `paymentDate`, falling back to `paidAt`. 來源 shows 「其他：…」 for 其他 and 未填 when missing. Fully refunded rows are tagged 已退款.
-- [x] The detail table has the spec's nine columns, paged at 50, with 店名 linking to `/admin/store/edit/{id}` and 來源 column filters
-- [x] 「匯出 CSV」 downloads `bezold-listing-sources-YYYYMMDD.csv` for the whole range (ignoring the column filter). It has a BOM, CRLF, Chinese headers, refund amount and date, `storeId` and `MerchantTradeNo`, and formula-guarded 店名 / 其他.
-- [x] `utils/storeCsv.ts` exports the shared cell helper, and `toStoreCsv` output is unchanged
+- [x] `/api/stores/[storeId]/inquiry` returns 404
+- [x] Inquiry types, constants, utils, server functions and `COLLECTIONS.INQUIRY` are gone, with their barrel exports
+- [x] `tests/rules/firestore.test.ts` still covers `mockInquiry` / `prodInquiry`; only its comment changes
 
 **Verification:**
 
-- [x] Unit tests: row order and fallbacks, CSV bytes (BOM, CRLF, headers, guard), file name in Taiwan time; `tests/unit/storeCsv.test.ts` still passes untouched
-- [x] Dev server: the CSV opens in Numbers / Excel with readable Chinese; a 其他 row shows its text
+- [x] `grep -rni "inquir" app atoms components constant firebase hooks lib types utils` finds nothing
+- [x] `npm run test:rules` passes
 
-**Dependencies:** Task 3
+**Dependencies:** Task 4 · **Scope:** M (mostly deletions)
+**Files:** the inquiry route, `firebase/serverUtils/{inquiry,index}.ts`, `firebase/constants.ts`, `types/{Inquiry,index}.ts`, `constant/inquiry.ts`, `utils/inquiry.ts`, `tests/rules/firestore.test.ts`
 
-**Files:** `utils/listingSources.ts`, `tests/unit/listingSources.test.ts`, `utils/storeCsv.ts`, `app/admin/store/sources/page.tsx`
+### Checkpoint 2
 
-**Scope:** M
-
----
-
-### Checkpoint: PR 1
-
-- [ ] Unit tests, lint, build pass
-- [ ] Spec criteria 1–8 checked on the dev server, with a screenshot of the page (summary, reconcile, detail)
-- [ ] User review → commit, push, PR with before/after screenshots: the new page (after only), the sidebar, and the Store List toolbar + sorted 付款 column
-- [ ] No rules or index deploy needed
-- [ ] Reminder for the user after deploy: compare 12/1 → today with ECPay's 成功交易 total (spec criterion 9)
+- [x] Unit tests, rules tests, lint and build pass
 
 ---
 
-## PR 2 — `payment-refunds`
+## Phase 3: Copy and docs
 
-Starts from `main` once PR 1 is merged.
+### Task 6: Seller copy
 
-### Task 5: Refund rules — `paidOrders` and `validateRefund`, with tests
-
-**Description:** The pure rules for which orders can be refunded and what a valid refund is.
+**Description:** Tell sellers what members see, before they submit and at the pay step.
 
 **Acceptance criteria:**
 
-- [x] `paidOrders(payment)` returns the paid order and each `duplicatePaid` order, with `{ merchantTradeNo, amount, duplicate, refund? }`. It returns nothing for unpaid or simulated payments.
-- [x] `validateRefund()` returns the spec's codes in order: `not_paid`, `unknown_order`, `invalid_amount`, `invalid_date` (bad, before the payment, or after today in Taiwan time), `note_too_long`; null when valid
+- [x] The form says members can see contact details and the asset link, and that screenshots and photos are only for Bezold's review
+- [x] The pay step (buyers foot, preview note, stats line, privacy boxes) says the same, and no longer mentions a buyer's fee
+- [x] The completeness hint no longer mentions 解鎖費
 
 **Verification:**
 
-- [x] `tests/unit/paymentRefund.test.ts` covers every code, full and partial amounts, both order kinds, and a today/tomorrow edge in Taiwan time
-- [x] `npm run test:unit` passes
+- [ ] Browser: `/sell?type=digital` form and pay step, desktop and 375 px
 
-**Dependencies:** Checkpoint PR 1 (needs the `PaymentRefund` type)
+**Dependencies:** Task 3 · **Scope:** M
+**Files:** `constant/digitalAsset.ts`, `constant/listingCompleteness.ts`, `DigitalFieldsSection.tsx`, `SellForm.tsx`, `PayStep/index.tsx`
 
-**Files:** `utils/paymentRefund.ts` (new), `tests/unit/paymentRefund.test.ts` (new)
+### Task 7: Buyer copy, FAQ, terms and privacy
 
-**Scope:** S
-
----
-
-### Task 6: Admin records a refund from the Store List drawer
-
-**Description:** First full refund path: list a listing's paid orders in the drawer and record a refund on one.
+**Description:** Correct every buyer-facing and legal page. The transfer notes in `constant/digitalAsset.ts` are part of this task.
 
 **Acceptance criteria:**
 
-- [x] `GET /api/admin/payments/refunds?storeId=` returns `paidOrders` for the store's payments. `POST` validates with `validateRefund`, then writes `refunds.<merchantTradeNo>` in a transaction (`recordRefund()`), with `recordedBy` = admin uid and `recordedAt` = server time. Errors are 400 with a code, or 404 for an unknown payment, and each write logs one `admin_payment_refund` JSON line (no note).
-- [x] The drawer's 刊登費 section shows a 「付款紀錄」 row (only when there are paid orders): trade number, amount, 重複付款 tag, the refund if any, and 「記錄退款」. The modal has amount (default full, max amount), date (default today, no future) and note (≤ 200).
-- [x] Saving updates the row without closing the drawer; the listing's status, `listingFee` and `acceleration` are untouched
+- [x] `/digital-assets` and the FAQ say members view contact details for free; the FAQ still says sellers pay NT$500
+- [x] Terms §06 becomes 「數位資產賣家資料」 (free for members, what is shown, confidentiality, seller's consent, no guarantee), with no transition clause
+- [x] Privacy §03 says contact details and asset links are shown to verified members only; both pages have a new effective date
 
 **Verification:**
 
-- [x] Dev server: record a partial refund on a bundle; reload; it's still there; 刊登來源 shows 實收 lowered and the bundle still counted
-- [x] Record a full refund on a 單刊登 → 刊登來源 drops it from 付費刊登數 and tags its detail row 已退款
-- [x] The listing's 付款 tag and status are unchanged; a bad amount shows the API's error message
-- [x] Build and lint pass
+- [x] Browser: a digital page's notes, `/digital-assets`, `/faq`, `/terms`, `/privacy`
+- [ ] User approves the terms and privacy wording
 
-**Dependencies:** Task 5
+**Dependencies:** Task 3 · **Scope:** L by file count, text only
+**Files:** `constant/digitalAsset.ts`, `digital-assets/page.tsx`, `DigitalAssetsTeaser.tsx`, `faq/page.tsx`, `faqData.tsx`, `terms/page.tsx`, `privacy/page.tsx`
 
-**Files:** `firebase/serverUtils/payment.ts`, `app/api/admin/payments/refunds/route.ts` (new), `app/admin/store/_components/ListingFeeInfo.tsx`, `app/admin/store/list/page.tsx`
+### Task 8: Analytics docs and final sweep
 
-**Scope:** M
-
----
-
-### Task 7: Admin edits or deletes a refund; reject confirm copy
-
-**Description:** Fix mistakes, and point admins to the new record step when they reject a paid bundle.
+**Description:** Document the event changes and prove nothing old is left.
 
 **Acceptance criteria:**
 
-- [x] 「修改」 opens the modal filled in; saving replaces the record (same POST)
-- [x] 「刪除」 confirms with the spec's text, then `DELETE` removes `refunds.<merchantTradeNo>` (`deleteRefund()`, transaction). It's a 404 if there's nothing to delete, and it's logged.
-- [x] The 「退件前請確認退款」 confirm adds 「退款後請在刊登費區塊記錄退款。」
+- [x] `docs/analytics-events.md` adds `asset_link_click`, notes that digital pages now send the contact events, and marks the `digital_inquiry*` events retired with the date
+- [x] Code comments that describe the old paid or anonymous-match flow are corrected
 
 **Verification:**
 
-- [x] Dev server: edit then delete the Task 6 refunds; 刊登來源 returns to the Task 6 starting numbers; a refunded duplicate (if mock data has one) moves between 待退款 and 已退款
-- [x] Build and lint pass
+- [x] `grep -rn "解鎖費\|申請了解\|付費買家" app components constant utils lib` finds nothing
 
-**Dependencies:** Task 6
+**Dependencies:** Tasks 4–7 · **Scope:** S
+**Files:** `docs/analytics-events.md`, stray comments
 
-**Files:** `firebase/serverUtils/payment.ts`, `app/api/admin/payments/refunds/route.ts`, `app/admin/store/_components/ListingFeeInfo.tsx`, `app/admin/store/list/page.tsx`
+### Final checkpoint
 
-**Scope:** S
-
----
-
-### Checkpoint: PR 2
-
-- [ ] Unit tests, lint, build pass
-- [ ] `payment-refunds` criteria 1–5 checked on the dev server, with drawer and report screenshots
-- [ ] Test refunds on mock data removed, or left only if the user says so
-- [ ] User review → commit, push, PR with before/after screenshots of the drawer
-- [ ] No rules or index deploy needed
+- [ ] Spec success criteria 1–7 checked
+- [x] Unit tests, rules tests, lint and build pass
+- [ ] User review → push and PR, with before/after screenshots of the digital page, `/sell` pay step, `/faq` and `/terms`
+- [x] No Firebase deploy needed

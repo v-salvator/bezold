@@ -1,14 +1,8 @@
 "use client";
 
-import { Fragment } from "react";
 import FormField from "@/components/refactored/FormField";
 import Pill from "@/components/refactored/Pill";
-import {
-  ASSET_DESCRIPTION_PUBLIC_WARNING,
-  ASSET_NAME_PUBLIC_WARNING,
-  DIGITAL_ASSET_TYPES,
-  NO_CREDENTIALS_WARNING,
-} from "@/constant/digitalAsset";
+import { DIGITAL_ASSET_TYPES } from "@/constant/digitalAsset";
 import type { DigitalAssetType } from "@/types";
 import { formatPriceRange } from "@/utils/store";
 import type { StoreFields, StoreFieldChange } from "./formTypes";
@@ -53,14 +47,9 @@ export default function DigitalFieldsSection({
     <section className={styles.section}>
       <h2 className={styles.sectionTitle}>數位資產資料</h2>
 
-      <p className={styles.warning} role="note">
-        {NO_CREDENTIALS_WARNING}
-      </p>
-
       <FormField
         id="storeName"
         label="資產名稱"
-        notice={<PublicWarning lines={ASSET_NAME_PUBLIC_WARNING} />}
         placeholder="例：手作飾品電商＋社群"
         value={store.storeName}
         onChange={(event) => onChange("storeName", event.target.value)}
@@ -97,7 +86,6 @@ export default function DigitalFieldsSection({
         <label className={styles.label} htmlFor="description">
           資產描述
         </label>
-        <PublicWarning lines={ASSET_DESCRIPTION_PUBLIC_WARNING} />
         <textarea
           id="description"
           className={styles.textarea}
@@ -188,27 +176,9 @@ export default function DigitalFieldsSection({
         />
         <p className={styles.readonlyNote}>
           不會出現在公開頁面。Bezold
-          用來查核；潛在買家支付賣家資料解鎖費後，也會收到這個連結。
-        </p>
-        <p className={styles.warning} role="note">
-          {NO_CREDENTIALS_WARNING}
+          用來查核；上架後，買家俱樂部會員也看得到這個連結和你的聯絡方式。
         </p>
       </div>
     </section>
-  );
-}
-
-// * one line per entry, above the input so the seller reads it before typing.
-// * <br> rather than block spans keeps the style's ⚠ on the first line
-function PublicWarning({ lines }: { lines: string[] }) {
-  return (
-    <p className={styles.warning} role="note">
-      {lines.map((line, index) => (
-        <Fragment key={line}>
-          {index > 0 && <br />}
-          {line}
-        </Fragment>
-      ))}
-    </p>
   );
 }

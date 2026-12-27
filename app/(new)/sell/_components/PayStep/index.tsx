@@ -64,9 +64,9 @@ const COPY = {
     ],
     buyersTag: "▸ 正在找數位資產的買家",
     buyersFoot:
-      "依買家俱樂部登記的類別和預算比對。上架後，他們就能在 Bezold 看到你的資產概要，付解鎖費後才拿得到細節。",
+      "依買家俱樂部登記的類別和預算比對。上架後，他們就能在 Bezold 找到你的資產，直接跟你聯絡。",
     previewNote:
-      "公開頁只顯示概要。你上傳的照片和截圖不會公開，潛在買家付賣家資料解鎖費後，Bezold 才會提供截圖、資產連結和你的聯絡方式。",
+      "公開頁只顯示概要。買家俱樂部會員可以免費看到你的聯絡方式和資產連結；你上傳的照片和截圖只給 Bezold 核對，不會提供給買家。",
     statsHeading: "越來越多賣家選擇 Bezold",
     statsLabels: ["累計刊登案件", "買家俱樂部會員", "賣家回報已頂讓"],
     statsSource: "頂讓案例為賣家自行回報",
@@ -160,16 +160,7 @@ export default function PayStep({
             insights.site.buyerClubMembers,
             insights.site.sold,
           ].map((value, index) => ({ label: copy.statsLabels[index], value }))}
-          line={
-            isDigital ? (
-              <>
-                刊登費一次付清，成交不另抽成；
-                <span className={styles.nowrap}>解鎖費由買家付。</span>
-              </>
-            ) : (
-              "刊登費一次付清，成交不另抽成。"
-            )
-          }
+          line="刊登費一次付清，成交不另抽成。"
           source={copy.statsSource}
         />
       )}
@@ -418,15 +409,15 @@ function PrivacyBoxes() {
     <div className={styles.privacy}>
       <div>
         <b>🔒 不會公開</b>
-        截圖和照片只給 Bezold 核對，不會出現在公開頁面。
+        截圖和照片只給 Bezold 核對，不會提供給買家。
       </div>
       <div>
-        <b>💰 買家付費才看得到</b>
-        潛在買家付解鎖費（價格下限 0.5%，最低 NT$500）後才會收到。
+        <b>🔑 會員才看得到</b>
+        加入買家俱樂部並驗證信箱的會員，才看得到你的聯絡方式和資產連結。
       </div>
       <div>
-        <b>✋ 只來認真的買家</b>
-        願意付解鎖費的人，才會拿到你的聯絡方式。
+        <b>💬 買家直接找你</b>
+        買家不用付費，會用你留的電話、LINE 等方式直接聯絡你。
       </div>
     </div>
   );

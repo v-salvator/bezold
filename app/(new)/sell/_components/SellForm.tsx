@@ -239,7 +239,7 @@ export default function SellForm({
           <StoreImageUpload
             storeId={createdStoreId}
             heading="上傳照片（選填）"
-            note="資產資料已送出！可上傳賣場、社群或網站的畫面，僅供 Bezold 核對及付費買家查閱，不會公開顯示，也可略過。上傳前請遮住姓名、Email 等個資。"
+            note="資產資料已送出！可上傳賣場、社群或網站的畫面，僅供 Bezold 核對，不會公開顯示，也可略過。上傳前請遮住姓名、Email 等個資。"
           />
           <VerificationImageUpload
             storeId={createdStoreId}
@@ -380,7 +380,7 @@ function EarlyListingNote() {
   return (
     <p className={styles.earlyNote}>
       ✦ 搶先刊登：數位資產頂讓 {date}（{weekday}）{time}
-      正式上線。現在送出、審核通過的刊登，會在上線當天一起曝光。刊登免費，賣家資料解鎖費由潛在買家支付。
+      正式上線。現在送出、審核通過的刊登，會在上線當天一起曝光。
     </p>
   );
 }
