@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import styles from "./HeroSplit.module.css";
 import BuyerForm from "./BuyerForm";
 import SellCtaLink from "../SellCtaLink";
@@ -18,13 +19,40 @@ export default function HeroSplit() {
         </span>
       </h1>
       <p className={styles.sub}>
-        Bezold 頂讓網 ·
-        買家直接接手已有客群、設備、營運的店面，賣家把心血交給合適的人。
-        <br />
+        <span className={styles.subIntro}>
+          Bezold 頂讓網 ·
+          買家直接接手已有客群、設備、營運的店面，賣家把心血交給合適的人。
+        </span>
         真實店家 · 買賣直接聯絡，沒有中間人。
       </p>
 
       <div className={styles.split}>
+        {/* phones: a switch that shows one side at a time (CSS only, no JS).
+            The inputs come first so they can style everything after them. */}
+        <input
+          type="radio"
+          name="hero-side"
+          id="hero-side-buy"
+          className={cn(styles.sideInput, styles.buyInput)}
+          defaultChecked
+        />
+        <input
+          type="radio"
+          name="hero-side"
+          id="hero-side-sell"
+          className={cn(styles.sideInput, styles.sellInput)}
+        />
+        <div className={styles.switchBar}>
+          <div className={styles.switch}>
+            <label htmlFor="hero-side-buy" className={styles.buyLabel}>
+              我要找店
+            </label>
+            <label htmlFor="hero-side-sell" className={styles.sellLabel}>
+              我要頂出
+            </label>
+          </div>
+        </div>
+
         <div className={`${styles.col} ${styles.buy}`}>
           <div className={styles.lab}>FOR BUYERS · 買家</div>
           <h2 className={styles.colTitle}>

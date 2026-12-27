@@ -9,7 +9,7 @@ export { default as LaunchCtas } from "./LaunchCtas";
 
 /**
  * Pre-launch teaser card: the launch date on the left, the caller's pitch on
- * the right. Shared by homepage 04 and the /digital-assets teaser; remove
+ * the right. Shared by homepage 03 and the /digital-assets teaser; remove
  * with the rest of the teaser once 數位資產頂讓 has launched.
  */
 export default function LaunchTeaserCard({

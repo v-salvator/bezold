@@ -17,14 +17,21 @@ const navLinks = [
   { label: "常見問題", href: "/faq" },
 ];
 
-export default function SiteNav({ activeLink }: { activeLink?: string }) {
+export default function SiteNav({
+  activeLink,
+  narrowGutter = false,
+}: {
+  activeLink?: string;
+  /** Phones: 16px side padding, to line up with the home page's sections. */
+  narrowGutter?: boolean;
+}) {
   const digitalAssetsLaunched = isDigitalAssetsLaunched();
 
   return (
     <nav
       className={cn(
         "border-b-[1.5px] border-solid border-[var(--ink)]",
-        "px-7 py-3.5",
+        narrowGutter ? "px-4 sm:px-7 py-3.5" : "px-7 py-3.5",
         "bg-[var(--paper)]",
       )}
     >

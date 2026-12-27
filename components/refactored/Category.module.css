@@ -57,3 +57,24 @@
 .icoC {
   background: var(--accent-3);
 }
+
+/* phones: five in one row, so the icon is the button */
+@media (max-width: 640px) {
+  .category {
+    padding: 6px 0;
+    border: 0;
+    background: transparent;
+    font-size: 13px;
+
+    &:hover {
+      box-shadow: none;
+    }
+  }
+
+  .ico {
+    width: 46px;
+    height: 46px;
+    border-radius: 8px;
+    font-size: 22px;
+  }
+}

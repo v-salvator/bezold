@@ -268,11 +268,11 @@ export const getSoldStores = async () => {
 
   // * newest transfers first — updateTime records when the status flipped to
   // * sold (via updateStoreStatus), unlike createTime which is the listing date.
-  const soldStores = physicalOnly(mapDocsToStores(snapshot))
+  // * No photos on the 已頂讓 tickets, so no signed URLs either.
+  return physicalOnly(mapDocsToStores(snapshot))
     .sort((a, b) => b.updateTime.getTime() - a.updateTime.getTime())
-    .slice(0, 9);
-
-  return resolveStoreImages(soldStores, { coverOnly: true });
+    .slice(0, 9)
+    .map((store) => ({ ...store, images: [] }));
 };
 
 // * physical stores that are live or sold — the home description's

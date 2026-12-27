@@ -1,5 +1,6 @@
+/* the home page narrows both on phones (page.module.css) */
 .section {
-  padding: 32px 28px;
+  padding: var(--section-gap, 32px) var(--section-gutter, 28px);
   border-bottom: 1.5px solid var(--ink);
   position: relative;
 }

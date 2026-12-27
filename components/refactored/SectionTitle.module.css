@@ -67,3 +67,39 @@
     color: var(--paper);
   }
 }
+
+@media (max-width: 640px) {
+  .compact {
+    justify-content: flex-start;
+    gap: 6px 10px;
+    margin-bottom: 14px;
+
+    /* title, badge and `more` share the first line; sub and its link follow */
+    & .left {
+      display: contents;
+    }
+
+    & .h {
+      font-size: 29px;
+    }
+
+    & .more {
+      margin-left: auto;
+    }
+
+    & .sub,
+    & .subLink {
+      order: 1;
+      font-size: 13px;
+    }
+
+    & .sub {
+      /* starts a new line, and leaves room beside it for the link */
+      flex-basis: 100%;
+    }
+
+    & .sub:has(+ .subLink) {
+      flex-basis: auto;
+    }
+  }
+}

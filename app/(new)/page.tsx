@@ -7,6 +7,7 @@ import HeroSplit from "./_components/HeroSplit";
 import AccelerationPromo from "./_components/AccelerationPromo";
 import TrustBar from "./_components/TrustBar";
 import FeaturedListings from "./_components/FeaturedListings";
+import SoldListings from "./_components/SoldListings";
 import DigitalAssets from "./_components/DigitalAssets";
 import Categories from "./_components/Categories";
 import Districts from "./_components/Districts";
@@ -57,7 +58,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function NewHomePage() {
-  // * re-checked on every revalidate, so 04 switches within a minute of launch
+  // * re-checked on every revalidate, so 03 switches within a minute of launch
   const digitalAssetsLaunched = isDigitalAssetsLaunched();
   const [highlightedStores, emergencyStores, soldStores, digitalAssets] =
     await Promise.all([
@@ -65,7 +66,7 @@ export default async function NewHomePage() {
       getEmergencyStores(),
       getSoldStores(),
       // * one grid's worth — filtering by type lives on /digital-assets.
-      // * Before launch 04 is a teaser, so skip the query.
+      // * Before launch 03 is a teaser, so skip the query.
       digitalAssetsLaunched
         ? getDigitalAssets({
             statuses: [STORE_STATUS.APPROVED],
@@ -129,7 +130,7 @@ export default async function NewHomePage() {
         }}
       />
       <StoreMarquee page="home" />
-      <SiteNav />
+      <SiteNav narrowGutter />
       <main className={styles.frame}>
         <HeroSplit />
         {/* <Newsletter /> */}
@@ -144,6 +145,8 @@ export default async function NewHomePage() {
             eventParams: { location: "home_featured" },
           }}
           moreHref="/store-list?tag=RECOMMENDED"
+          endLabel="看全部精選店面"
+          shelf
         />
         <FeaturedListings
           stores={emergencyStores}
@@ -152,19 +155,14 @@ export default async function NewHomePage() {
           sub="— 限時出售，把握機會 —"
           more="看全部急售 →"
           moreHref="/store-list?tag=EMERGENCY"
-        />
-        <FeaturedListings
-          stores={soldStores}
-          status={STORE_STATUS.SOLD}
-          num="03"
-          title="已頂讓店家"
-          sub="— 這些店家已成功頂讓 —"
-          more=""
+          variant="default"
+          shelf
         />
         <DigitalAssets
           assets={digitalAssets}
           launched={digitalAssetsLaunched}
         />
+        <SoldListings stores={soldStores} />
         <Categories />
         <Districts />
         <BrowseAll />

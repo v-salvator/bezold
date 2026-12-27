@@ -163,10 +163,10 @@ The funnel `sign_up` → `verification_email_sent` (`trigger: "signup"`) →
 | `seller_cta_section`    | "搶早鳥免費刊登" section button                               | [`SellerCta.tsx`](<../app/(new)/_components/SellerCta.tsx>)                                    |
 | `store_example_banner`  | Store-example page banner link                                | [`ExampleBanner.tsx`](<../app/(new)/store-example/_components/ExampleBanner.tsx>)              |
 | `my_listings_empty`     | My-listings empty-state link                                  | [`MyListingsContent.tsx`](<../app/(new)/my-listings/_components/MyListingsContent.tsx>)        |
-| `home_digital_assets`   | Homepage 04 「我也有數位資產想刊登 ↗」                        | [`DigitalAssets/index.tsx`](<../app/(new)/_components/DigitalAssets/index.tsx>)                |
+| `home_digital_assets`   | Homepage 03 「我也有數位資產想刊登 ↗」                        | [`DigitalAssets/index.tsx`](<../app/(new)/_components/DigitalAssets/index.tsx>)                |
 | `digital_assets_list`   | `/digital-assets` 「免費刊登數位資產」 button                 | [`DigitalAssetResults.tsx`](<../app/(new)/digital-assets/_components/DigitalAssetResults.tsx>) |
 | `launch_banner`         | Top banner 「搶先刊登 →」 (pre-launch 數位資產 message)       | [`LaunchBannerRotator.tsx`](<../app/(new)/_components/LaunchBannerRotator.tsx>)                |
-| `home_digital_teaser`   | Homepage 04 teaser 「搶先刊登數位資產」 (before launch)       | [`LaunchCtas.tsx`](<../app/(new)/_components/DigitalAssetsLaunch/LaunchCtas.tsx>)              |
+| `home_digital_teaser`   | Homepage 03 teaser 「搶先刊登數位資產」 (before launch)       | [`LaunchCtas.tsx`](<../app/(new)/_components/DigitalAssetsLaunch/LaunchCtas.tsx>)              |
 | `digital_assets_teaser` | `/digital-assets` teaser 「搶先刊登數位資產」 (before launch) | [`LaunchCtas.tsx`](<../app/(new)/_components/DigitalAssetsLaunch/LaunchCtas.tsx>)              |
 
 Plain-link CTAs use the shared [`SellCtaLink`](<../app/(new)/_components/SellCtaLink.tsx>)

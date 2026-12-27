@@ -11,6 +11,7 @@ export default function SectionTitle({
   more,
   moreHref,
   dark = false,
+  compact = false,
 }: {
   num: string;
   title: string;
@@ -30,9 +31,11 @@ export default function SectionTitle({
   more?: string;
   moreHref?: string;
   dark?: boolean;
+  /** Phones: smaller title, with `more` on the title's line (home page). */
+  compact?: boolean;
 }) {
   return (
-    <div className={styles.wrap}>
+    <div className={cn(styles.wrap, compact && styles.compact)}>
       <div className={styles.left}>
         <span className={cn(styles.num, dark && styles.numDark)}>{num}</span>
         <h2 className={styles.h}>{title}</h2>

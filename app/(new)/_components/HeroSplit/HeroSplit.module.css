@@ -275,20 +275,158 @@
   }
 }
 
+.subIntro {
+  display: block;
+}
+
+/* the switch is for phones; wider screens show both sides */
+.sideInput,
+.switchBar {
+  display: none;
+}
+
 @media (max-width: 640px) {
-  /* * 46px fits 找一間準備好 on one 375px line */
-  .title {
-    font-size: 46px;
+  .hero {
+    padding: 24px var(--section-gutter, 28px);
   }
+  .kicker {
+    letter-spacing: 0.06em;
+  }
+  /* 找一間準備好的頂讓店 is ten characters: 9.1vw keeps it on one line,
+     and the calc does on the narrowest phones, where the padding counts more */
+  .title {
+    margin-bottom: 12px;
+    font-size: min(9.1vw, 10vw - 3.6px, 54px);
+    line-height: 1.2;
+  }
+  .title em {
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+  .sub {
+    margin-bottom: 18px;
+    font-size: 14px;
+  }
+  .subIntro {
+    display: none;
+  }
+
   .split {
-    grid-template-columns: 1fr;
+    position: relative;
+  }
+  /* hidden but focusable: arrow keys still flip the switch */
+  .sideInput {
+    display: block;
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .switchBar {
+    display: block;
+    grid-column: 1 / -1;
+    padding: 14px 14px 0;
+    border-radius: 4px 4px 0 0;
+    background: var(--paper-2);
+  }
+  .switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 4px;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    background: #fff;
+
+    & label {
+      display: grid;
+      place-items: center;
+      min-height: 44px;
+      border-radius: 999px;
+      font-family: var(--display);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--ink-2);
+      cursor: pointer;
+    }
+  }
+  .buyInput:checked ~ .switchBar .buyLabel {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  /* the seller side turns the whole box dark; the switch keeps a light
+     outline so it doesn't melt into it */
+  .sellInput:checked ~ .switchBar {
+    background: var(--ink);
+
+    & .switch {
+      border-color: #cfc8b8;
+      background: #2f2b26;
+    }
+    & .buyLabel {
+      color: var(--paper);
+    }
+    & .sellLabel {
+      background: var(--accent-3);
+      color: var(--ink);
+    }
+  }
+  .buyInput:focus-visible ~ .switchBar .buyLabel,
+  .sellInput:focus-visible ~ .switchBar .sellLabel {
+    outline: 2px solid var(--accent-2);
+    outline-offset: 2px;
+  }
+  /* green is too dim on the dark side */
+  .sellInput:focus-visible ~ .switchBar .sellLabel {
+    outline-color: var(--paper);
+  }
+
+  .col {
+    display: none;
+    grid-column: 1 / -1;
+    /* both sides the same height, so the page below doesn't jump */
+    min-height: 184px;
+    padding: 14px;
+  }
+  .buyInput:checked ~ .buy,
+  .sellInput:checked ~ .sell {
+    display: flex;
   }
   .buy {
-    border-radius: 4px 4px 0 0;
+    border-radius: 0 0 4px 4px;
   }
   .sell {
     border-left: 0;
-    border-top: 1.5px solid var(--ink);
-    border-radius: 0 0 4px 4px;
+    border-radius: 0 0 3px 3px;
+  }
+
+  /* the switch already says which side this is; keep the heading for screen
+     readers and the page outline */
+  .colTitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .lab,
+  .lead {
+    display: none;
+  }
+
+  .form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 0;
+
+    & > :nth-child(n + 3) {
+      grid-column: 1 / -1;
+    }
+  }
+  .btn {
+    padding: 11px 16px;
+    font-size: 16px;
   }
 }

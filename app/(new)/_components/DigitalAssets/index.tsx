@@ -2,9 +2,10 @@ import Section from "../Section";
 import SellCtaLink from "../SellCtaLink";
 import LaunchTeaserCard, { LaunchCtas } from "../DigitalAssetsLaunch";
 import SectionTitle from "@/components/refactored/SectionTitle";
-import StoreCard from "@/components/refactored/StoreCard";
+import ListingShelf from "../ListingShelf";
+import DigitalAssetCard from "./DigitalAssetCard";
 import type { Store } from "@/types";
-import { toCard } from "@/utils/store";
+import { REVENUE_DISCLAIMER } from "@/constant/digitalAsset";
 import { digitalAssetsLaunchLabels } from "@/utils/digitalAsset";
 import styles from "./DigitalAssets.module.css";
 
@@ -14,7 +15,7 @@ const teaserPoints = (launchDate: string) => [
   `現在搶先刊登，${launchDate} 上線當天一起曝光`,
 ];
 
-// * always rendered, even with no approved assets — the 04 slot stays put so
+// * always rendered, even with no approved assets — the 03 slot stays put so
 // * the section numbers after it never skip. Filtering by type lives on
 // * /digital-assets; the homepage just shows the latest. Before launch the
 // * listings give way to a teaser (no fee mention there).
@@ -30,7 +31,7 @@ export default function DigitalAssets({
     return (
       <Section variant="alt">
         <SectionTitle
-          num="04"
+          num="03"
           title="數位資產頂讓"
           badge={<span className={styles.newBadge}>{date} 上線</span>}
           sub="— 讓線上的心血，也有下一章 —"
@@ -54,26 +55,23 @@ export default function DigitalAssets({
   return (
     <Section variant="alt">
       <SectionTitle
-        num="04"
+        num="03"
         title="數位資產頂讓"
         badge={<span className={styles.newBadge}>NEW</span>}
         sub="— 讓線上的心血，也有下一章 —"
-        more="看全部數位資產 →"
+        more="看全部 →"
         moreHref="/digital-assets"
+        compact
       />
 
       {assets.length > 0 ? (
-        <div className={styles.listings}>
-          {assets.map((store) => (
-            <a
-              key={store.id}
-              href={`/store/${store.id}`}
-              className={styles.cardLink}
-            >
-              <StoreCard card={toCard(store)} />
-            </a>
+        <ListingShelf label="數位資產頂讓">
+          {assets.map((asset) => (
+            <li key={asset.id}>
+              <DigitalAssetCard asset={asset} />
+            </li>
           ))}
-        </div>
+        </ListingShelf>
       ) : (
         <div className={styles.empty}>
           <p className={styles.emptyTitle}>數位資產刊登即將上架</p>
@@ -91,6 +89,7 @@ export default function DigitalAssets({
         >
           我也有數位資產想刊登 ↗
         </SellCtaLink>
+        {assets.length > 0 && <span>營收為{REVENUE_DISCLAIMER}</span>}
       </div>
     </Section>
   );

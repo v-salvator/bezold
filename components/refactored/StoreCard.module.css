@@ -195,3 +195,33 @@
   letter-spacing: 0.06em;
   white-space: nowrap;
 }
+
+/* home page: one-line title and no description, so more stores fit */
+.compact {
+  & .title {
+    display: block;
+    min-height: 0;
+    line-height: 1.25;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  & .price small {
+    margin-left: 6px;
+    font-family: var(--hand);
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 640px) {
+    & .specs {
+      gap: 11px;
+    }
+
+    & .specItem {
+      font-size: 12px;
+      letter-spacing: 0;
+    }
+  }
+}

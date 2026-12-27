@@ -1,5 +1,12 @@
 .frame {
+  /* a flex item with auto margins would otherwise grow to its widest row */
+  width: 100%;
   max-width: 1200px;
   margin: 0 auto;
   flex: 1;
+
+  @media (max-width: 640px) {
+    --section-gap: 24px;
+    --section-gutter: 16px;
+  }
 }

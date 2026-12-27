@@ -1,0 +1,85 @@
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & > li {
+    /* let single-line ellipsis text shrink instead of widening the column */
+    min-width: 0;
+  }
+}
+
+.end {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .shelf {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* phones: one row to swipe, bleeding to both screen edges. The next card
+   always peeks in, so it's clear there is more. */
+@media (max-width: 640px) {
+  .shelf {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 76vw;
+    gap: 12px;
+    margin: 0 calc(-1 * var(--section-gutter, 28px));
+    /* bottom: room for the cards' hard shadow */
+    padding: 0 var(--section-gutter, 28px) 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 var(--section-gutter, 28px);
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    & > li {
+      scroll-snap-align: start;
+    }
+
+    &.twoRows {
+      grid-template-rows: auto auto;
+      grid-auto-columns: 70vw;
+      gap: 10px;
+    }
+  }
+
+  .end {
+    display: block;
+  }
+
+  .endLink {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 14px;
+    height: 100%;
+    border: 1.5px dashed var(--ink);
+    border-radius: 4px;
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 700;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .endIcon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--paper);
+  }
+}

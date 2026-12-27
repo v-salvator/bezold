@@ -2,29 +2,20 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import StoreCard, {
-  type StoreCard as StoreCardType,
-} from "@/components/refactored/StoreCard";
 import Dropdown from "@/components/refactored/Dropdown";
+import DigitalAssetCard from "@/app/(new)/_components/DigitalAssets/DigitalAssetCard";
 import SellCtaLink from "@/app/(new)/_components/SellCtaLink";
 import {
   DIGITAL_ASSET_TYPES,
   DIGITAL_ASSETS_SUBTITLE,
+  REVENUE_DISCLAIMER,
   TRANSFER_RISK_NOTICE,
 } from "@/constant/digitalAsset";
 import { type DigitalAssetTab, ALL_DIGITAL_ASSET_TYPES } from "@/types";
 import { digitalAssetListHref, toDigitalAssetTab } from "@/utils/digitalAsset";
+import type { DigitalAssetSummary } from "@/utils/store";
 import { cn } from "@/lib/utils";
 import styles from "./DigitalAssetResults.module.css";
-
-export type DigitalAssetResult = {
-  id: string;
-  sold: boolean;
-  card: StoreCardType;
-};
-
-// * the first row on mobile and desktop — loaded eagerly as LCP candidates
-const ABOVE_THE_FOLD_CARDS = 2;
 
 // * "" (the Dropdown's 不限) = 全部
 const TYPE_OPTIONS = DIGITAL_ASSET_TYPES.map(({ key, label }) => ({
@@ -37,7 +28,7 @@ export default function DigitalAssetResults({
   approvedCount,
   activeTab,
 }: {
-  results: DigitalAssetResult[];
+  results: DigitalAssetSummary[];
   approvedCount: number;
   activeTab: DigitalAssetTab;
 }) {
@@ -88,21 +79,19 @@ export default function DigitalAssetResults({
 
       <div className={styles.area}>
         {results.length > 0 ? (
-          <div className={cn(styles.grid, isPending && styles.gridPending)}>
-            {results.map(({ id, sold, card }, index) => (
-              <a
-                key={id}
-                href={`/store/${id}`}
-                className={cn(styles.cardLink, sold && styles.soldCard)}
-              >
-                <StoreCard
-                  card={card}
-                  priority={index < ABOVE_THE_FOLD_CARDS}
+          <>
+            <div className={cn(styles.grid, isPending && styles.gridPending)}>
+              {results.map((asset) => (
+                <DigitalAssetCard
+                  key={asset.id}
+                  asset={asset}
                   titleTag="h2"
+                  detailed
                 />
-              </a>
-            ))}
-          </div>
+              ))}
+            </div>
+            <p className={styles.note}>營收為{REVENUE_DISCLAIMER}</p>
+          </>
         ) : (
           <div className={styles.empty}>
             <p className={styles.emptyText}>這個類型目前還沒有刊登</p>

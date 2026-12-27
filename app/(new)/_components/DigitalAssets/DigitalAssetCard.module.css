@@ -1,0 +1,216 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 3px 3px 0 var(--ink);
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    box-shadow: 4px 4px 0 var(--accent);
+    transform: translate(-1px, -1px);
+
+    & .cta {
+      color: var(--accent);
+    }
+  }
+}
+
+.types {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 2px 2px 0 0;
+  background: var(--ink);
+  font-family: var(--hand);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--paper);
+
+  & svg {
+    flex: none;
+    color: var(--accent-3);
+  }
+
+  & span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px 14px;
+
+  & .title {
+    /* always two lines, so the numbers line up across a row */
+    display: -webkit-box;
+    min-height: 2.5em;
+    margin: 0;
+    overflow: hidden;
+    font-family: var(--display);
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  margin: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  font-family: var(--hand);
+
+  & div {
+    min-width: 0;
+    padding: 7px 11px;
+  }
+
+  & div + div {
+    border-left: 1.5px solid var(--ink);
+  }
+
+  & dt {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ink-2);
+  }
+
+  & dd {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+}
+
+.price {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1.5px dashed var(--ink);
+
+  & b {
+    font-family: var(--display);
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--accent);
+  }
+
+  & small {
+    margin-left: 6px;
+    font-family: var(--hand);
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ink-2);
+  }
+}
+
+.cta {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+/* /digital-assets: a description under the title, so a short title doesn't
+   hold a second line open; the numbers still line up along the bottom */
+.detailed {
+  & .title {
+    min-height: 0;
+  }
+
+  & .facts {
+    margin-top: auto;
+  }
+
+  & .price {
+    align-items: center;
+    min-height: 44px;
+    margin-top: 0;
+  }
+}
+
+.description {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--hand);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tag {
+  flex: none;
+  /* pulled out a little so the strip keeps its height */
+  margin: -2px -4px -2px auto;
+  padding: 3px 9px;
+  border-radius: 3px;
+  background: var(--accent);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #fff;
+
+  &.tagSage {
+    background: var(--accent-2);
+  }
+
+  &.tagMus {
+    background: var(--accent-3);
+    color: var(--ink);
+  }
+}
+
+.sold {
+  & .types {
+    background: var(--paper-3);
+    /* the divider the black strip doesn't need, without adding height */
+    box-shadow: 0 1.5px 0 var(--ink);
+    color: var(--ink-2);
+
+    & svg {
+      color: var(--ink-2);
+    }
+  }
+
+  & .price b {
+    color: var(--ink-2);
+  }
+}
+
+/* same stamp as the home page's 已頂讓 tickets */
+.stamp {
+  flex: none;
+  padding: 6px;
+  border: 2px solid var(--accent-2);
+  border-radius: 4px;
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent-2);
+  white-space: nowrap;
+  transform: rotate(-9deg);
+}
