@@ -85,14 +85,14 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] It scrolls only when the cards are wider than the space, and measures again after a resize or font load
-- [ ] It pauses on hover, on keyboard focus and with the button; under reduced motion it starts paused and can be scrolled by hand
-- [ ] The second copy is hidden from screen readers and from the Tab key, and the page does not shift
+- [x] It scrolls only when the cards are wider than the space, and measures again after a resize or font load
+- [x] It pauses on hover, on keyboard focus and with the button; under reduced motion it starts paused and can be scrolled by hand
+- [x] The second copy is hidden from screen readers and from the Tab key, and the page does not shift
 
 **Verification:**
 
-- [ ] Browser: the loop point, mouse, touch, keyboard and reduced motion, desktop and 375px
-- [ ] No console errors or hydration warnings
+- [x] Browser: the loop point, mouse, touch, keyboard and reduced motion, desktop and 375px
+- [x] No console errors or hydration warnings
 
 **Dependencies:** Task 3 · **Scope:** S
 **Files:** `StoreMarquee/MarqueeTrack.tsx`, `StoreMarquee/index.tsx`, `StoreMarquee.module.css`
