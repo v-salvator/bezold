@@ -76,7 +76,7 @@ export interface StoreContact extends SellerContact {
 | Anyone, sold listing    | No contact block; 「此資產已頂讓，不再開放聯繫」                                                            |
 
 - The locked state looks the same whatever the seller filled in.
-- The 「付費查看」 badge becomes 「加入會員免費查看」.
+- The 「付費查看」 badge becomes 「會員免費查看」.
 - `StorePriceCard` and `/store-example` look and behave as before.
 
 ### 買家俱樂部 popup

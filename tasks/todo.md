@@ -42,7 +42,7 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 - [ ] Signed out: blurred lines and locked buttons open the popup. Unverified: they lead to `/verify-email`. Member: real contact, buttons and asset link (signed out checked; unverified and member need a signed-in browser)
 - [x] The asset link opens in a new tab with `noopener noreferrer nofollow` and fires `asset_link_click` with `store_id`
-- [x] Card copy: badge 「加入會員免費查看」; sold shows 「此資產已頂讓，不再開放聯繫」 and no contact block; the holder stays 「數位資產持有人」
+- [x] Card copy: badge 「會員免費查看」; sold shows 「此資產已頂讓，不再開放聯繫」 and no contact block; the holder stays 「數位資產持有人」
 
 **Verification:**
 
@@ -74,7 +74,7 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 - [x] Unit tests, lint and build pass
 - [x] Signed-out HTML and public store API of a digital listing contain no phone, LINE, Threads, email, seller name or asset link
-- [ ] Member view checked with the user signed in
+- [x] Member view checked with the user signed in
 - [ ] User review before continuing
 
 ---

@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
 import { Globe, MapPin } from "lucide-react";
 import Pill from "@/components/refactored/Pill";
-import type { Store } from "@/types";
+import { type Store, STORE_STATUS } from "@/types";
 import { STORE_TAG } from "@/types/StoreTags";
 import { DIGITAL_ASSET_TYPE_LABEL } from "@/constant/digitalAsset";
 import { isDigitalAsset } from "@/utils/store";
@@ -28,6 +28,7 @@ export default function StoreTitleRow({ store }: { store: Store }) {
     digitalTypes,
   } = store;
   const isDigital = isDigitalAsset(store);
+  const isSold = store.status === STORE_STATUS.SOLD;
 
   return (
     <div className={styles.row}>
@@ -46,7 +47,7 @@ export default function StoreTitleRow({ store }: { store: Store }) {
               {digitalTypes?.map((type) => (
                 <Pill key={type}>{DIGITAL_ASSET_TYPE_LABEL[type]}</Pill>
               ))}
-              <Pill variant="mus">聯絡方式限會員</Pill>
+              {!isSold && <Pill variant="mus">聯絡方式限會員</Pill>}
             </>
           ) : (
             category && <Pill>{category}</Pill>

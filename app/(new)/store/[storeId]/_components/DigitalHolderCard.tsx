@@ -38,7 +38,7 @@ export default function DigitalHolderCard({ store }: { store: Store }) {
             {!isSold && (
               <span className={priceCardStyles.badge}>
                 <span className={priceCardStyles.dot} />
-                加入會員免費查看
+                會員免費查看
               </span>
             )}
             {isUrgent && (
