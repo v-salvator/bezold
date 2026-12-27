@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import styles from "./page.module.css";
-import LaunchBanner from "./_components/LaunchBanner";
 import SiteNav from "./_components/SiteNav";
 import StoreMarquee from "./_components/StoreMarquee";
 import HeroSplit from "./_components/HeroSplit";
@@ -129,9 +128,8 @@ export default async function NewHomePage() {
           },
         }}
       />
-      <LaunchBanner />
-      <SiteNav />
       <StoreMarquee page="home" />
+      <SiteNav />
       <main className={styles.frame}>
         <HeroSplit />
         {/* <Newsletter /> */}

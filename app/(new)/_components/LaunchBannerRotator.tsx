@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import NextLink from "next/link";
+import { Pause, Play } from "lucide-react";
 import { trackEvent } from "@/firebase/client";
 import useDigitalAssetsLaunched from "@/hooks/useDigitalAssetsLaunched";
 import { digitalAssetsLaunchLabels } from "@/utils/digitalAsset";
+import type { MarqueeItem, MarqueePage } from "@/utils/marquee";
 import { cn } from "@/lib/utils";
 import styles from "./LaunchBanner.module.css";
 
@@ -53,58 +55,62 @@ function bannerMessages(launched: boolean): BannerMessage[] {
   ];
 }
 
+// * a new [] on every render would restart the memo
+const NO_STORES: MarqueeItem[] = [];
+
 export default function LaunchBannerRotator({
   serverLaunched,
+  stores = NO_STORES,
+  page,
 }: {
   serverLaunched: boolean;
+  /** 跑馬燈 stores, shown one by one after the announcement. */
+  stores?: MarqueeItem[];
+  /** Sent with `marquee_store_click`. */
+  page?: MarqueePage;
 }) {
   const launched = useDigitalAssetsLaunched(serverLaunched);
   const messages = useMemo(() => bannerMessages(launched), [launched]);
+  const slideCount = messages.length + stores.length;
 
-  // * active and leaving change together, so the old message slides out in
-  // * the same frame the new one slides in
+  // * active and leaving change together, so the old slide moves out in the
+  // * same frame the new one moves in
   const [slide, setSlide] = useState<{
     activeIndex: number;
     leavingIndex: number | null;
   }>({ activeIndex: 0, leavingIndex: null });
-  const { activeIndex, leavingIndex } = slide;
+  const { leavingIndex } = slide;
+  // * a refresh can bring fewer stores than before
+  const activeIndex = slide.activeIndex % slideCount;
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const [paused, setPaused] = useState(false);
 
+  // * less motion: starts paused, the button still plays it
   useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduceMotion(query.matches);
-    const handleChange = (event: MediaQueryListEvent) =>
-      setReduceMotion(event.matches);
-    query.addEventListener("change", handleChange);
-    return () => query.removeEventListener("change", handleChange);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      setPaused(true);
   }, []);
 
-  const showMessage = (index: number) =>
-    setSlide((current) =>
-      index === current.activeIndex
-        ? current
-        : { activeIndex: index, leavingIndex: current.activeIndex },
-    );
-
-  // * with less motion the banner stays put; the dots still switch it
-  const paused = hovered || focused || reduceMotion;
-  // * a lone message must not rotate — 0 → 0 would mark it leaving and
-  // * slide it out
-  const rotates = messages.length > 1;
+  // * a lone slide must not rotate — 0 → 0 would mark it leaving and slide
+  // * it out
+  const rotates = slideCount > 1;
+  const holds = paused || hovered || focused;
   useEffect(() => {
-    if (paused || !rotates) return;
+    if (holds || !rotates) return;
     const timer = setInterval(
       () =>
-        setSlide((current) => ({
-          activeIndex: (current.activeIndex + 1) % messages.length,
-          leavingIndex: current.activeIndex,
-        })),
+        setSlide((current) => {
+          const currentIndex = current.activeIndex % slideCount;
+          return {
+            activeIndex: (currentIndex + 1) % slideCount,
+            leavingIndex: currentIndex,
+          };
+        }),
       ROTATE_MS,
     );
     return () => clearInterval(timer);
-  }, [paused, rotates, messages.length]);
+  }, [holds, rotates, slideCount]);
 
   useEffect(() => {
     if (leavingIndex === null) return;
@@ -115,30 +121,38 @@ export default function LaunchBannerRotator({
     return () => clearTimeout(timer);
   }, [leavingIndex]);
 
+  const slideProps = (index: number) => {
+    const isActive = index === activeIndex;
+    return {
+      className: cn(
+        styles.item,
+        isActive && styles.active,
+        index === leavingIndex && !isActive && styles.leaving,
+      ),
+      "aria-hidden": !isActive,
+      tabIndex: isActive ? undefined : -1,
+    };
+  };
+
   return (
     <div
-      className={styles.launch}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-          setFocused(false);
-      }}
+      className={cn(styles.launch, rotates && styles.withControls)}
+      role={stores.length > 0 ? "region" : undefined}
+      aria-label={stores.length > 0 ? "熱門頂讓" : undefined}
     >
-      {messages.map((message, index) => {
-        const isActive = index === activeIndex;
-        return (
+      {/* the pause button is outside: hovering it must not hold the slides */}
+      <div
+        className={styles.stage}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+      >
+        {messages.map((message, index) => (
           <NextLink
             key={message.key}
             href={message.href}
-            className={cn(
-              styles.item,
-              isActive && styles.active,
-              index === leavingIndex && styles.leaving,
-            )}
-            aria-hidden={!isActive}
-            tabIndex={isActive ? undefined : -1}
+            {...slideProps(index)}
             onClick={() => {
               if (message.ctaLocation)
                 trackEvent("sell_cta_click", {
@@ -163,21 +177,44 @@ export default function LaunchBannerRotator({
               <span className={styles.short}>→</span>
             </span>
           </NextLink>
-        );
-      })}
+        ))}
+        {/* prefetch off: rotating would otherwise request every store page */}
+        {stores.map(({ id, name, place, price }, index) => (
+          <NextLink
+            key={id}
+            href={`/store/${id}`}
+            prefetch={false}
+            {...slideProps(messages.length + index)}
+            onClick={() =>
+              trackEvent("marquee_store_click", { store_id: id, page })
+            }
+          >
+            <span className={cn(styles.tag, styles.tagMus)}>熱門頂讓</span>
+            {place && <span className={styles.place}>{place}</span>}
+            <b className={cn(styles.text, styles.name)}>{name}</b>
+            <span className={styles.price}>{price}</span>
+            <span className={cn(styles.cta, styles.long)}>看店家 →</span>
+          </NextLink>
+        ))}
+      </div>
 
       {rotates && (
-        <div className={styles.dots}>
-          {messages.map((message, index) => (
-            <button
-              key={message.key}
-              type="button"
-              className={cn(styles.dot, index === activeIndex && styles.dotOn)}
-              aria-label={`第 ${index + 1} 則公告`}
-              aria-pressed={index === activeIndex}
-              onClick={() => showMessage(index)}
-            />
-          ))}
+        <div className={styles.controls}>
+          <span className={styles.position} aria-hidden>
+            {activeIndex + 1}/{slideCount}
+          </span>
+          <button
+            type="button"
+            className={styles.toggle}
+            aria-label={paused ? "播放跑馬燈" : "暫停跑馬燈"}
+            onClick={() => setPaused(!paused)}
+          >
+            {paused ? (
+              <Play size={12} fill="currentColor" aria-hidden />
+            ) : (
+              <Pause size={12} fill="currentColor" aria-hidden />
+            )}
+          </button>
         </div>
       )}
     </div>

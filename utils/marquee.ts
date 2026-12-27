@@ -97,7 +97,10 @@ export const rotateByMinute = <Item>(
   return [...items.slice(offset), ...items.slice(0, offset)];
 };
 
-// * all the browser ever gets about a store in the row
+// * the page the 跑馬燈 is on, sent with `marquee_store_click`
+export type MarqueePage = "home" | "store_list" | "digital_assets";
+
+// * all the browser ever gets about a store in the 跑馬燈
 export interface MarqueeItem {
   id: string;
   name: string;

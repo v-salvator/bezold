@@ -12,6 +12,11 @@
   font-size: 13px;
 }
 
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
 .item {
   position: absolute;
   inset: 0;
@@ -41,9 +46,15 @@
   &.leaving {
     transform: translateY(-100%);
   }
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -4px;
+  }
 }
 
 .tag {
+  flex: none;
   background: #fff;
   color: var(--accent);
   border: 1.5px solid var(--ink);
@@ -76,40 +87,54 @@
   display: none;
 }
 
-/* 18px hit area around a 6px dot */
-.dots {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
+/* 跑馬燈 stores: a long name gives way, never the place or the price */
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
 }
 
-.dot {
-  width: 16px;
-  height: 18px;
+.place {
+  flex: none;
+}
+
+.price {
+  flex: none;
+  color: #ffe08a;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* room for the counter and button, so no slide runs under them */
+.withControls .item {
+  padding: 0 88px;
+}
+
+.controls {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.toggle {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 100%;
   padding: 0;
   border: 0;
   background: transparent;
+  color: inherit;
   cursor: pointer;
-
-  &::before {
-    content: "";
-    display: block;
-    width: 6px;
-    height: 6px;
-    margin: 0 auto;
-    border: 1px solid #fff;
-    border-radius: 50%;
-  }
-
-  &.dotOn::before {
-    background: #fff;
-  }
 
   &:focus-visible {
     outline: 2px solid #fff;
-    outline-offset: -2px;
+    outline-offset: -4px;
   }
 }
 
@@ -120,8 +145,31 @@
     padding: 0 36px 0 12px;
   }
 
+  .withControls .item {
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 0 40px 0 12px;
+  }
+
   .text {
     font-size: 17px;
+  }
+
+  .place {
+    display: none;
+  }
+
+  .price {
+    font-size: 14px;
+  }
+
+  /* the name needs this space more */
+  .position {
+    display: none;
+  }
+
+  .toggle {
+    width: 36px;
   }
 
   .long {

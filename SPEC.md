@@ -1,27 +1,26 @@
 # Spec: 加速包店家跑馬燈
 
-Status: **approved** (2026-12-27). One capability, one PR.
+Status: **approved** (2026-12-27), shipped as C2 in #149. After seeing C2 in production the user switched the look to **B**; this spec describes B.
 
 The previous spec (數位資產頂讓收費方式比照一般頂讓) has shipped (#148); it lives in git history.
 
 ## Objective
 
-A seller who pays for a 頂讓加速包 gets their listing in a scrolling row under the menu: 7 days for 基礎加速包, 30 days for 熱門 and 急售. Buyers see it on the pages where they look for stores.
+A seller who pays for a 頂讓加速包 gets their listing in the red banner at the top, one store at a time: 7 days for 基礎加速包, 30 days for 熱門 and 急售. Buyers see it on the pages where they look for stores.
 
-The look is **C2** from `marquee-preview.html`: a 56px row (52px at ≤ 720px) with one-line cards, no photo.
+The look is **B** from `marquee-preview.html`: the existing 40px red banner, changing every 4 seconds. It adds no height to the page.
 
 ### User stories
 
 - **Seller:** I paid for a 加速包 and my listing is live, so buyers see it in the 跑馬燈 for the days my plan includes.
-- **Buyer:** I see 地區, 店名 and 價格 moving past, can stop it, and can click through to the store.
+- **Buyer:** I see 地區, 店名 and 價格 of one store at a time (店名 and 價格 on a phone), can stop it, and can click through to the store.
 - **Admin:** bundle stores appear on their own. For a Google Form order, I pick the plan and turn the store on, see how many days are left, and can turn it off.
-- **Other sellers:** the last card, 「讓你的店出現在這裡 →」, takes me to `/acceleration`.
 
 ### Decisions (confirmed 2026-12-27)
 
 | Question     | Decision                                                                                                                    |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| UI           | C2: cards without photos, below `SiteNav`. The red `LaunchBanner` stays as it is.                                           |
+| UI           | B: paid stores take turns in the red banner, after the 數位資產 announcement.                                               |
 | Which stores | 刊登＋熱門加速包 automatically; Google Form orders through an admin switch.                                                 |
 | How long     | 基礎 7 days (same as its 站內置頂); 熱門 and 急售 30 days.                                                                  |
 | Which pages  | `/`, `/store-list`, `/digital-assets`                                                                                       |
@@ -32,7 +31,7 @@ The look is **C2** from `marquee-preview.html`: a 56px row (52px at ≤ 720px) w
 1. Bundle: the 30 days are the existing 加速包 period (`accelerationWindow`), from the later of approval and payment. Admin switch: 7 or 30 days, by plan, from the moment it is turned on.
 2. Only **approved** listings show. A listing that is sold, sent back to review, rejected or drafted leaves the row; the days keep counting, and it returns if approved again in time.
 3. Digital assets that paid also show, with their type (電商 · 社群) where a store shows 地區.
-4. With no running store the whole row is hidden, including the seller card.
+4. With no running store the banner shows only the announcement, as before.
 5. Bundles already running at release show for the days they have left. Past Google Form orders show only if you turn them on.
 6. A bundle listing has no off switch. A refund does not remove it by itself; today bundle refunds are for rejected listings, which never show.
 
@@ -54,7 +53,7 @@ A pure helper decides, so unit tests can pin it:
 
 - **Order:** a stable order whose starting point moves one place each minute, so no seller is always first or last.
 - **Freshness:** the list is cached for 60 seconds and shared by the three pages. A change shows within about a minute or two on `/store-list` and `/digital-assets`. The home page is rebuilt on the first visit after 60 seconds, so that one visitor can still see the older row.
-- **Failure:** if the query fails, the row is hidden and the page still loads.
+- **Failure:** if the query fails, the banner shows only the announcement and the page still loads.
 
 ### Data
 
@@ -81,15 +80,15 @@ type MarqueeItem = { id: string; name: string; place: string; price: string };
 
 **Fix included:** `omitSellerContact()` does not remove `acceleration`, although its type says admin-only. Public store responses can therefore include the payment id and paid time. It will drop both `acceleration` and `marquee`.
 
-### The row
+### The banner
 
-- Scrolls left at about 45px per second, and only when the cards are wider than the space. Otherwise it stands still, aligned left, with no pause button.
-- Pauses on hover, on keyboard focus, and with a visible pause / play button (WCAG 2.2.2).
-- With `prefers-reduced-motion` it starts paused and can be swiped or scrolled by hand.
-- The second copy that makes the loop seamless is `aria-hidden` and cannot be focused.
-- Height is fixed from the first HTML, so nothing jumps when it starts moving.
-- Long names are cut with 「…」 so one store cannot fill the row.
-- A card opens `/store/{id}`; the seller card opens `/acceleration`.
+- The announcement is first, then each store, 4 seconds each, sliding up. With only the announcement it stands still, with no counter or button.
+- Holds on hover and keyboard focus, and has a visible pause / play button (WCAG 2.2.2) next to a 「4/9」 counter.
+- With `prefers-reduced-motion` it starts paused; the button plays it, without the slide animation.
+- Only the slide on show can be focused; the others are `aria-hidden`.
+- At ≤ 720px 地區, 「看店家 →」 and the counter are hidden so the name and price fit.
+- Long names are cut with 「…」.
+- A store opens `/store/{id}`.
 
 ### Admin (Store List drawer)
 
@@ -115,7 +114,6 @@ A 跑馬燈 line for each store:
 ### Analytics (`docs/analytics-events.md`)
 
 - New `marquee_store_click` with `store_id` and `page` (`home`, `store_list`, `digital_assets`).
-- The seller card sends the existing `acceleration_cta_click` with a new `plan` value, `marquee`.
 
 ## Tech Stack
 
@@ -136,8 +134,9 @@ npm run build
 ## Project Structure
 
 ```
-app/(new)/_components/StoreMarquee/          → index.tsx (server: loads items), MarqueeTrack.tsx (client), StoreMarquee.module.css
-app/(new)/page.tsx, store-list/, digital-assets/  → render it after SiteNav
+app/(new)/_components/StoreMarquee.tsx       → server: loads the items
+app/(new)/_components/LaunchBannerRotator.tsx → client: the banner, announcement then stores
+app/(new)/page.tsx, store-list/, digital-assets/  → render it in place of LaunchBanner
 firebase/serverUtils/marquee.ts              → the two queries + 60 s cache
 firebase/clientUtils/store.ts                → admin on / off writes, date conversion
 utils/marquee.ts                             → pure helpers: period, who shows, order, item shape
@@ -180,7 +179,7 @@ An element with a CSS module class takes no Tailwind classes. Use `cn()` for con
 2. An admin can turn on an approved Google Form store; it shows for 7 days (基礎) or 30 days (熱門, 急售), or until turned off.
 3. A listing marked sold or sent back to review leaves the row within the freshness times above.
 4. With no running store, the three pages look as they do today.
-5. No other page shows the row.
+5. Other pages keep the banner with only the announcement.
 6. The row can be paused by mouse, touch and keyboard, does not move by itself under reduced motion, and causes no layout shift.
 7. Neither the page data nor `/api/stores/*` contains the store's `acceleration` or `marquee` field.
 8. All three plans, with the right number of days, the pay step and the bundle email mention the 跑馬燈.
@@ -192,7 +191,7 @@ Merge and deploy; no Firebase deploy is needed. Then turn on any Google Form sto
 
 ## Known limits
 
-- With many stores the loop is long: 8 stores take about a minute, so a short visit does not show them all. The changing start point spreads this fairly.
+- With many stores the loop is long: 8 stores take 36 seconds, so a short visit does not show them all. The changing start point spreads this fairly.
 - Sellers do not see their 跑馬燈 days on `/my-listings` for Google Form orders; bundle sellers see the same 30 days in the existing 熱門加速包 box.
 - Clicks are in GA4, but admin store analytics does not show them.
 

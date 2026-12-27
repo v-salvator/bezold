@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { pageMetadata, toMetaDescription } from "@/utils/seo";
 import styles from "./page.module.css";
-import LaunchBanner from "@/app/(new)/_components/LaunchBanner";
 import SiteNav from "@/app/(new)/_components/SiteNav";
 import StoreMarquee from "@/app/(new)/_components/StoreMarquee";
 import SiteFooter from "@/app/(new)/_components/SiteFooter";
@@ -90,9 +89,8 @@ export default async function StoreListPage({ searchParams }: PageProps) {
           positionOffset: result.firstPosition - 1,
         })}
       />
-      <LaunchBanner />
-      <SiteNav activeLink="我要找店" />
       <StoreMarquee page="store_list" />
+      <SiteNav activeLink="我要找店" />
       <main className={styles.main}>
         <Breadcrumbs count={result.totalItems} />
         <SearchBar />

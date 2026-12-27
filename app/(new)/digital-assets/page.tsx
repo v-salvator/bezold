@@ -85,9 +85,8 @@ export default async function DigitalAssetsPage({ searchParams }: PageProps) {
           itemUrls: results.map(({ id }) => `${appUrl}/store/${id}`),
         })}
       />
-      <LaunchBanner />
-      <SiteNav activeLink="數位資產" />
       <StoreMarquee page="digital_assets" />
+      <SiteNav activeLink="數位資產" />
       <div className="flex-1">
         <DigitalAssetResults
           results={results}
