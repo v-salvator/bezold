@@ -25,7 +25,7 @@ export default function TermsPage() {
         <LegalHero
           badge="服務條款"
           title="服務條款"
-          effectiveDate="2026 年 12 月 26 日"
+          effectiveDate="2026 年 12 月 27 日"
         />
 
         <Section variant="default">

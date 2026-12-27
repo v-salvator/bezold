@@ -24,7 +24,7 @@ export default function PrivacyPage() {
         <LegalHero
           badge="隱私政策"
           title="隱私政策"
-          effectiveDate="2026 年 12 月 26 日"
+          effectiveDate="2026 年 12 月 27 日"
         />
 
         <Section variant="default">

@@ -88,7 +88,7 @@ Known limits:
 > Conversion events (`store_listing_submit`, `sign_up`) fire **only on success**,
 > so failed or invalid attempts are not counted.
 
-> Since 2026-12-26 digital assets use the same contact gate as stores, so
+> Since 2026-12-27 digital assets use the same contact gate as stores, so
 > `contact_gate_*` and `seller_contact_*` cover both. Retired the same day, still
 > in older GA4 data: `digital_inquiry_click`, `digital_inquiry_submit` and the
 > `digital_inquiry` entry point (the old 「我有興趣，想申請了解」 button).
