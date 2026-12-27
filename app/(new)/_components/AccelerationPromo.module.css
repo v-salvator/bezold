@@ -85,3 +85,34 @@
     margin-right: -28px;
   }
 }
+
+/* phones: a short band, so the stores come sooner */
+@media (max-width: 640px) {
+  .promo {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    align-items: end;
+  }
+  .copy {
+    gap: 8px;
+  }
+  .eyebrow,
+  .lede {
+    display: none;
+  }
+  .headline {
+    font-size: min(5.4vw, 28px);
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  /* sits on the section's bottom line and runs off the right edge */
+  .art {
+    margin: 0 calc(-1 * var(--section-gutter, 28px))
+      calc(-1 * var(--section-gap, 32px)) 0;
+    overflow: hidden;
+  }
+  .artImg {
+    width: 125%;
+    max-width: none;
+  }
+}

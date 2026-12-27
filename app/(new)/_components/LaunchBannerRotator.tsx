@@ -62,12 +62,15 @@ export default function LaunchBannerRotator({
   serverLaunched,
   stores = NO_STORES,
   page,
+  sticky = false,
 }: {
   serverLaunched: boolean;
   /** 跑馬燈 stores, shown one by one after the announcement. */
   stores?: MarqueeItem[];
   /** Sent with `marquee_store_click`. */
   page?: MarqueePage;
+  /** Stays at the top of the screen while the page scrolls. */
+  sticky?: boolean;
 }) {
   const launched = useDigitalAssetsLaunched(serverLaunched);
   const messages = useMemo(() => bannerMessages(launched), [launched]);
@@ -136,7 +139,11 @@ export default function LaunchBannerRotator({
 
   return (
     <div
-      className={cn(styles.launch, rotates && styles.withControls)}
+      className={cn(
+        styles.launch,
+        rotates && styles.withControls,
+        sticky && styles.sticky,
+      )}
       role={stores.length > 0 ? "region" : undefined}
       aria-label={stores.length > 0 ? "熱門頂讓" : undefined}
     >

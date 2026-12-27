@@ -9,6 +9,11 @@ import {
 import { RIBBON_DISPLAY, RIBBON_PRIORITY } from "@/constant/storeDisplay";
 import { EQUIPMENT_LABEL } from "@/constant/storeEquipment";
 import { DIGITAL_ASSET_TYPE_LABEL } from "@/constant/digitalAsset";
+import {
+  NEGOTIABLE_SUFFIX,
+  shortStoreName,
+  splitPriceLabel,
+} from "@/utils/listingLabel";
 
 export function formatPriceParts(price: number): {
   amount: string;
@@ -37,7 +42,7 @@ export function formatPriceDisplay(
 ): string {
   if (price === 0) return priceNegotiable ? "面議" : "免頂讓金";
   const base = formatPrice(price);
-  return priceNegotiable ? `${base}（可面議）` : base;
+  return priceNegotiable ? `${base}${NEGOTIABLE_SUFFIX}` : base;
 }
 
 // * digital assets may list a price range: `price` is the lower bound and
@@ -63,7 +68,7 @@ export function formatPriceRange(
     return formatPriceDisplay(price, priceNegotiable);
   else range = `${low.amount}–${highAmount} ${high.unit}`;
 
-  return priceNegotiable ? `${range}（可面議）` : range;
+  return priceNegotiable ? `${range}${NEGOTIABLE_SUFFIX}` : range;
 }
 
 // * listingType is absent on every store created before digital assets
@@ -165,6 +170,35 @@ export function digitalAssetToCard(store: Store): StoreCard {
 
 export function toCard(store: Store): StoreCard {
   return isDigitalAsset(store) ? digitalAssetToCard(store) : storeToCard(store);
+}
+
+/**
+ * The home page's shorter card: no description, no empty specs, and the rent
+ * without 「NT$」 so all three specs fit one line of a phone card.
+ */
+export function toCompactCard(store: Store): StoreCard {
+  const card = toCard(store);
+  return {
+    ...card,
+    title: store.storeName.replace(/[【】]/g, " ").trim(),
+    description: undefined,
+    specs: card.specs
+      ?.filter(({ label }) => !label.endsWith("—"))
+      .map((spec) => ({ ...spec, label: spec.label.replace("NT$ ", "") })),
+  };
+}
+
+/** What a 已頂讓 ticket shows. The price is the asking price when listed. */
+export function toSoldTicket(store: Store) {
+  return {
+    name: shortStoreName(store.storeName),
+    meta: [store.city, store.areaPing && `${store.areaPing} 坪`]
+      .filter(Boolean)
+      .join(" · "),
+    price: splitPriceLabel(
+      formatPriceDisplay(store.price, store.priceNegotiable),
+    ).amount,
+  };
 }
 
 // * ── Digital asset writes ──────────────────────────────────────────────────

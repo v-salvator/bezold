@@ -68,6 +68,7 @@ export default function Faq() {
   return (
     <Section variant="alt">
       <SectionTitle
+        compact
         num="10"
         title="常見問題"
         sub="— 第一次接手 / 頂出？這些先看 —"

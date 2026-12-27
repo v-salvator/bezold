@@ -8,6 +8,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { splitPriceLabel } from "@/utils/listingLabel";
 import styles from "./StoreCard.module.css";
 
 const SPEC_ICONS = {
@@ -45,6 +46,7 @@ export default function StoreCard({
   card,
   priority = false,
   titleTag: TitleTag = "h3",
+  compact = false,
 }: {
   card: StoreCard;
   // * above-the-fold cards: eager load + fetchpriority=high for LCP
@@ -52,9 +54,12 @@ export default function StoreCard({
   // * h3 under a section title (home); h2 where cards sit right under the
   // * page h1 (store-list) — keeps the heading outline gap-free
   titleTag?: "h2" | "h3";
+  // * one-line title, no description, small 可面議 — pair with toCompactCard()
+  compact?: boolean;
 }) {
+  const { amount, negotiable } = splitPriceLabel(card.price);
   return (
-    <div className={styles.card}>
+    <div className={cn(styles.card, compact && styles.compact)}>
       <div className={styles.placeholderPhoto}>
         {card.image && (
           <Image
@@ -85,7 +90,7 @@ export default function StoreCard({
           <MapPin size={13} strokeWidth={2} />
           <span>{card.location ?? "—"}</span>
         </div>
-        <p className={styles.description}>{card.description}</p>
+        {!compact && <p className={styles.description}>{card.description}</p>}
         {card.specs && card.specs.length > 0 && (
           <div className={styles.specs}>
             {card.specs.map((spec, index) => (
@@ -97,8 +102,15 @@ export default function StoreCard({
           </div>
         )}
         <div className={styles.price}>
-          <b>{card.price}</b>
-          <span className={styles.priceCta}>查看 →</span>
+          {compact ? (
+            <b>
+              {amount}
+              {negotiable && <small>可面議</small>}
+            </b>
+          ) : (
+            <b>{card.price}</b>
+          )}
+          <span className={styles.priceCta}>{compact ? "→" : "查看 →"}</span>
         </div>
       </div>
     </div>

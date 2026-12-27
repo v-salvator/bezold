@@ -275,20 +275,128 @@
   }
 }
 
+.subIntro {
+  display: block;
+}
+
+/* the tabs are for phones; wider screens show both sides */
+.tabInput,
+.tab {
+  display: none;
+}
+
 @media (max-width: 640px) {
-  /* * 46px fits 找一間準備好 on one 375px line */
-  .title {
-    font-size: 46px;
+  .hero {
+    padding: 24px var(--section-gutter, 28px);
   }
+  .kicker {
+    letter-spacing: 0.06em;
+  }
+  /* 找一間準備好的頂讓店 is ten characters: 9.1vw keeps it on one line */
+  .title {
+    margin-bottom: 12px;
+    font-size: min(9.1vw, 54px);
+    line-height: 1.2;
+  }
+  .title em {
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+  .sub {
+    margin-bottom: 18px;
+    font-size: 14px;
+  }
+  .subIntro {
+    display: none;
+  }
+
   .split {
-    grid-template-columns: 1fr;
+    position: relative;
+    background: var(--paper-2);
+  }
+  /* hidden but focusable: arrow keys still switch the tabs */
+  .tabInput {
+    display: block;
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .tab {
+    display: grid;
+    place-items: center;
+    min-height: 50px;
+    border-bottom: 2px solid var(--ink);
+    border-radius: 4px 0 0;
+    background: #fff;
+    font-family: var(--display);
+    font-size: 21px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &.sellTab {
+      border-left: 2px solid var(--ink);
+      border-radius: 0 4px 0 0;
+    }
+  }
+  .tabInput:checked + .tab {
+    border-bottom-color: transparent;
+    background: var(--paper-2);
+
+    &.sellTab {
+      background: var(--ink);
+      color: var(--paper);
+    }
+  }
+  .tabInput:focus-visible + .tab {
+    outline: 2px solid var(--accent-2);
+    outline-offset: -5px;
+  }
+
+  .col {
+    display: none;
+    grid-column: 1 / -1;
+    min-height: 0;
+    padding: 14px;
+  }
+  .buyInput:checked ~ .buy,
+  .sellInput:checked ~ .sell {
+    display: flex;
   }
   .buy {
-    border-radius: 4px 4px 0 0;
+    border-radius: 0 0 4px 4px;
   }
   .sell {
     border-left: 0;
-    border-top: 1.5px solid var(--ink);
-    border-radius: 0 0 4px 4px;
+    border-radius: 0 0 3px 3px;
+  }
+
+  /* the tab already says which side this is; keep the heading for screen
+     readers and the page outline */
+  .colTitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .lab,
+  .lead {
+    display: none;
+  }
+
+  .form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 0;
+
+    & > :nth-child(n + 3) {
+      grid-column: 1 / -1;
+    }
+  }
+  .btn {
+    padding: 11px 16px;
+    font-size: 16px;
   }
 }

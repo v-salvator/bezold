@@ -12,6 +12,32 @@
   font-size: 13px;
 }
 
+/* above in-page menus (z-index 50), below every popup (900+) */
+.sticky {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+
+  /* a shadow once the page has scrolled, so cards don't blend into the bar;
+     browsers without scroll timelines just don't show it */
+  @supports (animation-timeline: scroll()) {
+    animation: liftBanner linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 40px;
+  }
+}
+
+@keyframes liftBanner {
+  to {
+    box-shadow: 0 3px 0 rgba(28, 26, 23, 0.22);
+  }
+}
+
+/* keyboard focus and #links never land under the bar */
+:global(html):has(.sticky) {
+  scroll-padding-top: 52px;
+}
+
 .stage {
   position: absolute;
   inset: 0;

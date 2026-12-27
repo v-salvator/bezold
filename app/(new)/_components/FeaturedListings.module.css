@@ -93,22 +93,9 @@
   text-decoration: none;
   color: inherit;
   display: block;
+  height: 100%;
   /* let single-line ellipsis text shrink instead of widening the grid column */
   min-width: 0;
-}
-
-/* Sold listings read as social proof — muted, but brighten on hover so a
-   curious buyer can still inspect the detail page. */
-.soldCard {
-  opacity: 0.72;
-  filter: grayscale(0.35);
-  transition:
-    opacity 0.2s ease,
-    filter 0.2s ease;
-}
-.soldCard:hover {
-  opacity: 1;
-  filter: grayscale(0);
 }
 
 @media (max-width: 900px) {

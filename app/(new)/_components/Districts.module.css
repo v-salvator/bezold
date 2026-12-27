@@ -28,3 +28,20 @@
   font-weight: 400;
   letter-spacing: 0.1em;
 }
+
+/* phones: four short buttons per row */
+@media (max-width: 640px) {
+  .dist {
+    justify-content: center;
+    min-height: 46px;
+    padding: 4px;
+  }
+
+  .left {
+    font-size: 18px;
+
+    & small {
+      display: none;
+    }
+  }
+}

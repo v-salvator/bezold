@@ -1,10 +1,10 @@
-import Section from "./Section";
+import Section, { type SectionVariant } from "./Section";
+import ListingShelf from "./ListingShelf";
 import SectionTitle from "@/components/refactored/SectionTitle";
 import styles from "./FeaturedListings.module.css";
 import StoreCard from "@/components/refactored/StoreCard";
-import { cn } from "@/lib/utils";
-import { type Store, type StoreStatus, STORE_STATUS } from "@/types";
-import { toCard } from "@/utils/store";
+import { type Store, STORE_STATUS } from "@/types";
+import { toCard, toCompactCard } from "@/utils/store";
 
 type Props = {
   stores: Store[];
@@ -19,8 +19,11 @@ type Props = {
   };
   more?: string;
   moreHref?: string;
-  /** Which listing status to show; defaults to approved (buyable) listings. */
-  status?: StoreStatus;
+  variant?: SectionVariant;
+  /** Home page: shorter cards that swipe sideways on phones. */
+  shelf?: boolean;
+  /** `shelf` on phones: label of the last card, which links to `moreHref`. */
+  endLabel?: string;
 };
 
 export default function FeaturedListings({
@@ -31,17 +34,18 @@ export default function FeaturedListings({
   subLink,
   more = "看全部 →",
   moreHref,
-  status = STORE_STATUS.APPROVED,
+  variant = "alt",
+  shelf = false,
+  endLabel,
 }: Props) {
-  // * sold listings are shown dimmed with a 已頂讓 ribbon — derived from status
-  // * so the two can't drift out of sync at the call site.
-  const sold = status === STORE_STATUS.SOLD;
-  const visibleStores = stores.filter((store) => store.status === status);
+  const visibleStores = stores.filter(
+    (store) => store.status === STORE_STATUS.APPROVED,
+  );
 
   if (visibleStores.length === 0) return null;
 
   return (
-    <Section variant="alt">
+    <Section variant={variant}>
       <SectionTitle
         num={num}
         title={title}
@@ -49,22 +53,38 @@ export default function FeaturedListings({
         subLink={subLink}
         more={more}
         moreHref={moreHref}
+        compact={shelf}
       />
-      <div className={styles.listings}>
-        {visibleStores.map((store) => {
-          const card = toCard(store);
-          if (sold) card.ribbon = { label: "已頂讓", variant: "sold" };
-          return (
+      {shelf ? (
+        <ListingShelf
+          label={title}
+          end={
+            endLabel && moreHref
+              ? { label: endLabel, href: moreHref }
+              : undefined
+          }
+        >
+          {visibleStores.map((store) => (
+            <li key={store.id}>
+              <a href={`/store/${store.id}`} className={styles.cardLink}>
+                <StoreCard card={toCompactCard(store)} compact />
+              </a>
+            </li>
+          ))}
+        </ListingShelf>
+      ) : (
+        <div className={styles.listings}>
+          {visibleStores.map((store) => (
             <a
               key={store.id}
               href={`/store/${store.id}`}
-              className={cn(styles.cardLink, sold && styles.soldCard)}
+              className={styles.cardLink}
             >
-              <StoreCard card={card} />
+              <StoreCard card={toCard(store)} />
             </a>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
     </Section>
   );
 }
