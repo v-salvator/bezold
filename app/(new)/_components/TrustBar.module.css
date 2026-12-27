@@ -10,7 +10,9 @@
 .item {
   padding: 18px;
   text-align: center;
-  border-right: 1.5px dashed var(--ink);
+  /* 1px, not 1.5px: iPhone Safari draws only the first dash of a vertical
+     1.5px line */
+  border-right: 1px dashed var(--ink);
   display: flex;
   flex-direction: column;
   gap: 4px;

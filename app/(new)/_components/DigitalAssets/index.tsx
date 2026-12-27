@@ -87,7 +87,7 @@ export default function DigitalAssets({
           href="/sell?type=digital"
           className={styles.sellLink}
         >
-          我也有數位資產想刊登 ↗
+          我也有數位資產想刊登 ↗&#xFE0E;
         </SellCtaLink>
         {assets.length > 0 && <span>營收為{REVENUE_DISCLAIMER}</span>}
       </div>

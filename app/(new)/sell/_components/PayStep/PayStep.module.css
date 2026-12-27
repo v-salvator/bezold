@@ -254,7 +254,9 @@
 }
 
 .stat + .stat {
-  border-left: 1.5px dashed var(--ink-2);
+  /* 1px, not 1.5px: iPhone Safari draws only the first dash of a vertical
+     1.5px line */
+  border-left: 1px dashed var(--ink-2);
 }
 
 .statValue {
