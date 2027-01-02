@@ -163,6 +163,16 @@ for (const collectionName of STORE_COLLECTIONS) {
       );
     });
 
+    it("a seller can list a 美業 store", async () => {
+      const { seller } = actors(env);
+      await assertSucceeds(
+        addDoc(
+          collection(seller.firestore(), collectionName),
+          sellFormPayload({ category: "BEAUTY" }),
+        ),
+      );
+    });
+
     it("a seller can answer 其他 with their own text", async () => {
       const { seller } = actors(env);
       await assertSucceeds(

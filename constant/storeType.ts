@@ -10,6 +10,10 @@ export const STORE_CATEGORIES = [
     key: STORE_CATEGORY.CLOTHING,
   },
   {
+    label: "美業",
+    key: STORE_CATEGORY.BEAUTY,
+  },
+  {
     label: "工廠",
     key: STORE_CATEGORY.FACTORY,
   },

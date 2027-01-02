@@ -40,23 +40,23 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] 美業 can be chosen on `/sell`, the `/my-listings` edit form, the home search form, `/store-list`, the 買家俱樂部 and both admin forms
-- [ ] `/store-list?category=BEAUTY` loads with 美業 selected, and an unfiltered list includes 美業 stores
-- [ ] Six home tiles fit one row at 320px and wider, and no two neighbours share a colour
+- [x] 美業 can be chosen on `/sell`, the `/my-listings` edit form, the home search form, `/store-list`, the 買家俱樂部 and both admin forms
+- [x] `/store-list?category=BEAUTY` loads with 美業 selected, and an unfiltered list includes 美業 stores
+- [x] Six home tiles fit one row at 320px and wider, and no two neighbours share a colour
 
 **Verification:**
 
-- [ ] Unit: a 美業 buyer matches a 美業 store and not a 其他 one
-- [ ] `npm run test:rules`: a seller can create a `BEAUTY` listing, with no change to `firestore.rules`
-- [ ] Browser: the home tiles at 320, 375 and 1280px, and the forms above that open without signing in
+- [x] Unit: a 美業 buyer matches a 美業 store and not a 其他 one
+- [x] `npm run test:rules`: a seller can create a `BEAUTY` listing, with no change to `firestore.rules`
+- [x] Browser: the home tiles at 320, 375 and 1280px, and the forms above that open without signing in
 
 **Dependencies:** Task 1 · **Scope:** M
 **Files:** `types/StoreCategory.ts`, `constant/storeType.ts`, `app/(new)/_components/Categories.tsx`, `components/refactored/Category.module.css` (only if needed), `tests/unit/buyerMatch.test.ts`, `tests/rules/stores.test.ts`
 
 ### Checkpoint: the category
 
-- [ ] Unit tests, rules tests, lint and build pass
-- [ ] `/store-list` with 6, 7 and all cities still loads with six categories
+- [x] Unit tests, rules tests, lint and build pass
+- [x] `/store-list` with 6, 7 and all cities still loads with six categories
 
 ---
 
