@@ -108,16 +108,18 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] All 8 success criteria in `SPEC.md` are checked, and anything that could not be tested is named
-- [ ] Before/after screenshots of the home tiles and the quiz question, desktop and 375px
-- [ ] The PR text has the release steps: deploy, dry run on prod, confirm ids, apply
+- [x] All 8 success criteria in `SPEC.md` are checked, and anything that could not be tested is named
+- [x] Before/after screenshots of the home tiles and the quiz question, desktop and 375px
+- [x] The PR text has the release steps: deploy, dry run on prod, confirm ids, apply
 
 **Verification:**
 
-- [ ] Unit tests, rules tests, lint and build pass
-- [ ] No stray files in `git status`
+- [x] Unit tests, rules tests, lint and build pass
+- [x] No stray files in `git status`
 
 **Dependencies:** Tasks 1–4 · **Scope:** S
+
+**Not opened in the browser:** `/sell`, the `/my-listings` edit form and the admin pages need a sign-in. They read the same `STORE_CATEGORIES` list as the forms that were checked, and the rules test covers a seller creating a 美業 listing.
 
 ### Checkpoint: done
 
