@@ -20,6 +20,12 @@ const categories: CategoryType[] = [
     href: `/store-list?category=${STORE_CATEGORY.CLOTHING}`,
   },
   {
+    ico: "美",
+    variant: "default",
+    name: "美業",
+    href: `/store-list?category=${STORE_CATEGORY.BEAUTY}`,
+  },
+  {
     ico: "工",
     variant: "c",
     name: "工廠",
@@ -48,7 +54,7 @@ export default function Categories() {
         title="依行業瀏覽"
         sub="— 從你熟悉的類型開始 —"
       />
-      <div className={cn("grid gap-2", "grid-cols-5")}>
+      <div className={cn("grid gap-2", "grid-cols-6")}>
         {categories.map((category) => (
           <Category key={category.name} category={category} />
         ))}

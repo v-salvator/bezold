@@ -1,54 +1,47 @@
-# Implementation Plan: 加速包店家跑馬燈
+# Implementation Plan: 新增行業分類「美業」
 
-Spec: [`SPEC.md`](../SPEC.md) · Tasks: [`tasks/todo.md`](todo.md) · Look: option C2 in `marquee-preview.html` (local only, never committed)
+Spec: [`SPEC.md`](../SPEC.md) · Tasks: [`tasks/todo.md`](todo.md)
 
 ## Overview
 
-Stores that paid for a 頂讓加速包 scroll in a row under the menu on `/`, `/store-list` and `/digital-assets`. Bundle stores appear by themselves for 30 days. For Google Form orders an admin picks the plan, and the store shows for 7 days (基礎) or 30 days (熱門, 急售).
+Add 美業 (`BEAUTY`) as a store category everywhere a category is shown, chosen or matched. Fix the city filter that a sixth category would make worse, give 美業 its own quiz answer, and provide a reviewed script to move existing beauty stores.
 
-Eight tasks, one PR on `claude/accelerator-marquee-ui-463f7f`, which is level with `origin/main`.
+Five tasks, one PR on `claude/agent-skills-new-category-caa846`, which is level with `origin/main`.
 
 ## Architecture Decisions
 
-- **One pure module decides who shows.** `utils/marquee.ts` takes a store and `now` and returns the period and state. The public row and the admin drawer both use it, so they cannot disagree. Bundle dates come from the existing `accelerationWindow`.
-- **Close the leak before adding the field.** `omitSellerContact()` leaves `acceleration` in public payloads today. It is fixed first, so `marquee` is never public, not even between commits.
-- **Make that fix testable.** `utils/store.ts` uses `@/` imports, which `node --test` cannot load. `omitSellerContact` moves to `utils/storeContact.ts`, beside `memberContact`, and `utils/store.ts` re-exports it so no caller changes.
-- **Cache the items, not the order.** The two queries are cached for 60 seconds as plain `MarqueeItem`s. The starting point is worked out at render time from the current minute.
-- **A failed query hides the row.** The loader catches and logs the error and returns `[]`, outside the cache, so an error is not kept for 60 seconds.
-- **Still first, moving second.** The server renders a finished, correct row. The client part then measures it and adds motion. Without JavaScript the row still works, and nothing jumps.
-- **Days live with the plans.** `marqueeDays` in `ACCELERATION_PLANS` (7 / 30 / 30) drives the period, the admin choices and the 「跑馬燈曝光 N 天」 text.
-- **Admin writes use the browser SDK**, like 免付款 and status changes. The rules already allow it, so there is no new API route and no rules deploy.
+- **Fix the city filter before adding the category.** With six categories, choosing 6 cities fails. Doing the fix first means no commit makes `/store-list` worse.
+- **Filter in memory only when needed.** Up to 30 city × category combinations, the query stays as it is today. Above that, the city is left out of the query and filtered where status and digital assets already are, before images are signed. No new index.
+- **The limit is decided in a pure helper** (`utils/storeQuery.ts`), because `firebase/serverUtils/store.ts` cannot load in `node --test`.
+- **Category and home tile ship together.** The tile's link only works once the key exists, and the key without the tile leaves the home page incomplete.
+- **The new quiz answer goes last.** Answers are saved by position, so adding it earlier would change the meaning of a quiz in progress.
+- **The script never decides by itself.** Keywords only suggest; writes need explicit ids.
 
 ## Dependency Graph
 
 ```
-T1 public payload fix + rules tests
- └─ T2 period helpers + marquee field + marqueeDays
-     ├─ T3 still row on the home page (query → cache → UI)
-     │   └─ T4 motion, pause, reduced motion
-     │       └─ T5 the other two pages + analytics
-     ├─ T6 admin switch
-     └─ T7 seller copy
-          T5, T6, T7 ─→ T8 full check and PR prep
+T1 city filter fix
+ └─ T2 BEAUTY key + label + home tile
+     ├─ T3 quiz answer
+     └─ T4 move script
+          T3, T4 ─→ T5 full check and PR prep
 ```
 
-T6 and T7 depend only on T2. They still run in order, because this is one branch and one session.
+T3 and T4 are independent of each other, but run in order on one branch.
 
 ## Risks and Mitigations
 
-| Risk                                                                          | Impact | Mitigation                                                                                         |
-| ----------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------- |
-| Payment id or seller contact reaches the browser                              | High   | T1 first; the client only gets four named fields; T3 and T8 search the HTML and the API response   |
-| A sold or unapproved listing still shows                                      | High   | Status is checked in the pure helper, with a test for every status                                 |
-| A raw Firestore Timestamp is passed to a client component and breaks the page | Medium | T2 converts `marquee.startedAt` in both mappers; T6 opens the admin pages with a switched-on store |
-| Home page gets slower                                                         | Medium | Two small queries, cached, no images; run alongside the existing queries                           |
-| The loop jumps, or stops when fonts load late or the window is resized        | Medium | Measure again with `ResizeObserver`; check the loop point in the browser                           |
-| 「跑馬燈曝光」 pushes the plan cards or the pay step out of line              | Low    | T7 checks 375px and desktop                                                                        |
-| Bundle query grows as more bundles sell                                       | Low    | Small today. Later it can be limited by date                                                       |
+| Risk                                                    | Impact | Mitigation                                                                                            |
+| ------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
+| In-memory city filter returns different stores or order | High   | T1 compares both ways on `mockStore` for the same cities, with and without a tag and a price range    |
+| A store is moved to 美業 by mistake                     | High   | Ids are required; the previous category is printed so it can be undone                                |
+| The script runs on prod before the deploy               | Medium | Those stores would vanish from the live unfiltered list. The order is in the script header and the PR |
+| Six tiles do not fit a small phone                      | Medium | T2 checks 320, 375 and 1280px                                                                         |
+| A seller's 美業 listing is refused by the rules         | Low    | The rules check field names, not category values; T2 adds a test                                      |
 
 ## Test data
 
-Browser checks ran against local Firestore and Auth emulators with made-up stores, so the shared `mock*` collections and prod were never written to.
+Browser checks use dev data (`mockStore`), reading only. The one write is in T4: a single `mockStore` store is moved and then put back. Nothing reads or writes prod.
 
 ## Open Questions
 

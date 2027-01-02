@@ -1,6 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { buyerMatches, matchedBuyerSummary } from "../../utils/buyerMatch.ts";
+import { BUYER_CLUB_CATEGORIES } from "../../constant/buyerClub.ts";
+import { STORE_CATEGORY } from "../../types/StoreCategory.ts";
 
 const cafe = {
   category: "FOOD",
@@ -30,6 +32,21 @@ describe("buyerMatches", () => {
     );
     assert.equal(buyerMatches(buyer("FOOD", "台北市", "50-100"), cafe), false);
     assert.equal(buyerMatches(buyer("FOOD", "基隆市", "0-50"), cafe), false);
+  });
+
+  it("matches a 美業 buyer with 美業 stores only, not 其他", () => {
+    const { BEAUTY, OTHERS } = STORE_CATEGORY;
+    assert.ok(
+      BUYER_CLUB_CATEGORIES.some(
+        ({ key, label }) => key === BEAUTY && label === "美業",
+      ),
+    );
+    const beautyBuyer = buyer(BEAUTY, "基隆市", "50-100");
+    assert.ok(buyerMatches(beautyBuyer, { ...cafe, category: BEAUTY }));
+    assert.equal(
+      buyerMatches(beautyBuyer, { ...cafe, category: OTHERS }),
+      false,
+    );
   });
 
   it("counts a price on a range edge in both ranges", () => {
