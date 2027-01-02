@@ -86,14 +86,14 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] The dry run writes nothing and prints id, status, category, name and matched word, and flags 寵物, 按摩 and 刺青
-- [ ] `--apply` without ids stops with an error; an unknown id, a digital asset or a store already in 美業 is reported and skipped
-- [ ] A write changes `category` only, and prints the previous category
+- [x] The dry run writes nothing and prints id, status, category, name and matched word, and flags 寵物, 按摩 and 刺青
+- [x] `--apply` without ids stops with an error; an unknown id, a digital asset or a store already in 美業 is reported and skipped
+- [x] A write changes `category` only, and prints the previous category
 
 **Verification:**
 
-- [ ] Dry run on `mockStore`
-- [ ] Move one `mockStore` store, confirm only `category` changed, then put it back
+- [x] Dry run on `mockStore`
+- [x] Move one `mockStore` store, confirm only `category` changed, then put it back
 
 **Dependencies:** Task 2 · **Scope:** S
 **Files:** `scripts/recategorize-beauty.mjs`
