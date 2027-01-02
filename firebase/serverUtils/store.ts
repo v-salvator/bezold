@@ -12,6 +12,7 @@ import { getUserById, getUsersByIds, timestampToDate } from "./user";
 import { COLLECTIONS } from "@/firebase/constants";
 import { isDigitalAsset } from "@/utils/store";
 import { pickRelatedStores } from "@/utils/relatedStores";
+import { shouldFilterCityInMemory } from "@/utils/storeQuery";
 import { listingFeeDates } from "@/utils/payment";
 
 const COLLECTION = COLLECTIONS.STORE;
@@ -111,15 +112,20 @@ export const queryStores = async (
   };
   const mergedSearchObj = { ...defaultSearchObj, ...searchObj };
 
+  // * multi-select — "city" is a comma-separated list of city names
+  const cityList = (searchObj?.city ?? "").split(",").filter(Boolean);
+  const allCategories = Object.values(STORE_CATEGORY);
+  const filterCityInMemory = shouldFilterCityInMemory(
+    cityList.length,
+    mergedSearchObj.category === "all" ? allCategories.length : 1,
+  );
+
   const storesWithQueryRef = Object.entries(mergedSearchObj).reduce(
     (ref, [searchObjKey, searchValue]) => {
       switch (searchObjKey) {
         case "city": {
-          // * multi-select — "city" is a comma-separated list of city names.
-          // * `in` reuses the same composite index as `==` (Taiwan has ~22
-          // * cities, well under Firestore's 30-value `in` limit).
-          const cityList = String(searchValue).split(",").filter(Boolean);
-          if (cityList.length === 0) return ref;
+          // * `in` reuses the same composite index as `==`
+          if (cityList.length === 0 || filterCityInMemory) return ref;
           return ref.where("city", "in", cityList);
         }
         // case "district":
@@ -143,7 +149,7 @@ export const queryStores = async (
           );
         case "category":
           if (searchValue === "all")
-            return ref.where("category", "in", Object.values(STORE_CATEGORY));
+            return ref.where("category", "in", allCategories);
           return ref.where("category", "==", searchValue);
         default:
           return ref;
@@ -156,7 +162,9 @@ export const queryStores = async (
   // * filter in memory — an extra `where` would need a new composite index —
   // * and before signing images, so hidden stores cost nothing
   return physicalOnly(mapDocsToStores(snapshot)).filter(
-    (store) => !statuses || (!!store.status && statuses.includes(store.status)),
+    (store) =>
+      (!statuses || (!!store.status && statuses.includes(store.status))) &&
+      (!filterCityInMemory || (!!store.city && cityList.includes(store.city))),
   );
 };
 

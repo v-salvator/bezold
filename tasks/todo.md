@@ -22,14 +22,14 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] 7 cities and all cities, with no category, load instead of failing
-- [ ] Stores and order are the same as the Firestore filter gives, including with a tag or a price range
-- [ ] One chosen category, or few cities, still uses the current query
+- [x] 7 cities and all cities, with no category, load instead of failing
+- [x] Stores and order are the same as the Firestore filter gives, including with a tag or a price range
+- [x] One chosen category, or few cities, still uses the current query
 
 **Verification:**
 
-- [ ] `tests/unit/storeQuery.test.ts` fails first, then passes: 5, 6, 7 and 22 cities, with 1, 5 and 6 categories
-- [ ] Browser: `/store-list` with 7 and all cities on dev data
+- [x] `tests/unit/storeQuery.test.ts` fails first, then passes: 5, 6, 7 and 22 cities, with 1, 5 and 6 categories
+- [x] Browser: `/store-list` with 7 and all cities on dev data
 
 **Dependencies:** None · **Scope:** S
 **Files:** `utils/storeQuery.ts`, `firebase/serverUtils/store.ts`, `tests/unit/storeQuery.test.ts`
