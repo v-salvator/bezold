@@ -68,14 +68,14 @@ Nothing is pushed until the user has reviewed. Before any dev-server check, conf
 
 **Acceptance criteria:**
 
-- [ ] The new answer prefills 美業 in the buyer club form and sends `category=BEAUTY` to `/store-list`
-- [ ] The retail answer keeps its position and still prefills nothing
-- [ ] Both answers score `slow` and `scale`, so results do not change
+- [x] The new answer prefills 美業 in the buyer club form and sends `category=BEAUTY` to `/store-list`
+- [x] The retail answer keeps its position and still prefills nothing
+- [x] Both answers score `slow` and `scale`, so results do not change
 
 **Verification:**
 
-- [ ] `tests/unit/quiz.test.ts` fails first, then passes
-- [ ] Browser: take the quiz at 375px, pick 美業, and check the five answers fit and the form is prefilled
+- [x] `tests/unit/quiz.test.ts` fails first, then passes
+- [x] Browser: take the quiz at 375px, pick 美業, and check the five answers fit and the form is prefilled
 
 **Dependencies:** Task 2 · **Scope:** S
 **Files:** `constant/quiz.ts`, `tests/unit/quiz.test.ts`

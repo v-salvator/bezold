@@ -131,7 +131,9 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { label: "餐飲：小吃、餐廳、熱炒", types: ["night", "cash"] },
       { label: "飲品：咖啡、手搖", types: ["slow", "cash"] },
       { label: "烘焙甜點", types: ["craft"] },
-      { label: "零售或服務：選物、美業、門市", types: ["slow", "scale"] },
+      { label: "零售或服務：選物、門市", types: ["slow", "scale"] },
+      // * last, because answers are saved by position
+      { label: "美業：美髮、美甲、美容", types: ["slow", "scale"] },
     ],
   },
   {
@@ -333,6 +335,7 @@ export const QUIZ_CATEGORY_BY_STORE_TYPE: Record<string, string> = {
   "餐飲：小吃、餐廳、熱炒": STORE_CATEGORY.RESTAURANT,
   "飲品：咖啡、手搖": STORE_CATEGORY.RESTAURANT,
   烘焙甜點: STORE_CATEGORY.RESTAURANT,
+  "美業：美髮、美甲、美容": STORE_CATEGORY.BEAUTY,
 };
 
 export const QUIZ_BUDGET_KEY_BY_BUDGET: Record<string, string> = {

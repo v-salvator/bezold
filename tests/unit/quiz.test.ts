@@ -105,6 +105,17 @@ describe("scoreAnswers", () => {
     });
   });
 
+  it("scores 美業 like 零售或服務, the answer it was split from", () => {
+    assert.equal(
+      answerLabel(withAnswer(firstOptions(), STORE_TYPE, 4), "store_type"),
+      "美業：美髮、美甲、美容",
+    );
+    assert.deepEqual(
+      scoreAnswers(withAnswer(firstOptions(), STORE_TYPE, 4)),
+      scoreAnswers(withAnswer(firstOptions(), STORE_TYPE, 3)),
+    );
+  });
+
   it("ignores unanswered questions and out-of-range options", () => {
     assert.deepEqual(scoreAnswers([]), zeroScores());
     assert.deepEqual(scoreAnswers([99]), zeroScores());
@@ -204,6 +215,7 @@ describe("toBuyerPrefill and toStoreListParams", () => {
     [1, "RESTAURANT"], // 飲品：咖啡、手搖
     [2, "RESTAURANT"], // 烘焙甜點
     [3, ""], // 零售或服務 spans 百貨 / 其他
+    [4, "BEAUTY"], // 美業：美髮、美甲、美容
   ];
   const budgetCases: [number, string, string][] = [
     [0, "0-50", "amountMax=50"], // 50 萬以下 (min 0 is left out)
